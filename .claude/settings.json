@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm check)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm test)",
+      "Bash(pnpm build)",
+      "Bash(git status)",
+      "Bash(git diff:*)"
+    ],
+    "deny": [
+      "Bash(supabase db push:*)",
+      "Bash(pnpm exec supabase db push:*)",
+      "Bash(supabase link:*)",
+      "Bash(pnpm exec supabase link:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Read(./.env.local)",
+      "Read(./.env.production*)"
+    ]
+  }
+}
