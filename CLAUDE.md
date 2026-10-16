@@ -2,7 +2,8 @@
 
 # Munzir and Sons: stock, billing, website, online orders
 
-Stack: Next.js 16 (App Router, `src/`) · TypeScript strict · Tailwind 4 · Supabase (Postgres, Auth, Storage) · Vitest · pnpm.
+Stack: Next.js 16 (App Router, `src/`) · TypeScript strict · Tailwind 4 · Supabase (Postgres, Auth, Storage, RLS) · Drizzle ORM · Vitest · pnpm · Vercel.
+Scope: `docs/roadmap.md` (Plan 3 coverage + out-of-scope list). Don't build out-of-scope items.
 
 ## How we work (spec-driven)
 - Work ONLY on the spec/task you are given (`docs/specs/NNN-*/`). Do not explore or edit unrelated areas.
@@ -16,18 +17,25 @@ Stack: Next.js 16 (App Router, `src/`) · TypeScript strict · Tailwind 4 · Sup
 - Stock is an append-only ledger (`stock_movements`). Never UPDATE a quantity.
 - Money is integer paisa (`bigint`). No floats.
 - Multi-table writes (invoice, order confirm, transfer) go through Postgres functions (RPC) in one transaction.
-- RLS enabled on every table. Schema changes only as new files in `supabase/migrations/`; never edit an applied migration.
-- Regenerate types after each migration: `pnpm db:types`. Validate external input with Zod.
-- Secrets: only in `.env.local` (git-ignored). Never print or commit them. Never use `SUPABASE_SECRET_KEY` in client code.
+- Drizzle owns tables/columns/enums/indexes in `src/db/schema/*.ts`. `pnpm db:generate` writes SQL into `supabase/migrations/`. Never `drizzle-kit push`.
+- RLS policies, RPC functions, triggers and seeds are hand-written SQL migrations. RLS enabled on every table. Never edit an applied migration.
+- Types come from the Drizzle schema (`InferSelectModel`/`InferInsertModel`). Validate external input with Zod.
+- **Direct Drizzle/Postgres connections bypass RLS.**
+  - Anything that depends on who is logged in uses the Supabase client with the user's session.
+  - Drizzle only in server-only code (migrations, seeding, trusted server actions calling RPCs).
+  - Every such server action checks the caller's role itself.
+- Every new table or RPC gets RLS integration tests (Vitest against staging, as each test user + anonymous).
+- Secrets: only in `.env.local` (git-ignored). Never print or commit them. `SUPABASE_SECRET_KEY` and DB URLs are server-only.
 
 ## Safety
-- NEVER connect to, push to or modify a production Supabase/Vercel project. Local or staging only.
-- No `supabase db push`, `supabase link`, or `git push --force` unless the user explicitly asks.
+- No Docker, no local DB. Database = Supabase STAGING project (ref in `STAGING_PROJECT_REF` in `.env.local`).
+- `pnpm exec supabase link` / `db push`: only against `STAGING_PROJECT_REF`, only when the owner explicitly asks this session; ask once before the first push of each session.
+- NEVER connect to, push to or modify production (client-owned). Never `git push --force`.
 
 ## Commands
 - `pnpm dev` · `pnpm build`
 - `pnpm check` = typecheck + lint + test (run before every commit)
-- `pnpm db:start` / `db:stop` / `db:reset` / `db:types` (need Docker)
+- `pnpm db:generate` (drizzle-kit generate; added in 001). Ignore the leftover `db:start/stop/reset/types` scripts; 001 removes them.
 
 ## Definition of done (per task)
 `pnpm check` passes, the task's "done when" line is met, `tasks.md` ticked. Report what was run and what was not verified.

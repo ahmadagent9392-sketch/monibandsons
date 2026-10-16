@@ -10,50 +10,117 @@ Update this file whenever a feature changes the model.
 | Product | An item the business sells. |
 | Stock movement | One immutable ledger row that changes the quantity of a product at a branch. |
 | Stock on hand | Sum of movements for a (branch, product). Derived, never stored as the source of truth. |
-| Invoice | A counter (POS) sale at a branch. |
-| Online order | A customer order placed on the website. |
+| Invoice | A numbered counter (POS) sale at a branch. |
+| Online order | A customer order placed on the website: pickup or delivery, paid by COD or bank transfer. |
+| Payment proof | A bank-transfer slip uploaded by the customer for a Pending order. |
+| Inquiry | A message sent through the website contact form. |
 | Paisa | 1/100 PKR. All money is stored as integer paisa. |
 
 ## Roles (feature 001)
 - **owner**: everything, all branches.
 - **branch_manager**: their branch(es) only.
-- **cashier**: billing at their branch only.
-The exact permissions for each role are **to be confirmed** (see open questions).
+- **cashier**: POS billing at their branch only.
+- **online_staff**: online orders only. No access to POS, reports or stock adjustments.
+
+Online-order permissions are decided (see the tables below). Other per-role permissions (discounts, reports, stock) are **TBC** and get settled in each feature's spec.
 
 ## Planned entities
 - `branches`, `staff_profiles` (user → role, branch)
-- `products`, `categories`; units, barcodes and price lists are TBC
-- `stock_movements`: type ∈ {purchase, sale, transfer_out, transfer_in, adjustment, online_order, return}
+- `products`, `categories` (units and price details TBC; barcodes are bonus)
+- `stock_movements`: type ∈ {purchase, sale, adjustment, online_order, return, transfer_out, transfer_in}
+  - `transfer_out` / `transfer_in` stay in the enum only so transfers can be added later. Transfers are **not** in Plan 3.
 - `invoices`, `invoice_items`
-- `orders`, `order_items`, `payment_proofs`
+- `orders`, `order_items`, `order_status_history`
+- `payment_proofs`
+- `inquiries`
 - `audit_log`
 
 ## Invariants
 1. Stock movements are insert-only. Corrections are new `adjustment` rows that carry a reason.
-2. A transfer is two movements (`transfer_out` + `transfer_in`) written in one transaction.
-3. Stock on hand must not go negative unless a rule explicitly allows it (**TBC**).
-4. Money is `bigint` paisa. Totals are computed in the DB function, not trusted from the client.
-5. Every change to a price, a stock adjustment or an order status writes to `audit_log`.
+2. Stock on hand must not go negative unless a rule explicitly allows it (**TBC**).
+3. Money is `bigint` paisa. Totals are computed in the DB function, never trusted from the client.
+4. Every change to a price, a stock adjustment or an order status writes to `audit_log`.
+5. Online orders affect stock only at two points:
+   - **→ Confirmed:** one `online_order` movement per line deducts the stock.
+   - **Confirmed / Processing / Ready / Dispatched → Cancelled:** one `return` movement per line puts the stock back.
+   - Cancelling a **Pending** order changes no stock, because nothing was deducted.
+   - There is no reservation step.
+6. Order status changes and the stock movements they cause happen in one Postgres function (RPC), in one transaction. That function also enforces the role rules below; the UI hiding a button is not enough.
+7. A bank-transfer order cannot move to Confirmed unless `payment_proof_status = approved`.
+8. Cancelling a Dispatched order requires a non-empty reason, stored in the status history and the audit log.
 
-## Online order states
+## Online order statuses
+Exactly 7 statuses, all visible to the customer: **Pending, Confirmed, Processing, Ready, Dispatched, Completed, Cancelled**.
+
 ```
-pending ──► confirmed ──► packed ──► dispatched ──► delivered
-   │            │            │
-   ▼            ▼            ▼
-payment_review (bank transfer only, before confirmed)    cancelled (from any non-final state)
+ Pending ──► Confirmed ──► Processing ──► Ready ──► Dispatched ──► Completed   (delivery)
+   │       (deduct stock)                   │                          ▲
+   │                                        └──────────────────────────┘        (pickup: Ready → Completed)
+   │
+   ├──► Cancelled  (no stock change)
+   └── Confirmed / Processing / Ready / Dispatched ──► Cancelled  (return stock)
 ```
-- COD: `pending → confirmed`.
-- Bank transfer: `pending → payment_review → confirmed`, or `→ cancelled` if the payment is rejected.
-- Which roles may move an order to each state is **TBC**.
+
+| From → To | Stock effect | Allowed roles |
+|---|---|---|
+| Pending → Confirmed (COD) | deduct (`online_order`) | **TBC** (see open questions) |
+| Pending → Confirmed (bank transfer, only after slip approved) | deduct (`online_order`) | **TBC** (see open questions) |
+| Pending → Cancelled | none | owner, branch_manager, online_staff |
+| Confirmed → Processing | none | owner, branch_manager, online_staff |
+| Processing → Ready | none | owner, branch_manager, online_staff |
+| Ready → Dispatched (delivery) | none | owner, branch_manager, online_staff |
+| Ready → Completed (pickup) | none | owner, branch_manager, online_staff |
+| Dispatched → Completed | none | owner, branch_manager, online_staff |
+| Confirmed / Processing / Ready → Cancelled | return (`return`) | owner, branch_manager |
+| Dispatched → Cancelled (**reason required**) | return (`return`) | owner, branch_manager |
+
+| Slip action | Allowed roles |
+|---|---|
+| Approve / reject a slip (`payment_proof_status`) | owner, branch_manager |
+
+Rules:
+- COD and bank-transfer orders both start at **Pending**.
+- Bank-transfer slip review is **not** a status. It is a flag on the Pending order: `payment_proof_status` ∈ {submitted, approved, rejected}.
+- **Pickup** orders go Ready → Completed. **Delivery** orders go Ready → Dispatched → Completed.
+- Completed and Cancelled are final.
+- `cashier` has no access to online orders.
+
+## Data access and security rule
+A direct Drizzle/Postgres connection **bypasses RLS**. Therefore:
+1. Anything that depends on who is logged in goes through the **Supabase client with the user's session**, so RLS applies.
+2. Direct Drizzle connections are allowed **only in server-only code** (never imported by client components). They are for:
+   - migrations
+   - seeding
+   - trusted server actions that call RPC functions
+3. Every such server action **checks the caller's role itself** before it acts.
+
+Ownership:
+- **Drizzle owns:** tables, columns, enums and indexes (`src/db/schema/*.ts` → `drizzle-kit generate` → `supabase/migrations/`). TypeScript types come from the schema (`InferSelectModel` / `InferInsertModel`).
+- **Hand-written SQL migrations own:** RLS policies, Postgres functions (RPC), triggers and seed data.
+
+## Decided (by owner)
+- Stack: Next.js + TypeScript + Supabase + Drizzle ORM + Vitest + Vercel.
+- No Docker. Development runs against a hosted Supabase **staging** project.
+- No branch-to-branch transfers in Plan 3.
+- No staff self-sign-up assumed; staff are created by the owner (confirm in 001).
+- English only (Urdu is out of scope).
+- No udhaar/credit ledgers (out of scope).
+- Order rules: pickup skips Dispatched; Dispatched may be cancelled with a reason; bank-transfer orders need an approved slip before Confirmed; status permissions as in the table above.
+- New-order email alerts use a small transactional email service (e.g. Resend). They go to the owner's email until the client names a recipient.
+- CI runs unit tests only. RLS tests are run by the developer against staging.
+- Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
 1. How many branches and godowns are there? Which branch fulfils online orders?
-2. Are prices per branch or per customer type (retail/wholesale)? Are credit (udhaar) ledgers needed?
-3. Receipt format (thermal 58/80mm or A4)? Barcode scanners?
-4. GST/tax on invoices? Who may give discounts, and how large?
-5. Delivery areas, charges, courier vs own rider?
-6. Is negative stock ever allowed (e.g. selling before receiving is recorded)?
-7. How will existing data be imported (product list, opening stock per branch)?
-8. Language: English only, or English + Urdu?
-9. Who approves bank-transfer payments, and who may cancel orders?
-10. Can staff self-sign-up? (Default assumption: no; the owner invites staff.)
+2. Are prices per branch or the same everywhere?
+3. Receipt format (thermal 58/80mm)? Barcode scanners (barcodes are bonus)?
+4. GST/tax on invoices? Invoice numbering format (per branch? yearly reset?)
+5. Who may give discounts, how large, and do discounts above a limit need manager approval?
+6. Delivery areas and delivery charges?
+7. Does COD have an order-value limit?
+8. Is negative stock ever allowed (e.g. selling before receiving is recorded)?
+9. How will existing data be imported (product list, opening stock per branch)?
+10. Who may confirm a Pending order (Pending → Confirmed)? Is online_staff allowed, or only owner/branch_manager?
+11. Who is the `online_staff` in practice (a dedicated person, or managers doing both)?
+12. How long are payment slips kept before deletion?
+13. Which email address(es) should receive new-order alerts? (Interim: the owner's email.)

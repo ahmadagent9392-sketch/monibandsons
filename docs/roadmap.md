@@ -1,38 +1,202 @@
-# Roadmap
+# Roadmap: Plan 3 (PKR 120,000)
 
-Status: `todo` · `spec` (spec written) · `building` · `review` · `done` (merged + approved).
-Rule: one feature at a time; N+1 starts only after N is `done`.
+Status values:
+- `todo`: not started
+- `spec`: spec written
+- `building`: in progress
+- `review`: built, waiting for approval
+- `done`: merged and approved
+
+Rule: one feature at a time. Feature N+1 starts only after feature N is `done`.
+Items marked **bonus** are not promised in the proposal and can be cut if time runs short.
+
+## Plan 3 coverage (proposal feature → roadmap item)
+Every feature promised to the client must map to at least one roadmap item. Nothing may be dropped silently.
+
+| # | Proposal feature | Delivered by |
+|---|---|---|
+| 1 | Foundation, user roles, branches | 000, 001 |
+| 2 | Products and categories | 002 |
+| 3 | Branch stock: purchase, adjustment, low-stock warning | 003 (+ low-stock list in 005) |
+| 4 | POS billing with permission-based discount | 004 |
+| 5 | Numbered invoices (print / PDF) | 004 |
+| 6 | Reports: daily, monthly, stock, branch comparison | 005 |
+| 7 | Admin dashboard | 005 |
+| 8 | Business website with 3 division pages and contact/inquiry | 007 |
+| 9 | Online product catalogue | 006 |
+| 10 | Cart and order form (pickup / delivery) | 009 |
+| 11 | COD and bank-transfer slip upload | 009, 011 |
+| 12 | Order management with 7 statuses (stock deducts on Confirmed, returns on Cancelled) | 010, 012 (orders start arriving in 009, Milestone 2) |
+| 13 | Customer tracking page (order number + phone, no login) | 013 |
+| 14 | New-order alerts | 012 |
+| 15 | Setup, backup, training, handover | 000, 014, 015 |
+
+## Features
 
 | # | Feature | Milestone | Status |
 |---|---|---|---|
-| 000 | Foundation: repo, Next.js, Supabase config, docs, test/lint/typecheck | 1 | review |
-| 001 | Auth, roles, branches (RLS) | 1 | todo |
-| 002 | Products: categories, units, prices, barcodes | 1 | todo |
-| 003 | Stock ledger: receiving, adjustments, transfers | 1 | todo |
-| 004 | POS billing: invoice RPC, receipt print, returns | 1 | todo |
-| 005 | Reports: daily sales, stock on hand, low stock, cashier closing | 1 | todo |
-| 006 | Public catalogue: SEO pages, search, product detail | 2 | todo |
-| 007 | Company pages: about, branches/map, WhatsApp link | 2 | todo |
-| 008 | Website content admin: banners, featured, image upload | 2 | todo |
-| 009 | Cart + checkout (guest; COD / bank transfer) | 3 | todo |
-| 010 | Order RPC: stock reservation, state machine | 3 | todo |
-| 011 | Bank transfer proof upload + staff review | 3 | todo |
-| 012 | Staff order board per branch | 3 | todo |
+| 000 | Foundation: repo, Next.js, Supabase config, docs, typecheck/lint/test | 1 | done |
+| 001 | Auth, roles, branches, RLS + RLS test harness, Drizzle setup | 1 | spec |
+| 002 | Products and categories | 1 | todo |
+| 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | todo |
+| 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | todo |
+| 005 | Admin dashboard + reports | 1 | todo |
+| 006 | Public online catalogue | 2 | todo |
+| 007 | Business website: division pages, contact/inquiry form | 2 | todo |
+| 008 | Website content admin (**bonus**) | 2 | todo |
+| 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | todo |
+| 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | todo |
+| 011 | Bank-transfer slip upload + review | 3 | todo |
+| 012 | Staff order board + new-order alerts | 3 | todo |
 | 013 | Customer order tracking page | 3 | todo |
 | 014 | Hardening: backups, rate limits, monitoring, performance | 3 | todo |
 | 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
 
-Milestone payments (PKR): 1 = 48,000 · 2 = 36,000 · 3 = 36,000. Before each payment, a client demo on staging.
+### Feature details
+
+**000: Foundation** (done)
+- Next.js app, route groups, Vitest, Supabase CLI config and the project docs.
+- Note: `package.json` still has the `db:start`, `db:stop`, `db:reset` and `db:types` scripts from the Docker-based plan. Feature 001 replaces them (see 001).
+
+**001: Auth, roles, branches**
+- Roles: `owner`, `branch_manager`, `cashier`, `online_staff`.
+  - `online_staff` handles online orders only. They cannot access POS, reports or stock adjustments.
+- Branches table. Staff profiles link each user to a role and a branch.
+- RLS on every table.
+- Seeded test users on staging, one per role, plus anonymous access.
+- Vitest RLS integration-test harness (see `docs/setup.md`).
+- Drizzle setup:
+  - `src/db/schema/*.ts`, one file per area
+  - `drizzle.config.ts` with `out: "./supabase/migrations"`
+  - server-only DB client
+- Required tasks in 001's `tasks.md` (carried over from the docs alignment):
+  - (a) Update `.claude/settings.json` so `supabase link` and `supabase db push` are **ask** rules. Never a blanket allow. Replace the current deny rules.
+  - (b) Add `STAGING_PROJECT_REF` and `DATABASE_URL` (direct connection, server-only) to `.env.example`.
+  - (c) Remove the Docker scripts `db:start`, `db:stop`, `db:reset` and `db:types` from `package.json`, and add `db:generate` (`drizzle-kit generate`).
+- Packages and config needed (install in 001, not before):
+  - runtime: `drizzle-orm`, `postgres` (driver), `@supabase/supabase-js`, `@supabase/ssr`, `zod`, `server-only`
+  - dev: `drizzle-kit`, `dotenv` (only if drizzle.config needs it to load `.env.local`)
+  - files: `drizzle.config.ts`, `src/db/index.ts` (server-only), `src/db/schema/`, `src/lib/supabase/{server,client}.ts`, Next.js proxy/middleware for session refresh, `.env.example` additions
+  - shadcn/ui init (deferred from 000)
+
+**002: Products and categories**
+- Categories, products, units and retail prices, stored as integer paisa.
+- Product images go to Supabase Storage.
+- Barcodes: **bonus**.
+
+**003: Branch stock**
+- Stock on hand per branch is derived from `stock_movements`.
+- Purchase/receiving movements.
+- Adjustments with a required reason, written to the audit log.
+- Low-stock threshold per product per branch.
+- Branch-to-branch transfers are **out of scope** (see below).
+
+**004: POS billing and invoices**
+- Invoice RPC: creates the invoice, its lines and the `sale` movements in one transaction.
+- Permission-based discount: the role and limit rules are TBC.
+- Numbered invoices; the numbering format is TBC.
+- Receipt print.
+- **Numbered A4 PDF invoice** with shop name and logo.
+- Returns: **bonus**.
+
+**005: Admin dashboard and reports**
+- Dashboard: today's sales, low-stock list, quick links.
+- Reports:
+  - daily sales
+  - **monthly sales**
+  - stock on hand
+  - low stock
+  - **branch-wise comparison**
+- Cashier closing report: **bonus**.
+
+**006: Public online catalogue**
+- SEO pages, category browsing and search, product detail.
+- Shows "in stock" / "out of stock" only.
+
+**007: Business website**
+- Home and about pages.
+- **3 division pages:**
+  - Munzir and Sons Associates
+  - The Solution Hub
+  - Munzir and Sons Social Media Services
+- Branches with contact details and map.
+- WhatsApp click-to-chat link.
+- **Contact/inquiry form:** stored in the DB and viewable in admin.
+
+**008: Website content admin (bonus)**
+- Banners, featured products and image upload.
+
+**009: Cart and order form**
+- Guest checkout: name, phone, address.
+- **Pickup or delivery** choice.
+- Payment method: COD or bank transfer.
+- Every order is created as **Pending**.
+- **Delivered in Milestone 2, but staff can only fully process these orders in Milestone 3.**
+  - In M2, orders arrive as Pending and are visible to staff.
+  - These parts arrive in M3: confirm/cancel with stock movements (010), slip review (011), the order board and alerts (012), and tracking (013).
+
+**010: Order RPCs and state machine**
+- 7 statuses: Pending, Confirmed, Processing, Ready, Dispatched, Completed, Cancelled (see `docs/domain.md`).
+- **Stock is deducted when an order moves to Confirmed** (`online_order` movement).
+- **Stock is returned when a Confirmed, Processing, Ready or Dispatched order is Cancelled** (`return` movement).
+- Cancelling a Dispatched order is allowed for owner/branch_manager only, and a reason is required.
+- A bank-transfer order cannot be Confirmed until its slip is approved.
+- There is no reservation step.
+- Every status change goes into the audit log.
+
+**011: Bank-transfer slip upload and review**
+- The customer uploads a slip to Supabase Storage.
+- `payment_proof_status` on the Pending order: `submitted` → `approved` / `rejected`.
+- This is a flag on the order, not an extra status.
+- Staff review screen. Only owner and branch_manager may approve or reject a slip.
+
+**012: Staff order board and new-order alerts**
+- Order list per branch with status actions. Roles per action follow the table in `docs/domain.md`.
+- New-order alerts:
+  - alert on the admin dashboard
+  - **email** through a small transactional email service (e.g. Resend), sent to the owner's email for now; the final recipient is a client question
+  - **WhatsApp click-to-chat link** to the customer. This is not the WhatsApp Business API.
+
+**013: Customer tracking page**
+- The customer enters the order number and phone number; no login.
+- Shows the current status and its history.
+
+**014: Hardening**
+- Backups, rate limits on public endpoints, error monitoring and a performance pass.
+
+**015: Handover**
+- Supabase, Vercel and domain accounts in the client's name.
+- Staff training and a short user guide.
+
+## Milestones and payments
+| Milestone | Payment (PKR) | Share | Features | Must be demo-able on staging before payment |
+|---|---|---|---|---|
+| 1 | 48,000 | 40% | 000–005 | Each role logs in and sees only what it may. Add products. Receive stock and adjust it. Make a POS sale with a discount. Print the receipt and the A4 PDF invoice. Dashboard and the daily/monthly/stock/branch reports show the demo data. |
+| 2 | 36,000 | 30% | 006, 007, 009 (+ 008 bonus) | Public site with the catalogue, 3 division pages and branch/contact pages. Submit an inquiry and see it in admin. Add to cart and place a COD and a bank-transfer order (pickup and delivery). Both arrive as **Pending** and are visible to staff; processing them comes in M3. |
+| 3 | 36,000 | 30% | 010–015 | Approve a slip and confirm the order. Move an order through every status: delivery via Dispatched, pickup straight from Ready to Completed. Watch stock deduct on Confirmed and return on Cancel, including a Dispatched cancel with its reason. New-order alert by email and on the dashboard. Track an order by number + phone. Backup in place, accounts handed over, training done. |
+
+## Out of scope for Plan 3 / later add-ons
+Not promised in Plan 3. Each needs a separate quote.
+- Branch-to-branch stock transfers. The schema keeps `transfer_out` / `transfer_in` in the movement-type enum so transfers can be added later without a redesign.
+- Payment gateway (JazzCash / Easypaisa).
+- Automatic WhatsApp / SMS messages through an API.
+- Courier live tracking.
+- Dealer portal.
+- Online stamp-paper approval.
+- FBR integration.
+- Customer accounts / login.
+- Urdu language.
+- Partial payments / udhaar (credit) ledgers.
 
 ## Feature folder template
 ```
 docs/specs/NNN-name/
   spec.md   what + why, user stories, acceptance criteria (checkboxes), out of scope   (owner: you)
-  plan.md   migrations, RPCs, routes, files to touch                                 (Claude drafts, you approve)
+  plan.md   Drizzle schema, SQL migrations (RLS/RPC/triggers), routes, files to touch  (Claude drafts, you approve)
   tasks.md  5–10 tasks, each with a "done when" line                                 (one task per session)
 ```
+Every feature that adds a table or an RPC must include RLS integration tests in its `tasks.md`.
 
-## Deferred from 000 (decide when first needed)
-- shadcn/ui init: deferred to the first feature that needs UI components (001).
-- Playwright: deferred to 004, when the first golden path (make a sale) exists.
-- Claude Code hook that runs typecheck after edits: optional. Add it if type errors start slipping through.
+## Deferred
+- Playwright golden-path tests: deferred to 004, when the first golden path (a POS sale) exists.
+- A Claude Code hook that runs typecheck after edits: optional.
