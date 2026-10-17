@@ -1,6 +1,6 @@
 # 005 plan: Admin dashboard and reports
 
-Status: **spec (waiting for owner approval)**. Design changes during build: stop and propose an edit here.
+Status: **review (built as planned; waiting for owner approval)**. Changes during build: no schema change; the dashboard's low-stock link goes to `/admin/stock?low=1`; `src/lib/reports/{low-stock,stock}.ts` were added besides `sales.ts` and `fetch-all.ts`; the stock and low-stock reports share one `stock-report.tsx`; `salesByShop` also carries subtotal and discount; `fetchAllPages` starts each page after the rows actually received; `scripts/seed-demo-staging.ts` (task 8) was added. The `connection()` call did not remove the `Date.now()` dev warning (see tasks.md task 4). Design changes: stop and propose an edit here.
 
 ## Schema
 No new tables, no Drizzle change. Reads `invoices`, `branches`, `products`, and the `stock_on_hand` view.
