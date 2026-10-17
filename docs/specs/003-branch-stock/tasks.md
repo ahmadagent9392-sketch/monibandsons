@@ -12,7 +12,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: unit tests pass (quantity edge cases, schemas, every role in permissions).
 - [x] **5. Stock on hand page.** (251 unit tests pass; `pnpm build` compiles `/admin/stock`. Branch/filter resolution is unit-tested in `src/lib/stock/view.test.ts`, role access in `permissions.test.ts`. Not verified: the owner still checks the page by hand in a browser. The page lists only products that have a movement or a threshold at that branch.) Branch picker, on hand, threshold, low flag, "low only" filter.
   Done when: `pnpm build` compiles the route and the guard is unit-tested; the owner checks it in a browser.
-- [ ] **6. Receive stock.** Multi-line form calling `record_purchase`.
+- [x] **6. Receive stock.** (280 unit tests pass; `pnpm build` compiles `/admin/stock/receive`. Action guard, validation, payload and error mapping are unit-tested; that `record_purchase` changes on-hand is proven by `tests/rls/stock_rpc.rls.test.ts`. Not verified: the owner still checks the form by hand in `pnpm dev`.) Multi-line form calling `record_purchase`.
   Done when: action unit-tested (guard, validation, error mapping); a receipt changes on hand in `pnpm dev`.
 - [ ] **7. Adjust stock + movement history.** Form calling `record_adjustment`; history page filtered by branch/product.
   Done when: same as 6, an adjustment shows up in `audit_log`, and a below-zero adjustment shows a form error.

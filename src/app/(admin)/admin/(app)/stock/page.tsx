@@ -1,7 +1,9 @@
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
 import { formatQuantity } from "@/lib/quantity";
 import { createClient } from "@/lib/supabase/server";
+import { listUserBranches } from "@/lib/stock/branches";
 import { parseLowOnly, resolveBranch } from "@/lib/stock/view";
 
 export default async function StockPage({ searchParams }: PageProps<"/admin/stock">) {
@@ -11,14 +13,8 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
   // Session client: RLS already limits every query to the user's branches.
   // The branch list is narrowed the same way so the picker matches.
   const supabase = await createClient();
-  const { data: allBranches } = await supabase
-    .from("branches")
-    .select("id, name")
-    .eq("is_active", true)
-    .order("name");
-  const branches = (allBranches ?? []).filter(
-    (b) => staff.role === "owner" || staff.branchIds.includes(b.id),
-  );
+  const branches = await listUserBranches(supabase, staff);
+  const canWrite = staff.role === "owner" || staff.role === "branch_manager";
 
   const branchId = resolveBranch(
     params.branch,
@@ -56,7 +52,17 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Stock</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Stock</h1>
+        {canWrite && (
+          <Link
+            href={`/admin/stock/receive?branch=${branchId}`}
+            className={buttonVariants()}
+          >
+            Receive stock
+          </Link>
+        )}
+      </div>
 
       <form action="/admin/stock" className="mb-6 flex flex-wrap items-center gap-3">
         <label htmlFor="branch" className="text-sm text-zinc-500">

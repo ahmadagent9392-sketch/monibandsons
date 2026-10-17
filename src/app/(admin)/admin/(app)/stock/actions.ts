@@ -1,0 +1,67 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { requireRole } from "@/lib/auth/staff";
+import { receiveInputSchema, type StockFormState } from "@/lib/stock/schema";
+import { createClient } from "@/lib/supabase/server";
+
+const STOCK_PATH = "/admin/stock";
+const INSUFFICIENT_PRIVILEGE = "42501";
+// Raised by the record_* functions for bad input and for "would go below zero".
+// Their messages are written for people, so they are safe to show.
+const CHECK_VIOLATION = "23514";
+
+// Every action re-checks the role itself: the UI hiding a button is not enough.
+// Writes go through the record_* functions, which check the role again and are
+// the only way to add a stock movement.
+
+function rpcFailure(error: { code?: string; message: string }): StockFormState {
+  if (error.code === INSUFFICIENT_PRIVILEGE) {
+    return { error: "You are not allowed to change stock at this branch." };
+  }
+  if (error.code === CHECK_VIOLATION) return { error: error.message };
+  return { error: "Could not save. Please try again." };
+}
+
+/** Rows of the receive form: repeated `productId` / `quantity` fields; blank rows are skipped. */
+function readLines(formData: FormData) {
+  const productIds = formData.getAll("productId").map(String);
+  const quantities = formData.getAll("quantity").map(String);
+  return productIds
+    .map((productId, i) => ({ productId, quantity: quantities[i] ?? "" }))
+    .filter((line) => line.productId.trim() !== "" || line.quantity.trim() !== "");
+}
+
+export async function receiveStock(
+  _prev: StockFormState,
+  formData: FormData,
+): Promise<StockFormState> {
+  await requireRole("owner", "branch_manager");
+
+  const parsed = receiveInputSchema.safeParse({
+    branchId: formData.get("branchId"),
+    reference: formData.get("reference") ?? undefined,
+    lines: readLines(formData),
+  });
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0] ?? "form");
+      (fieldErrors[key] ??= []).push(issue.message);
+    }
+    return { fieldErrors };
+  }
+
+  const { branchId, reference, lines } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_purchase", {
+    p_branch_id: branchId,
+    p_lines: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })),
+    p_reference: reference,
+  });
+  if (error) return rpcFailure(error);
+
+  revalidatePath(STOCK_PATH);
+  redirect(`${STOCK_PATH}?branch=${branchId}`);
+}
