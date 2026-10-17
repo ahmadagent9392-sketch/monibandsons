@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   eachDay,
+  formatDayLabel,
+  formatMonthLabel,
   MAX_RANGE_DAYS,
+  monthPeriods,
   monthStart,
   parseDateParam,
   resolveDateRange,
@@ -133,6 +136,29 @@ describe("resolveYear", () => {
 describe("yearRange", () => {
   it("spans January 1 to December 31", () => {
     expect(yearRange(2026)).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+  });
+});
+
+describe("monthPeriods", () => {
+  it("lists the first day of all 12 months", () => {
+    const months = monthPeriods(2026);
+    expect(months).toHaveLength(12);
+    expect(months[0]).toBe("2026-01-01");
+    expect(months[8]).toBe("2026-09-01");
+    expect(months[11]).toBe("2026-12-01");
+  });
+});
+
+describe("labels", () => {
+  it("formats a day with its weekday", () => {
+    expect(formatDayLabel("2026-10-17")).toBe("Sat 17 Oct 2026");
+    expect(formatDayLabel("2028-02-29")).toBe("Tue 29 Feb 2028");
+    expect(formatDayLabel("2026-01-01")).toBe("Thu 1 Jan 2026");
+  });
+
+  it("formats a month", () => {
+    expect(formatMonthLabel("2026-10-01")).toBe("Oct 2026");
+    expect(formatMonthLabel("2026-01-01")).toBe("Jan 2026");
   });
 });
 

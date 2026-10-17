@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { PrintButton } from "@/components/print-button";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
 import { formatPaisa } from "@/lib/money";
 import { formatQuantity } from "@/lib/quantity";
 import { formatInvoiceDate, loadInvoice } from "@/lib/sales/invoice";
 import { createClient } from "@/lib/supabase/server";
-import { PrintButton } from "./print-button";
 
 // 80 mm thermal receipt (004 D4), printed from the browser. The app header and
 // navigation are print:hidden in the staff layout; the toolbar below is too.

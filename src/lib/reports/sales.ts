@@ -53,6 +53,42 @@ export async function fetchSalesSummary(
   return mapSalesRows((data ?? []) as SalesSummaryRow[]);
 }
 
+export type PeriodSales = {
+  period: string;
+  invoiceCount: number;
+  subtotalPaisa: number;
+  discountPaisa: number;
+  totalPaisa: number;
+};
+
+/**
+ * One line per period in `periods`, in that order. Rows of every branch with the
+ * same period are added together; a period with no rows is a zero line. Rows whose
+ * period is not in `periods` are ignored.
+ */
+export function fillPeriods(periods: readonly string[], rows: readonly SalesRow[]): PeriodSales[] {
+  return periods.map((period) => {
+    const own = rows.filter((r) => r.period === period);
+    return {
+      period,
+      invoiceCount: own.reduce((sum, r) => sum + r.invoiceCount, 0),
+      subtotalPaisa: own.reduce((sum, r) => sum + r.subtotalPaisa, 0),
+      discountPaisa: own.reduce((sum, r) => sum + r.discountPaisa, 0),
+      totalPaisa: own.reduce((sum, r) => sum + r.totalPaisa, 0),
+    };
+  });
+}
+
+/** The totals row under a report: the sum of its lines. */
+export function sumPeriods(lines: readonly PeriodSales[]): Omit<PeriodSales, "period"> {
+  return {
+    invoiceCount: lines.reduce((sum, l) => sum + l.invoiceCount, 0),
+    subtotalPaisa: lines.reduce((sum, l) => sum + l.subtotalPaisa, 0),
+    discountPaisa: lines.reduce((sum, l) => sum + l.discountPaisa, 0),
+    totalPaisa: lines.reduce((sum, l) => sum + l.totalPaisa, 0),
+  };
+}
+
 export type BranchSales = {
   branchId: string;
   name: string;

@@ -75,6 +75,28 @@ export function yearRange(year: number): DateRange {
   return { from: `${y}-01-01`, to: `${y}-12-31` };
 }
 
+/** The first day of each of the 12 months of `year`, for filling months with no sales. */
+export function monthPeriods(year: number): string[] {
+  const y = String(year).padStart(4, "0");
+  return Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}-01`);
+}
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** "2026-10-17" -> "Sat 17 Oct 2026". Built by hand so it never depends on the locale data. */
+export function formatDayLabel(date: string): string {
+  const [y = "", m = "1", d = "1"] = date.split("-");
+  const weekday = new Date(Date.parse(`${date}T00:00:00Z`)).getUTCDay();
+  return `${WEEKDAYS[weekday]} ${Number(d)} ${MONTH_NAMES[Number(m) - 1]} ${y}`;
+}
+
+/** "2026-10-01" -> "Oct 2026". */
+export function formatMonthLabel(date: string): string {
+  const [y = "", m = "1"] = date.split("-");
+  return `${MONTH_NAMES[Number(m) - 1]} ${y}`;
+}
+
 /** Every day from `from` to `to`, inclusive, for filling days with no sales. */
 export function eachDay(from: string, to: string): string[] {
   const days: string[] = [];
