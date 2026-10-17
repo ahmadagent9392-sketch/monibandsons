@@ -2,7 +2,7 @@
 
 One task per session. Tick when its "done when" line is met and `pnpm check` passes.
 
-- [ ] **1. Drizzle schema.** `stock_movement_type` enum, `stock_movements`, `stock_thresholds` with `.enableRLS()`; `pnpm db:generate`.
+- [x] **1. Drizzle schema.** (Migration `20261017085839_short_black_knight.sql`; not pushed.) `stock_movement_type` enum, `stock_movements`, `stock_thresholds` with `.enableRLS()`; `pnpm db:generate`.
   Done when: one generated migration with `ENABLE ROW LEVEL SECURITY` on both tables and the check constraints present.
 - [ ] **2. Hand-written SQL.** `rls_stock`, `stock_on_hand_view`, `stock_rpcs`. Push to staging (**owner says yes first**).
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS or security-definer-view warnings for these objects.
