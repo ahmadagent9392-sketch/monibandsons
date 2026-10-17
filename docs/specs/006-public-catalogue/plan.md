@@ -1,6 +1,6 @@
 # 006 plan: Public online catalogue
 
-Status: **building (spec, plan and tasks approved by owner 2026-10-17, including P1-P6)**. Design changes during the build: stop and propose an edit here.
+Status: **review (spec, plan and tasks approved by owner 2026-10-17, including P1-P6; built, waiting for owner approval)**. Design changes during the build: stop and propose an edit here.
 
 ## Approach
 Anonymous visitors get **no new table access**. The public site reads through three read-only `SECURITY DEFINER` functions that return only public fields and an `in_stock` boolean. This keeps the existing rule "anonymous gets nothing from any table" true and keeps stock quantities in the database.

@@ -1,6 +1,6 @@
 # 006 spec: Public online catalogue
 
-Status: **building (spec, plan and tasks approved by owner 2026-10-17, including P1-P6)**. Covers Plan 3 coverage item 9 (online product catalogue). See `docs/roadmap.md`. First feature of Milestone 2; the cart (009) builds on it.
+Status: **review (spec, plan and tasks approved by owner 2026-10-17, including P1-P6; built, waiting for owner approval)**. Covers Plan 3 coverage item 9 (online product catalogue). See `docs/roadmap.md`. First feature of Milestone 2; the cart (009) builds on it.
 
 ## Why
 Customers must be able to find the shop's products on the web (Google included), see the price and whether it is available, before the cart and order form arrive in 009.
@@ -25,16 +25,16 @@ Customers must be able to find the shop's products on the web (Google included),
 - As the owner I want Google to index the product and category pages (titles, descriptions, sitemap).
 
 ## Acceptance criteria
-- [ ] Anonymous visitors see only active products in active categories; an inactive product or a product in an inactive category shows the "not found" page with a `noindex` tag and appears in no list, search or sitemap. (Owner accepted 2026-10-17: the HTTP status can be 200 on the first request for a new unknown address and 404 afterwards, because Next.js streams the page shell first.)
-- [ ] "In stock" / "Out of stock" follows D1, including: no movements = out of stock; stock only at an inactive branch = out of stock; stock at a godown only = in stock.
-- [ ] No stock quantity, branch, cost or staff data reaches the browser (checked in the RLS tests on the function results and in the page HTML).
-- [ ] Anonymous still cannot read any table directly (`products`, `categories`, `stock_movements`, ...); the catalogue reads only through the new catalogue functions.
-- [ ] Search matches name or description, ignores case, treats `%` and `_` as plain characters, and handles empty, very long and odd input without an error.
-- [ ] Paging works past 24 results; a junk or out-of-range `?page=` falls back safely.
-- [ ] Each product and category page has its own title, description and canonical URL; product pages carry Product structured data (price in PKR, availability); `/sitemap.xml` lists every public product and category; `/robots.txt` disallows `/admin`.
-- [ ] Prices are shown from integer paisa with the existing `formatPaisa`.
-- [ ] RLS integration tests cover every new function as anonymous, each staff role and an inactive user.
-- [ ] Hand check by the owner on staging with the demo data (`pnpm db:seed:demo`).
+- [x] Anonymous visitors see only active products in active categories; an inactive product or a product in an inactive category shows the "not found" page with a `noindex` tag and appears in no list, search or sitemap. (Owner accepted 2026-10-17: the HTTP status can be 200 on the first request for a new unknown address and 404 afterwards, because Next.js streams the page shell first.) (RLS tests; curl on staging with a deactivated demo product: not-found page, gone from list and category page.)
+- [x] "In stock" / "Out of stock" follows D1, including: no movements = out of stock; stock only at an inactive branch = out of stock; stock at a godown only = in stock. (RLS tests.)
+- [x] No stock quantity, branch, cost or staff data reaches the browser (checked in the RLS tests on the function results and in the page HTML). (RLS tests on the function results; page HTML on staging and in the Playwright test.)
+- [x] Anonymous still cannot read any table directly (`products`, `categories`, `stock_movements`, ...); the catalogue reads only through the new catalogue functions. (RLS tests.)
+- [x] Search matches name or description, ignores case, treats `%` and `_` as plain characters, and handles empty, very long and odd input without an error. (RLS tests; the app also cuts the text to 100 characters.)
+- [ ] Paging works past 24 results; a junk or out-of-range `?page=` falls back safely. (Database paging, limits and offsets: RLS tests. Junk `?page=` and `?page=999`: unit tests and browser. **The pager buttons were never clicked with more than 24 products** (staging has 13), so this stays open.)
+- [x] Each product and category page has its own title, description and canonical URL; product pages carry Product structured data (price in PKR, availability); `/sitemap.xml` lists every public product and category; `/robots.txt` disallows `/admin`. (curl on staging after a build; the product list also has a canonical URL that ignores `?q=` and `?page=`. Google's structured-data test was not run.)
+- [x] Prices are shown from integer paisa with the existing `formatPaisa`. (Unit tests, browser.)
+- [x] RLS integration tests cover every new function as anonymous, each staff role and an inactive user. (`tests/rls/catalog_public.rls.test.ts`, 52 tests. Not covered: an authenticated user with no staff profile at all.)
+- [ ] Hand check by the owner on staging with the demo data (`pnpm db:seed:demo`). (Open: waiting for the owner.)
 
 ## Out of scope
 - Cart, order form, checkout (009). Website pages: home, about, divisions, branches, contact (007). Banners and featured products (008, bonus).

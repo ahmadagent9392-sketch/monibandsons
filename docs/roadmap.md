@@ -41,7 +41,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | done |
 | 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | done |
 | 005 | Admin dashboard + reports | 1 | done |
-| 006 | Public online catalogue | 2 | building |
+| 006 | Public online catalogue | 2 | review |
 | 007 | Business website: division pages, contact/inquiry form | 2 | todo |
 | 008 | Website content admin (**bonus**) | 2 | todo |
 | 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | todo |
@@ -111,9 +111,10 @@ Every feature promised to the client must map to at least one roadmap item. Noth
   - **branch-wise comparison**
 - Cashier closing report: **bonus**.
 
-**006: Public online catalogue**
+**006: Public online catalogue** (review; spec, plan and tasks in `docs/specs/006-public-catalogue/`)
 - SEO pages, category browsing and search, product detail.
-- Shows "in stock" / "out of stock" only.
+- Shows "in stock" / "out of stock" only (any active branch above 0, interim until Q1), plus the retail price.
+- Reads through three anonymous-safe database functions; cached about 5 minutes. Sitemap and robots included.
 
 **007: Business website**
 - Home and about pages.
@@ -168,6 +169,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 
 **015: Handover**
 - Supabase, Vercel and domain accounts in the client's name.
+- Set `NEXT_PUBLIC_SITE_URL` in Vercel to the real domain (sitemap, robots and canonical links use it; it defaults to `http://localhost:3000`).
 - Staff training and a short user guide.
 
 ## Milestones and payments

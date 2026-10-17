@@ -2,10 +2,13 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CatalogListing } from "@/components/site/catalog-listing";
 import { CategoryNav } from "@/components/site/category-nav";
+import { getSiteUrl } from "@/lib/catalog/public";
 
 export const metadata: Metadata = {
   title: "Products",
   description: "Browse the products of Munzir and Sons, with prices and availability.",
+  // Search and page parameters never change the canonical address.
+  alternates: { canonical: `${getSiteUrl()}/products` },
 };
 
 export default function ProductsPage({ searchParams }: PageProps<"/products">) {

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CatalogListing } from "@/components/site/catalog-listing";
 import { CategoryNav } from "@/components/site/category-nav";
 import { SearchForm } from "@/components/site/search-form";
+import { getSiteUrl } from "@/lib/catalog/public";
 import { getCategories } from "@/lib/catalog/public-data";
 
 // Categories known at build time are prerendered. Others are checked per request:
@@ -23,6 +24,8 @@ export async function generateMetadata({ params }: PageProps<"/categories/[slug]
   return {
     title: category.name,
     description: `Browse ${category.name} products from Munzir and Sons, with prices and availability.`,
+    // Search and page parameters never change the canonical address.
+    alternates: { canonical: `${getSiteUrl()}/categories/${category.slug}` },
   };
 }
 
