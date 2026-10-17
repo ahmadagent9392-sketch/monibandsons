@@ -14,6 +14,17 @@ export function whatsappLink(number: string, text?: string): string | null {
 }
 
 /**
+ * `tel:` link for a phone number: digits and one leading `+` only. Returns null
+ * when there are no digits.
+ */
+export function telLink(phone: string | null | undefined): string | null {
+  const trimmed = phone?.trim() ?? "";
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length === 0) return null;
+  return `tel:${trimmed.startsWith("+") ? "+" : ""}${digits}`;
+}
+
+/**
  * Google Maps search link built from a branch's name and address (007 D3). No
  * API key and no coordinates. Returns null when there is no address.
  */
