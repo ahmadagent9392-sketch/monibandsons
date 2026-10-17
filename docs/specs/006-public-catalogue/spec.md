@@ -25,7 +25,7 @@ Customers must be able to find the shop's products on the web (Google included),
 - As the owner I want Google to index the product and category pages (titles, descriptions, sitemap).
 
 ## Acceptance criteria
-- [ ] Anonymous visitors see only active products in active categories; an inactive product or a product in an inactive category gives 404 and appears in no list, search or sitemap.
+- [ ] Anonymous visitors see only active products in active categories; an inactive product or a product in an inactive category shows the "not found" page with a `noindex` tag and appears in no list, search or sitemap. (Owner accepted 2026-10-17: the HTTP status can be 200 on the first request for a new unknown address and 404 afterwards, because Next.js streams the page shell first.)
 - [ ] "In stock" / "Out of stock" follows D1, including: no movements = out of stock; stock only at an inactive branch = out of stock; stock at a godown only = in stock.
 - [ ] No stock quantity, branch, cost or staff data reaches the browser (checked in the RLS tests on the function results and in the page HTML).
 - [ ] Anonymous still cannot read any table directly (`products`, `categories`, `stock_movements`, ...); the catalogue reads only through the new catalogue functions.
