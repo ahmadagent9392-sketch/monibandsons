@@ -160,3 +160,15 @@ export function buildProductJsonLd(product: CatalogProduct, siteUrl: string) {
     },
   };
 }
+
+/** Every public page of the catalogue for /sitemap.xml: the list, each category and each product. */
+export function catalogSitemapPaths(
+  categories: { slug: string }[],
+  products: { slug: string }[],
+): string[] {
+  return [
+    "/products",
+    ...categories.map((category) => `/categories/${category.slug}`),
+    ...products.map((product) => `/products/${product.slug}`),
+  ];
+}

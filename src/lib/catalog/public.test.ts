@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildProductJsonLd,
+  catalogSitemapPaths,
   getSiteUrl,
   listSearch,
   MAX_PAGE,
@@ -187,5 +188,20 @@ describe("buildProductJsonLd", () => {
 
   it("carries no stock quantity", () => {
     expect(JSON.stringify(buildProductJsonLd(product, "https://s"))).not.toMatch(/quantity|on_hand/i);
+  });
+});
+
+describe("catalogSitemapPaths", () => {
+  it("lists the product list, every category and every product", () => {
+    expect(catalogSitemapPaths([{ slug: "tools" }], [{ slug: "hammer" }, { slug: "nails" }])).toEqual([
+      "/products",
+      "/categories/tools",
+      "/products/hammer",
+      "/products/nails",
+    ]);
+  });
+
+  it("still lists the product list for an empty catalogue", () => {
+    expect(catalogSitemapPaths([], [])).toEqual(["/products"]);
   });
 });

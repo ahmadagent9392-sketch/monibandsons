@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SearchForm } from "@/components/site/search-form";
+import { getSiteUrl } from "@/lib/catalog/public";
+
+// Default metadata for the public site. metadataBase makes relative URLs absolute.
+export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
+  title: { default: "Munzir and Sons", template: "%s | Munzir and Sons" },
+  description: "Munzir and Sons Group: products, prices and availability.",
+};
 
 // Minimal public header and footer (006 P6). Home, about, divisions and contact
 // pages come with feature 007.
