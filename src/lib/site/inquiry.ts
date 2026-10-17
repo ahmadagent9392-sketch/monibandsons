@@ -63,7 +63,11 @@ export type InquiryFormState =
     }
   | undefined;
 
-/** Pull the visible fields out of a form as plain strings (missing = empty). */
+/**
+ * Pull the visible fields out of a form as plain strings (missing = empty).
+ * Browsers send a textarea's line breaks as CRLF; they become a single "\n" so
+ * the stored text and the 2000-character limit match what the visitor typed.
+ */
 export function readInquiryValues(formData: FormData): InquiryValues {
   const text = (key: keyof InquiryValues) => {
     const value = formData.get(key);
@@ -74,7 +78,7 @@ export function readInquiryValues(formData: FormData): InquiryValues {
     phone: text("phone"),
     email: text("email"),
     topic: text("topic") || "general",
-    message: text("message"),
+    message: text("message").replace(/\r\n?/g, "\n"),
   };
 }
 

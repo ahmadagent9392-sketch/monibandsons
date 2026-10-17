@@ -102,6 +102,20 @@ describe("readInquiryValues and isHoneypotFilled", () => {
     });
   });
 
+  it("turns the browser's CRLF and lone CR line breaks into \\n", () => {
+    const form = new FormData();
+    form.set("message", "one\r\ntwo\rthree\nfour");
+    expect(readInquiryValues(form).message).toBe("one\ntwo\nthree\nfour");
+  });
+
+  it("lets a 2000-character message with line breaks through after the browser's CRLF", () => {
+    const typed = `${"a".repeat(999)}\n${"b".repeat(1000)}`; // 2000 characters
+    const form = new FormData();
+    form.set("message", typed.replace(/\n/g, "\r\n")); // 2001 characters as submitted
+    expect(readInquiryValues(form).message).toBe(typed);
+    expect(inquirySchema.safeParse({ ...valid, message: readInquiryValues(form).message }).success).toBe(true);
+  });
+
   it("ignores a file where text is expected", () => {
     const form = new FormData();
     form.set("name", new File(["x"], "x.txt"));
