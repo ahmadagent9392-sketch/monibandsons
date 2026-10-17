@@ -43,7 +43,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 005 | Admin dashboard + reports | 1 | done |
 | 006 | Public online catalogue | 2 | done |
 | 007 | Business website: division pages, contact/inquiry form | 2 | done |
-| 008 | Website content admin (**bonus**) | 2 | todo |
+| 008 | Website content admin (**bonus**) | 2 | spec |
 | 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | todo |
 | 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | todo |
 | 011 | Bank-transfer slip upload + review | 3 | todo |
@@ -126,8 +126,8 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - WhatsApp click-to-chat link.
 - **Contact/inquiry form:** stored in the DB (through `submit_inquiry`) and viewable in admin by the owner only, with a new / handled flag. No email alert (Q25); rate limits come in 014.
 
-**008: Website content admin (bonus)**
-- Banners, featured products and image upload.
+**008: Website content admin (bonus)** (spec; spec, plan and tasks in `docs/specs/008-website-content-admin/`)
+- Banners, featured products and image upload. Owner only; shown on the home page only.
 
 **009: Cart and order form**
 - Guest checkout: name, phone, address.
