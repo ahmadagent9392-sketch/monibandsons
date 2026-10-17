@@ -1,6 +1,6 @@
 # 001: Auth, roles, branches
 
-Status: **draft — awaiting owner approval** (drafted by Claude; owner edits/approves)
+Status: **built, in review** (owner approved the spec and plan before building; criteria ticked below are the ones verified, see the handoff report)
 Milestone 1 · Roadmap coverage row 1 · Domain: `docs/domain.md` (Roles, Data access and security rule)
 
 ## Why
@@ -15,20 +15,20 @@ Every later feature (stock, POS, reports, orders) needs to know **who** is actin
 6. As an **anonymous visitor**, I cannot open `/admin` and cannot read any staff or branch data through the API.
 
 ## Acceptance criteria
-- [ ] Tables `branches`, `staff_profiles`, `staff_branches` exist on staging, defined in Drizzle, RLS enabled on all three.
-- [ ] Roles enum: `owner`, `branch_manager`, `cashier`, `online_staff`. Branch kind enum: `shop`, `godown`.
-- [ ] SQL helper functions for later RLS policies: current user's role, and "may the current user act on branch X". Inactive or profile-less users get no role.
-- [ ] RLS (verified by integration tests as each seeded role + anonymous):
+- [x] Tables `branches`, `staff_profiles`, `staff_branches` exist on staging, defined in Drizzle, RLS enabled on all three.
+- [x] Roles enum: `owner`, `branch_manager`, `cashier`, `online_staff`. Branch kind enum: `shop`, `godown`.
+- [x] SQL helper functions for later RLS policies: current user's role, and "may the current user act on branch X". Inactive or profile-less users get no role. (`private.has_branch` exists but no policy uses it yet; it is first exercised in feature 002+.)
+- [x] RLS (verified by integration tests as each seeded role + anonymous):
   - branches: active staff can read; only owner can insert/update; nobody can delete (deactivate instead); anonymous: nothing.
   - staff_profiles: a user reads their own row; owner reads/writes all; anonymous: nothing.
   - staff_branches: a user reads their own links; owner reads/writes all; anonymous: nothing.
-- [ ] Staging seeded with 2 test branches and one test user per role (owner, branch_manager, cashier, online_staff) plus one deactivated user. The seed script refuses to run against any project other than `STAGING_PROJECT_REF`.
-- [ ] `/admin/login`: email + password. Logout. Unauthenticated, profile-less or deactivated users are redirected away from `/admin`.
-- [ ] Admin shell with navigation filtered by role (later sections are placeholders).
-- [ ] Owner-only pages: branches list/create/edit/deactivate; staff list/create/edit role & branches/deactivate. Non-owners get a "not allowed" response, and the server actions re-check the role.
-- [ ] Session refresh via Next.js 16 `proxy.ts` (not the deprecated `middleware.ts`).
-- [ ] Tooling tasks carried over from the docs alignment: `.claude/settings.json` ask rules for `supabase link`/`db push`; `.env.example` gets `STAGING_PROJECT_REF` and `DATABASE_URL`; Docker scripts removed; `db:generate` added.
-- [ ] `pnpm check` passes. `pnpm test:rls` (new, run by the developer against staging, not in CI) passes.
+- [x] Staging seeded with 2 test branches and one test user per role (owner, branch_manager, cashier, online_staff) plus one deactivated user. The seed script refuses to run against any project other than `STAGING_PROJECT_REF`.
+- [ ] `/admin/login`: email + password. Logout. Unauthenticated, profile-less or deactivated users are redirected away from `/admin`. **Owner to confirm by hand:** the sign-in form and Sign out button (verified by script with real sessions, not by clicking).
+- [x] Admin shell with navigation filtered by role (later sections are placeholders).
+- [ ] Owner-only pages: branches list/create/edit/deactivate; staff list/create/edit role & branches/deactivate. Non-owners get a "not allowed" response, and the server actions re-check the role. **Owner to confirm by hand:** create/edit/deactivate in the browser (action guards, rules and the database function are tested).
+- [x] Session refresh via Next.js 16 `proxy.ts` (not the deprecated `middleware.ts`).
+- [x] Tooling tasks carried over from the docs alignment: `.claude/settings.json` ask rules for `supabase link`/`db push`; `.env.example` gets `STAGING_PROJECT_REF` and `DATABASE_URL`; Docker scripts removed; `db:generate` added.
+- [x] `pnpm check` passes. `pnpm test:rls` (new, run by the developer against staging, not in CI) passes.
 
 ## Proposed defaults (owner: confirm or change)
 - **D1. Staff creation:** the owner sets an initial password when creating a staff account (no invite email; there is no email service until 012). Staff cannot change it themselves in 001.

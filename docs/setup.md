@@ -18,7 +18,9 @@ cp .env.example .env.local      # fill in staging values; never commit
 pnpm check                      # typecheck + lint + unit tests
 pnpm dev                        # http://localhost:3000
 ```
-Routes: `/` (public site), `/admin` (staff), `/track` (order tracking). All are placeholders for now.
+Routes: `/` (public site) and `/track` (order tracking) are placeholders. `/admin` is the staff area: sign in at `/admin/login`; the owner manages branches and staff (feature 001).
+
+Before the app works against a fresh staging project: apply the migrations (`supabase link` + `db push`, see below), run `pnpm db:seed:staging`, and **switch off public sign-ups** in the Supabase dashboard (Authentication). Enabling leaked-password protection there is also recommended.
 
 ## Environments
 | Env | App | Database | Who touches it |
@@ -40,7 +42,18 @@ From feature 001 onward:
 
 TypeScript types come from the Drizzle schema (`InferSelectModel` / `InferInsertModel`).
 
-Note: `package.json` still lists `db:start`, `db:stop`, `db:reset` and `db:types` from the earlier Docker plan. **Do not use them.** Feature 001 replaces them with `db:generate`.
+The old Docker scripts (`db:start`, `db:stop`, `db:reset`, `db:types`) were removed in feature 001. Use `pnpm db:generate`.
+
+`supabase/migrations/meta/` is Drizzle's snapshot folder. It must stay committed, and `supabase db push` ignores it (verified).
+
+**Connecting from an IPv4-only network:** the direct host `db.<ref>.supabase.co` is IPv6-only and may not resolve (`ENOTFOUND`). `pnpm exec supabase link --project-ref <ref>` connects through the pooler instead, and `db push` then works. The seed script and the RLS tests use the HTTPS API, so they are not affected. `drizzle-kit generate` needs no connection at all.
+
+### Staging test data
+```sh
+pnpm db:seed:staging    # idempotent: 2 branches + 5 test users (owner, manager, cashier, online, inactive)
+```
+- The users are `owner@`, `manager@`, `cashier@`, `online@` and `inactive@rls-test.example.com`, all with the password in `RLS_TEST_PASSWORD`.
+- The script aborts unless `NEXT_PUBLIC_SUPABASE_URL` belongs to `STAGING_PROJECT_REF`. Staging only.
 
 ### Rules for Claude Code on staging
 - The staging project ref is read from `STAGING_PROJECT_REF` in `.env.local`.
@@ -54,6 +67,9 @@ Note: `package.json` still lists `db:start`, `db:stop`, `db:reset` and `db:types
 - RLS is verified **against staging, not locally**. There is no local database.
 - These are Vitest integration tests. They sign in as seeded test users (`owner`, `branch_manager`, `cashier`, `online_staff`) and as an anonymous visitor. They assert allowed and denied access per table and per RPC.
 - Every feature that adds a table or an RPC must include these tests in its `tasks.md`.
+- Run them with `pnpm test:rls` (needs `.env.local` and a seeded staging project). `pnpm test` and CI never run them.
+- Tests live in `tests/rls/`; `helpers.ts` signs in as each role and refuses to run against anything but the staging ref.
+- Tests clean up after themselves. If one is interrupted, run `pnpm db:seed:staging` to restore the seed data.
 - Test users and test data live **only in staging**. Never in production.
 
 ## Secrets

@@ -20,5 +20,5 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: owner can do all four in `pnpm dev`; a non-owner server-action call is rejected (unit test of the action guard).
 - [x] **9. Staff admin (owner).** (Uses the `save_staff` RPC, see plan.md. The owner still confirms create/edit/deactivate by hand in a browser.) Create (auth user + profile + branches, rollback on failure), edit role/branches, deactivate (flag + ban). D2 rules in Zod.
   Done when: owner creates a cashier who can then log in; deactivating them logs them out on next request; D2 violations rejected (unit tests).
-- [ ] **10. Docs + close-out.** Update `docs/domain.md` (tables now exist, D1–D5 decisions), `docs/setup.md` (seed + `test:rls` steps), roadmap status → `review`.
+- [x] **10. Docs + close-out.** Update `docs/domain.md` (tables now exist, D1–D5 decisions), `docs/setup.md` (seed + `test:rls` steps), roadmap status → `review`.
   Done when: `pnpm check` and `pnpm test:rls` pass; handoff report written.

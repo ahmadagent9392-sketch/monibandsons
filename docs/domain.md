@@ -1,6 +1,6 @@
 # Domain model: Munzir and Sons
 
-Single source of truth for vocabulary and invariants. Tables are **planned**; none exist yet.
+Single source of truth for vocabulary and invariants. Implemented so far (feature 001): `branches`, `staff_profiles`, `staff_branches`. Everything else below is **planned**.
 Update this file whenever a feature changes the model.
 
 ## Glossary
@@ -24,16 +24,34 @@ Update this file whenever a feature changes the model.
 
 Online-order permissions are decided (see the tables below). Other per-role permissions (discounts, reports, stock) are **TBC** and get settled in each feature's spec.
 
-## Planned entities
-- `branches`, `staff_profiles` (user → role, branch)
-- `products`, `categories` (units and price details TBC; barcodes are bonus)
-- `stock_movements`: type ∈ {purchase, sale, adjustment, online_order, return, transfer_out, transfer_in}
-  - `transfer_out` / `transfer_in` stay in the enum only so transfers can be added later. Transfers are **not** in Plan 3.
-- `invoices`, `invoice_items`
-- `orders`, `order_items`, `order_status_history`
-- `payment_proofs`
-- `inquiries`
-- `audit_log`
+**Branch assignment** (`staff_branches`, rule D2, enforced in the app with Zod and again in the database by `save_staff`):
+- `owner`: no branches (sees all).
+- `branch_manager`: one or more.
+- `cashier`: exactly one.
+- `online_staff`: zero or more (which branch fulfils online orders is open question 1).
+
+**Access in feature 001** (RLS, tested against staging):
+- Any active staff member can read `branches`; only the owner can insert or update them. Nobody can delete a branch or a profile (deactivate instead).
+- A user reads only their own profile and branch links; the owner reads and writes all.
+- A deactivated user (`is_active = false`) or a user with no profile gets no role, so every policy denies them.
+- Anonymous visitors get nothing from any of these tables.
+
+**Staff lifecycle** (decisions D1 and D5):
+- The owner creates staff and sets the initial password (no invite email until feature 012). Public sign-up must be switched off in the Supabase dashboard (a manual owner step).
+- Deactivation sets `is_active = false` and bans the Auth user. Reactivation reverses both. An owner cannot change their own role or deactivate themselves, so the system always keeps an owner (a technical safeguard, not a client business rule).
+- Profile and branch-link writes go through the `save_staff` RPC (one transaction, runs with the caller's permissions, so only the owner can use it).
+
+## Entities
+- **Implemented (001):** `branches`, `staff_profiles` (user → role, active flag), `staff_branches` (user ↔ branch links)
+- **Planned:**
+  - `products`, `categories` (units and price details TBC; barcodes are bonus)
+  - `stock_movements`: type ∈ {purchase, sale, adjustment, online_order, return, transfer_out, transfer_in}
+    - `transfer_out` / `transfer_in` stay in the enum only so transfers can be added later. Transfers are **not** in Plan 3.
+  - `invoices`, `invoice_items`
+  - `orders`, `order_items`, `order_status_history`
+  - `payment_proofs`
+  - `inquiries`
+  - `audit_log`
 
 ## Invariants
 1. Stock movements are insert-only. Corrections are new `adjustment` rows that carry a reason.
@@ -102,7 +120,8 @@ Ownership:
 - Stack: Next.js + TypeScript + Supabase + Drizzle ORM + Vitest + Vercel.
 - No Docker. Development runs against a hosted Supabase **staging** project.
 - No branch-to-branch transfers in Plan 3.
-- No staff self-sign-up assumed; staff are created by the owner (confirm in 001).
+- No staff self-sign-up; staff are created by the owner, who sets the initial password (001, D1).
+- Any active staff member may read the branch list (001, D3).
 - English only (Urdu is out of scope).
 - No udhaar/credit ledgers (out of scope).
 - Order rules: pickup skips Dispatched; Dispatched may be cancelled with a reason; bank-transfer orders need an approved slip before Confirmed; status permissions as in the table above.
