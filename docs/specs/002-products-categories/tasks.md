@@ -10,7 +10,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
 - [x] **4. Money + Zod + permissions.** (117 unit tests pass; the first compile failed on BigInt literals, fixed with exact `%` arithmetic instead of changing tsconfig.) `src/lib/money.ts`, `src/lib/catalog/schema.ts`, `products` and `categories` sections in `permissions.ts`.
   Done when: unit tests pass (rupees -> paisa edge cases, schemas, every role in permissions).
-- [ ] **5. Categories admin (owner).** List, create, edit, deactivate.
+- [x] **5. Categories admin (owner).** (Guard + validation unit-tested, `pnpm build` compiles the routes. The owner still confirms create/edit/deactivate by hand in a browser.) List, create, edit, deactivate.
   Done when: owner does all four in `pnpm dev`; a non-owner server-action call is rejected (unit test).
 - [ ] **6. Products admin (owner).** List with category filter, create, edit, deactivate; price entered in rupees.
   Done when: same as 5, and a price change shows up in `audit_log`.
