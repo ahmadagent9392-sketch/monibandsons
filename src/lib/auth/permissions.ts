@@ -1,0 +1,54 @@
+import type { StaffProfile } from "@/db/schema";
+
+export type StaffRole = StaffProfile["role"];
+
+// Single source of truth for which role may open which staff section.
+// Used by the navigation AND by page guards (requireSection), so they cannot
+// drift apart. Pure, no I/O: unit-tested in permissions.test.ts.
+//
+// Only sections whose access is decided in docs/domain.md are listed.
+// Products, stock and reports are added with their features once the open
+// question (domain.md #14) is answered. Never loosen a rule here to "make it
+// work"; the database (RLS / RPC) is the real enforcement.
+export const SECTIONS = {
+  dashboard: {
+    label: "Dashboard",
+    href: "/admin",
+    roles: ["owner", "branch_manager", "cashier", "online_staff"],
+  },
+  pos: {
+    label: "POS billing",
+    href: "/admin/pos",
+    roles: ["owner", "branch_manager", "cashier"],
+  },
+  orders: {
+    label: "Online orders",
+    href: "/admin/orders",
+    roles: ["owner", "branch_manager", "online_staff"],
+  },
+  branches: {
+    label: "Branches",
+    href: "/admin/branches",
+    roles: ["owner"],
+  },
+  staff: {
+    label: "Staff",
+    href: "/admin/staff",
+    roles: ["owner"],
+  },
+} as const satisfies Record<
+  string,
+  { label: string; href: string; roles: readonly StaffRole[] }
+>;
+
+export type SectionKey = keyof typeof SECTIONS;
+
+export function canAccess(role: StaffRole, section: SectionKey): boolean {
+  return (SECTIONS[section].roles as readonly StaffRole[]).includes(role);
+}
+
+export function sectionsFor(role: StaffRole) {
+  return (Object.keys(SECTIONS) as SectionKey[])
+    .filter((key) => canAccess(role, key))
+    .map((key) => ({ key, label: SECTIONS[key].label, href: SECTIONS[key].href }));
+}

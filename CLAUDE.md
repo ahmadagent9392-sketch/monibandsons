@@ -35,7 +35,7 @@ Scope: `docs/roadmap.md` (Plan 3 coverage + out-of-scope list). Don't build out-
 ## Commands
 - `pnpm dev` · `pnpm build`
 - `pnpm check` = typecheck + lint + test (run before every commit)
-- `pnpm db:generate` (drizzle-kit generate; added in 001). Ignore the leftover `db:start/stop/reset/types` scripts; 001 removes them.
+- `pnpm db:generate` (drizzle-kit generate) · `pnpm db:seed:staging` (staging test users) · `pnpm test:rls` (RLS integration tests against staging; not part of `pnpm check`)
 
 ## Definition of done (per task)
 `pnpm check` passes, the task's "done when" line is met, `tasks.md` ticked. Report what was run and what was not verified.
