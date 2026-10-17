@@ -1,6 +1,6 @@
 # 007 spec: Business website
 
-Status: **review (built; waiting for the owner's hand check and approval)**. Spec, plan and tasks were approved by the owner on 2026-10-17, including P1-P6. Covers Plan 3 coverage item 8 (business website with 3 division pages and contact/inquiry). See `docs/roadmap.md`. Second feature of Milestone 2; builds on the public layout from 006.
+Status: **done (approved by owner 2026-10-17; no hand check was recorded with the approval)**. Spec, plan and tasks were approved by the owner on 2026-10-17, including P1-P6. Covers Plan 3 coverage item 8 (business website with 3 division pages and contact/inquiry). See `docs/roadmap.md`. Second feature of Milestone 2; builds on the public layout from 006.
 
 ## Why
 The business needs a public face beyond the catalogue: who they are, their three divisions, where the shops are and how to reach them. Visitors must be able to send an inquiry that staff can read in the admin.

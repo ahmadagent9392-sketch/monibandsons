@@ -1,6 +1,6 @@
 # 007 plan: Business website
 
-Status: **review (built)**. Spec, plan and tasks were approved by the owner on 2026-10-17, including P1-P6. Design changes during the build: stop and propose an edit here.
+Status: **done (approved by owner 2026-10-17)**. Spec, plan and tasks were approved by the owner on 2026-10-17, including P1-P6. Design changes during the build: stop and propose an edit here.
 
 ## Approach
 Static content pages come from one content file (D4), so they need no database. The two dynamic parts follow the 006 pattern: anonymous visitors get **no new table access**. They read the shop list and submit inquiries only through `SECURITY DEFINER` functions. The owner reads inquiries through RLS with the session client.
