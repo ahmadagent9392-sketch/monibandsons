@@ -10,7 +10,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; Supabase advisors show no RLS warnings for these tables.
 - [x] **4. Staging seed script.** `scripts/seed-staging.ts` with the project-ref guard.
   Done when: running it twice gives the same 2 branches + 5 users; running it with a different ref aborts.
-- [ ] **5. RLS test harness + tests.** `vitest.rls.config.mts`, `tests/rls/helpers.ts`, branches + staff tests for owner/branch_manager/cashier/online_staff/inactive/anon.
+- [x] **5. RLS test harness + tests.** `vitest.rls.config.mts`, `tests/rls/helpers.ts`, branches + staff tests for owner/branch_manager/cashier/online_staff/inactive/anon.
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
 - [ ] **6. Supabase clients, proxy, login/logout.** `src/lib/supabase/*`, `src/proxy.ts`, `/admin/login`, sign-out, admin `layout.tsx` guard.
   Done when: in `pnpm dev`, each seeded user logs in; inactive user and logged-out visitor are sent to `/admin/login`.
