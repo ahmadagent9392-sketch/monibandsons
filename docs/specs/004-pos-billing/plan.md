@@ -19,7 +19,7 @@ Reuse `private.current_staff_role()`, `private.has_branch()` (`20261017053950_au
    - Revoke all from anon on the three tables. Revoke insert, update, delete, truncate from authenticated on all three; no access at all to `invoice_counters`.
    - Select on `invoices` and `invoice_items`: owner, or branch_manager/cashier with `has_branch(branch_id)` (items join through their invoice).
    - BEFORE UPDATE triggers on `invoices` and `invoice_items` that always raise. Delete is left to the service role only so the RLS tests can clean up (same as 003).
-2. `create_invoice_rpc`: `public.create_invoice(p_branch_id uuid, p_lines jsonb, p_discount_paisa bigint, p_cash_received_paisa bigint, p_customer_name text, p_customer_phone text) returns table (id uuid, number text)`; security definer, `search_path = ''`.
+2. `create_invoice_rpc`: `public.create_invoice(p_branch_id uuid, p_lines jsonb, p_discount_paisa bigint, p_cash_received_paisa bigint, p_customer_name text, p_customer_phone text) returns table (invoice_id uuid, invoice_number text)`; security definer, `search_path = ''`.
    - Role: owner, or branch_manager/cashier with `has_branch`; otherwise raise `42501`. A cashier with discount > 0 raises `42501`.
    - Branch must be active and `kind = 'shop'`. Lines `[{product_id, quantity}]`: at least one, no duplicate product, quantity > 0 with at most 3 decimals, product active. Otherwise `check_violation`.
    - Price from `products.retail_price_paisa`; line total `round(quantity * price)` (numeric `round` is half-up); sums, discount <= subtotal and cash >= total checked in SQL.
