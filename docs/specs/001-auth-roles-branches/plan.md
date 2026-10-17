@@ -61,6 +61,8 @@ Status: **draft — awaiting owner approval**. Design changes during build: stop
    - `revoke all … from anon` on the three tables (defence in depth).
 3. `updated_at` trigger function + triggers on branches and staff_profiles.
 
+4. `save_staff_rpc` (added in task 9) — `public.save_staff(...)` as described above; `revoke execute … from public, anon`, `grant execute … to authenticated`. RLS integration tests in `tests/rls/save_staff.rls.test.ts`.
+
 No seed migration: test users live in `auth.users`, which a migration should not write; the seed is a script (below).
 
 ## App code
@@ -75,7 +77,7 @@ No seed migration: test users live in `auth.users`, which a migration should not
   - `(app)/layout.tsx` — guarded shell (route group `(app)`, URLs unchanged). **Amended in task 6** after reading the Next 16 docs: `next.config.ts` has `cacheComponents: true`, so session reads must sit inside `<Suspense>`, and a layout check alone does not protect pages (layouts do not re-render on navigation). So the layout calls `requireStaff()` inside Suspense AND every page/server action calls `requireStaff()` itself (react `cache` makes it one lookup per request). A Server Component cannot clear cookies, so a user with no active profile is redirected to `/admin/login?reason=no-access` (notice shown there) instead of being signed out.
   - `(app)/page.tsx` — dashboard placeholder with role-filtered nav
   - `branches/` — list, new, `[id]/edit` (owner only), server actions with Zod + `requireRole("owner")`, writes through the **session client** so RLS applies
-  - `staff/` — list, new, `[id]/edit` (owner only). Creating a user: admin client `auth.admin.createUser` (email confirmed, owner-set password), then profile + branch links via the session client. If the profile insert fails, delete the auth user. Deactivate: `is_active = false` + `ban_duration`.
+  - `staff/` — list, new, `[id]/edit` (owner only). **Amended in task 9** (owner chose "one RPC, one transaction"): profile + branch links are multi-table writes, so they go through `public.save_staff(p_user_id, p_full_name, p_role, p_branch_ids)` — a `SECURITY INVOKER` function (runs under the caller's RLS, so only the owner can write; no SECURITY DEFINER exposed on the API) that upserts the profile, replaces the branch links, and re-checks the D2 branch-count rules. Creating a user: admin client `auth.admin.createUser` (email confirmed, owner-set password), then `rpc("save_staff")` via the session client; if the RPC fails, `auth.admin.deleteUser` rolls the auth user back (profile/links cascade). Edit calls the same RPC (name, role, branches only; no email/password change). Deactivate: profile `is_active = false` through the session client + `ban_duration` through the admin client (reactivate reverses both). Safety rule (technical, not business): an owner cannot change their own role or deactivate themselves, so the system can never lose its last owner.
 - Validation of D2 (branch counts per role) lives in the Zod schema of the staff server action.
 
 ## Seeding staging — `scripts/seed-staging.ts`

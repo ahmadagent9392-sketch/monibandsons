@@ -18,7 +18,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: unit tests cover every role; manually, each role sees only its sections and a non-owner hitting `/admin/staff` gets "not allowed".
 - [x] **8. Branches admin (owner).** (Guard + validation unit-tested; pages checked by script. The owner still confirms create/edit/deactivate by hand in a browser.) List/create/edit/deactivate with Zod + `requireRole("owner")`, session client.
   Done when: owner can do all four in `pnpm dev`; a non-owner server-action call is rejected (unit test of the action guard).
-- [ ] **9. Staff admin (owner).** Create (auth user + profile + branches, rollback on failure), edit role/branches, deactivate (flag + ban). D2 rules in Zod.
+- [x] **9. Staff admin (owner).** (Uses the `save_staff` RPC, see plan.md. The owner still confirms create/edit/deactivate by hand in a browser.) Create (auth user + profile + branches, rollback on failure), edit role/branches, deactivate (flag + ban). D2 rules in Zod.
   Done when: owner creates a cashier who can then log in; deactivating them logs them out on next request; D2 violations rejected (unit tests).
 - [ ] **10. Docs + close-out.** Update `docs/domain.md` (tables now exist, D1–D5 decisions), `docs/setup.md` (seed + `test:rls` steps), roadmap status → `review`.
   Done when: `pnpm check` and `pnpm test:rls` pass; handoff report written.
