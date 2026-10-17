@@ -1,6 +1,6 @@
 # 004 plan: POS billing and numbered invoices
 
-Status: **review (built as planned; waiting for owner approval)**. Changes during build: `create_invoice` returns `invoice_id` / `invoice_number`; a fix migration for the null-role guard; `src/lib/sales/{branches,invoice,invoice-pdf}` and `canGiveDiscount` were added; the Playwright test runs in the installed Edge. Design changes during build: stop and propose an edit here.
+Status: **done (approved by owner 2026-10-17)**. Changes during build: `create_invoice` returns `invoice_id` / `invoice_number`; a fix migration for the null-role guard; `src/lib/sales/{branches,invoice,invoice-pdf}` and `canGiveDiscount` were added; the Playwright test runs in the installed Edge. Design changes during build: stop and propose an edit here.
 
 ## Drizzle schema (`src/db/schema/`, all `.enableRLS()`)
 `branches.ts`

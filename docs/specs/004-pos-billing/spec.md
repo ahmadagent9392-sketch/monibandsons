@@ -1,6 +1,6 @@
 # 004 spec: POS billing and numbered invoices
 
-Status: **review (built; waiting for owner approval)**. Covers Plan 3 coverage items 4 (POS billing with permission-based discount) and 5 (numbered invoices, print / PDF). See `docs/roadmap.md`.
+Status: **done (approved by owner 2026-10-17)**. Covers Plan 3 coverage items 4 (POS billing with permission-based discount) and 5 (numbered invoices, print / PDF). See `docs/roadmap.md`.
 
 ## Why
 Counter sales must be recorded as numbered invoices and must take stock out of the branch in the same step. Reports (005) are built on invoices.
@@ -15,7 +15,7 @@ Counter sales must be recorded as numbered invoices and must take stock out of t
 - D7: **only shops can sell**. A godown is rejected.
 - D8: the A4 invoice is a **real PDF download** with the shop name and a logo placeholder, until the client's logo is placed at `public/brand/logo.png`.
 
-## Proposed (owner to confirm when approving this spec)
+## Confirmed by owner on approval (2026-10-17)
 - branch_manager may use POS (already wired in `permissions.ts`; domain.md Q14).
 - A cashier sees only invoices of their own branch.
 - Invoices are **immutable**: no edit, no void. Returns are a bonus; corrections go through a 003 stock adjustment.
@@ -38,7 +38,7 @@ Counter sales must be recorded as numbered invoices and must take stock out of t
 - [x] Rounding follows D5 (for example 1.5 × Rs 3.33 = 5.00 after half-up: 1.5 × 333 = 499.5 → 500 paisa).
 - [x] Nobody can insert, update or delete invoices, lines or counters directly; updates are blocked even for privileged roles.
 - [x] Owner reads all invoices; manager and cashier read only their own branch; online_staff and anonymous read nothing.
-- [ ] The receipt prints at 80 mm width; the PDF downloads at A4 with shop name, branch, number, date, lines, discount, total, cash and change. (The receipt page and the PDF download are tested by text and by a real PDF render; nobody has yet printed the receipt or looked at the PDF. **Owner to check by hand.**)
+- [ ] The receipt prints at 80 mm width; the PDF downloads at A4 with shop name, branch, number, date, lines, discount, total, cash and change. (The receipt page and the PDF download are tested by text and by a real PDF render; nobody has yet printed the receipt or looked at the PDF. **Owner to check by hand.** 004 was approved by the owner with this box open; not verified by Claude.)
 - [x] RLS integration tests cover every new table and the RPC for each role plus anonymous, including the godown.
 
 ## Out of scope

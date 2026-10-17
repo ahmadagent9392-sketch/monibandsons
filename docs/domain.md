@@ -171,7 +171,7 @@ Ownership:
 - Stock is written by owner (any branch) and branch_manager (own branches); it is read by owner, branch_manager and cashier for their branches; thresholds are set by owner and branch_manager (003 D3/D4, answers the stock part of Q14).
 - A product is low when a threshold is set and on hand ≤ threshold (answers Q18).
 - POS (004, owner 2026-10-17; answers Q3, Q4, Q5): the cashier gives no discount, branch_manager and owner may discount up to the subtotal; invoice numbers are `<BRANCHCODE>-<YYYY>-<NNNNNN>`, per branch, reset yearly; no tax; 80 mm receipt plus an A4 PDF; line total rounded half-up to 1 paisa; cash only (cash received and change); only shops can sell. Discounts are one amount on the whole invoice. Spec in `docs/specs/004-pos-billing/`.
-- POS, built as proposed in the 004 spec (owner to confirm; see Q14 and Q21): branch_manager may use POS; a cashier sees only invoices of their own branch; invoices are immutable.
+- POS (004, confirmed by owner on approval 2026-10-17; answers Q21 and the POS part of Q14): branch_manager may use POS; a cashier sees only invoices of their own branch; invoices are immutable (no edit, no void).
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
@@ -188,11 +188,11 @@ Ownership:
 11. Who is the `online_staff` in practice (a dedicated person, or managers doing both)?
 12. How long are payment slips kept before deletion?
 13. Which email address(es) should receive new-order alerts? (Interim: the owner's email.)
-14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). Open: may `branch_manager` use POS (assumed yes and built that way in 004, since they run a branch; owner to confirm)? Which roles see products (002 built the admin pages owner-only; all active staff can read them in the database) and reports (online_staff is excluded from reports; `cashier` and `branch_manager` are unconfirmed)? Stock is decided (003 D3/D4).
+14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). `branch_manager` may use POS (decided, 004). Open: which roles see products (002 built the admin pages owner-only; all active staff can read them in the database) and reports (online_staff is excluded from reports; `cashier` and `branch_manager` are unconfirmed)? Stock is decided (003 D3/D4).
 15. (002) Product units: a fixed list (pcs, box, kg, m ...) or free text? (Fractional quantities: decided yes, 3 decimals, 003 D1.)
 16. (002) Do products need a product code / SKU besides the bonus barcode?
 17. (003) Should the purchase cost price be recorded when stock is received? (Needed for any profit report; not in Plan 3.)
 18. ~~(003) Is a product "low" when a threshold is set and on hand ≤ threshold?~~ Decided: yes (owner, 2026-10-17).
 19. (004) The client's logo file and the exact shop name / address text for the A4 invoice header.
 20. (004) Does the client want a per-branch or per-manager discount limit later? (Built as unlimited up to the subtotal for manager and owner.)
-21. (004) Confirm with the client: invoices cannot be edited or voided (a mistake is fixed with a stock adjustment), and a cashier sees only their own branch's invoices. Returns / refunds are a bonus item, not built.
+21. ~~(004) Confirm with the client: invoices cannot be edited or voided, and a cashier sees only their own branch's invoices.~~ Decided: yes (owner, 2026-10-17). Returns / refunds are a bonus item, not built.
