@@ -154,6 +154,7 @@ Ownership:
 - Stock on hand may not go negative (003 D2, answers Q8).
 - Stock is written by owner (any branch) and branch_manager (own branches); it is read by owner, branch_manager and cashier for their branches; thresholds are set by owner and branch_manager (003 D3/D4, answers the stock part of Q14).
 - A product is low when a threshold is set and on hand ≤ threshold (answers Q18).
+- POS (004, owner 2026-10-17; answers Q3, Q4, Q5): the cashier gives no discount, branch_manager and owner may discount up to the subtotal; invoice numbers are `<BRANCHCODE>-<YYYY>-<NNNNNN>`, per branch, reset yearly; no tax; 80 mm receipt plus an A4 PDF; line total rounded half-up to 1 paisa; cash only (cash received and change); only shops can sell. Spec in `docs/specs/004-pos-billing/` (waiting for approval).
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
@@ -175,3 +176,5 @@ Ownership:
 16. (002) Do products need a product code / SKU besides the bonus barcode?
 17. (003) Should the purchase cost price be recorded when stock is received? (Needed for any profit report; not in Plan 3.)
 18. ~~(003) Is a product "low" when a threshold is set and on hand ≤ threshold?~~ Decided: yes (owner, 2026-10-17).
+19. (004) The client's logo file and the exact shop name / address text for the A4 invoice header.
+20. (004) Does the client want a per-branch or per-manager discount limit later? (Built as unlimited up to the subtotal for manager and owner.)

@@ -1,0 +1,22 @@
+# 004 tasks
+
+One task per session. Tick when its "done when" line is met and `pnpm check` passes.
+
+- [ ] **1. Drizzle schema + branch code.** `branches.code`, `invoices`, `invoice_items`, `invoice_counters` with `.enableRLS()`; hand-adjust the generated migration so existing branches get a backfilled unique code; add the code field to the branch form, Zod schema and list; `pnpm db:generate`.
+  Done when: one generated migration with RLS enabled on the three new tables and the check constraints present; existing branch rows would get valid unique codes; branch schema/action tests updated and passing.
+- [ ] **2. Hand-written SQL.** `rls_sales`, `create_invoice_rpc`. Push to staging (**owner says yes first**).
+  Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS or security-definer-view warnings beyond the intended `create_invoice` executable warning.
+- [ ] **3. RLS + RPC tests.** `sales`, `create_invoice` for owner/branch_manager/cashier/online_staff/inactive/anon, Shop vs Godown.
+  Done when: `pnpm test:rls` passes against staging, `pnpm test` does not run them, and no test rows are left behind.
+- [ ] **4. Totals + Zod.** `src/lib/sales/totals.ts`, `src/lib/sales/schema.ts` with tests.
+  Done when: unit tests pass (rounding half-up, 1.5 x 333 = 500, discount > subtotal, cash < total, junk quantities, duplicate products).
+- [ ] **5. POS sale page.** Branch picker (shops), product search, cart, discount (hidden for cashier), cash and change, `create_invoice` action.
+  Done when: action unit-tested (guard, cashier discount, validation, error mapping); `pnpm build` compiles `/admin/pos`; the owner makes a sale in `pnpm dev` and on hand drops.
+- [ ] **6. Invoice list, detail and 80 mm receipt.**
+  Done when: `pnpm build` compiles the routes; the owner prints a receipt at 80 mm width from the browser.
+- [ ] **7. A4 PDF invoice.** `@react-pdf/renderer` route with shop name and logo placeholder.
+  Done when: the route returns `application/pdf` for a visible invoice and 404 for one the user cannot see; the owner opens the PDF.
+- [ ] **8. Playwright golden path.** (Optional; owner may drop it.) Cashier signs in, sells one item, sees invoice and receipt.
+  Done when: the script passes locally against staging; it is not part of `pnpm check`.
+- [ ] **9. Docs + close-out.** `docs/domain.md`, roadmap status -> `review`.
+  Done when: `pnpm check` and `pnpm test:rls` pass; handoff report written.
