@@ -93,29 +93,42 @@ export type BranchSales = {
   branchId: string;
   name: string;
   invoiceCount: number;
+  subtotalPaisa: number;
+  discountPaisa: number;
   totalPaisa: number;
 };
 
 /**
  * One line per shop in `shops` (a shop with no sales shows zero) plus the totals of
- * those lines. Rows of a branch that is not in `shops` are ignored.
+ * those lines. Rows of a branch that is not in `shops` are ignored. Used by the
+ * dashboard and the branch comparison report (grain "total").
  */
 export function salesByShop(
   shops: readonly { id: string; name: string }[],
   rows: readonly SalesRow[],
-): { lines: BranchSales[]; invoiceCount: number; totalPaisa: number } {
+): {
+  lines: BranchSales[];
+  invoiceCount: number;
+  subtotalPaisa: number;
+  discountPaisa: number;
+  totalPaisa: number;
+} {
   const lines = shops.map((shop) => {
     const own = rows.filter((r) => r.branchId === shop.id);
     return {
       branchId: shop.id,
       name: shop.name,
       invoiceCount: own.reduce((sum, r) => sum + r.invoiceCount, 0),
+      subtotalPaisa: own.reduce((sum, r) => sum + r.subtotalPaisa, 0),
+      discountPaisa: own.reduce((sum, r) => sum + r.discountPaisa, 0),
       totalPaisa: own.reduce((sum, r) => sum + r.totalPaisa, 0),
     };
   });
   return {
     lines,
     invoiceCount: lines.reduce((sum, l) => sum + l.invoiceCount, 0),
+    subtotalPaisa: lines.reduce((sum, l) => sum + l.subtotalPaisa, 0),
+    discountPaisa: lines.reduce((sum, l) => sum + l.discountPaisa, 0),
     totalPaisa: lines.reduce((sum, l) => sum + l.totalPaisa, 0),
   };
 }

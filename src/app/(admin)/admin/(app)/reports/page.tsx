@@ -14,6 +14,11 @@ const REPORTS = [
     title: "Monthly sales",
     text: "Sales for each month of a year, per shop or for all of them.",
   },
+  {
+    href: "/admin/reports/branches",
+    title: "Branch comparison",
+    text: "Sales of every shop side by side over a date range.",
+  },
 ];
 
 export default async function ReportsPage() {

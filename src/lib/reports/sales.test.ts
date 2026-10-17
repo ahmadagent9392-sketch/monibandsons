@@ -58,8 +58,8 @@ describe("salesByShop", () => {
   it("lists a shop with no sales as zero", () => {
     const out = salesByShop(shops, [row("a", 2, 5000)]);
     expect(out.lines).toEqual([
-      { branchId: "a", name: "Alpha", invoiceCount: 2, totalPaisa: 5000 },
-      { branchId: "b", name: "Beta", invoiceCount: 0, totalPaisa: 0 },
+      { branchId: "a", name: "Alpha", invoiceCount: 2, subtotalPaisa: 5000, discountPaisa: 0, totalPaisa: 5000 },
+      { branchId: "b", name: "Beta", invoiceCount: 0, subtotalPaisa: 0, discountPaisa: 0, totalPaisa: 0 },
     ]);
     expect(out.invoiceCount).toBe(2);
     expect(out.totalPaisa).toBe(5000);
@@ -75,6 +75,23 @@ describe("salesByShop", () => {
     expect(out.totalPaisa).toBe(1350);
   });
 
+  it("carries subtotal and discount per shop and in the totals", () => {
+    const withDiscount = (branchId: string, count: number, sub: number, disc: number): SalesRow => ({
+      period: "2026-10-01",
+      branchId,
+      invoiceCount: count,
+      subtotalPaisa: sub,
+      discountPaisa: disc,
+      totalPaisa: sub - disc,
+    });
+    const out = salesByShop(shops, [withDiscount("a", 2, 1000, 100), withDiscount("b", 1, 500, 50)]);
+    expect(out.lines.map((l) => [l.subtotalPaisa, l.discountPaisa, l.totalPaisa])).toEqual([
+      [1000, 100, 900],
+      [500, 50, 450],
+    ]);
+    expect(out).toMatchObject({ invoiceCount: 3, subtotalPaisa: 1500, discountPaisa: 150, totalPaisa: 1350 });
+  });
+
   it("ignores a branch that is not in the shop list", () => {
     const out = salesByShop(shops, [row("godown", 1, 700), row("a", 1, 100)]);
     expect(out.totalPaisa).toBe(100);
@@ -82,7 +99,13 @@ describe("salesByShop", () => {
   });
 
   it("returns zero totals for no shops or no rows", () => {
-    expect(salesByShop([], [row("a", 1, 100)])).toEqual({ lines: [], invoiceCount: 0, totalPaisa: 0 });
+    expect(salesByShop([], [row("a", 1, 100)])).toEqual({
+      lines: [],
+      invoiceCount: 0,
+      subtotalPaisa: 0,
+      discountPaisa: 0,
+      totalPaisa: 0,
+    });
     expect(salesByShop(shops, []).totalPaisa).toBe(0);
   });
 });
