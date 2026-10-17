@@ -10,7 +10,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
 - [x] **4. Quantity + Zod + permissions.** (242 unit tests pass, 62 new. The Stock nav link now shows for owner/manager/cashier but `/admin/stock` arrives in task 5, so it 404s until then on this branch.) `src/lib/quantity.ts`, `src/lib/stock/schema.ts`, `stock` section in `permissions.ts`.
   Done when: unit tests pass (quantity edge cases, schemas, every role in permissions).
-- [ ] **5. Stock on hand page.** Branch picker, on hand, threshold, low flag, "low only" filter.
+- [x] **5. Stock on hand page.** (251 unit tests pass; `pnpm build` compiles `/admin/stock`. Branch/filter resolution is unit-tested in `src/lib/stock/view.test.ts`, role access in `permissions.test.ts`. Not verified: the owner still checks the page by hand in a browser. The page lists only products that have a movement or a threshold at that branch.) Branch picker, on hand, threshold, low flag, "low only" filter.
   Done when: `pnpm build` compiles the route and the guard is unit-tested; the owner checks it in a browser.
 - [ ] **6. Receive stock.** Multi-line form calling `record_purchase`.
   Done when: action unit-tested (guard, validation, error mapping); a receipt changes on hand in `pnpm dev`.
