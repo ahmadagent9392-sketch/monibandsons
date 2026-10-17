@@ -1,6 +1,6 @@
 # 003 plan: Branch stock
 
-Status: **spec (waiting for owner approval)**. Design changes during build: stop and propose an edit here.
+Status: **review (built as planned; waiting for owner approval)**. Additions during build: `src/lib/stock/{view,branches}.ts` (branch and filter resolution, shared branch list) and an `updated_by` value set by the threshold action. Design changes during build: stop and propose an edit here.
 
 ## Drizzle schema (`src/db/schema/`, all `.enableRLS()`)
 `enums.ts`

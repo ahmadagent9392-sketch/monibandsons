@@ -1,6 +1,6 @@
 # Domain model: Munzir and Sons
 
-Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002). Everything else below is **planned**.
+Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003). Everything else below is **planned**.
 Update this file whenever a feature changes the model.
 
 ## Glossary
@@ -42,10 +42,12 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - Product images are publicly readable (they are for the website); only the owner can upload, replace or delete them.
 - The admin pages for products and categories are owner-only. Read-only product views for other roles come with POS (004).
 
-**Access in feature 003** (decided, being built; spec in `docs/specs/003-branch-stock/`):
+**Access in feature 003** (RLS and RPCs, tested against staging; spec in `docs/specs/003-branch-stock/`):
 - owner, branch_manager and cashier read stock movements, thresholds and stock on hand for their own branches (owner: all). online_staff and anonymous get nothing.
 - Only owner (any branch) and branch_manager (own branches) record purchases and adjustments, and only through the `record_purchase` / `record_adjustment` RPCs. Nobody inserts, updates or deletes `stock_movements` directly.
 - Only owner and branch_manager (own branches) set low-stock thresholds.
+- `stock_movements` is append-only: a trigger blocks every update, even for the service role. Deleting is left to the service role only so the RLS tests can clean up after themselves; the app never deletes.
+- The stock pages (`/admin/stock`) are open to owner, branch_manager and cashier; receive, adjust, minimums and movements are owner and branch_manager only. Cashiers and online_staff cannot write.
 
 **Staff lifecycle** (decisions D1 and D5):
 - The owner creates staff and sets the initial password (no invite email until feature 012). Public sign-up must be switched off in the Supabase dashboard (a manual owner step).
@@ -59,10 +61,14 @@ Online-order permissions are decided (see the tables below). Other per-role perm
   - `products` (one category, unique name, free-text `unit`, `retail_price_paisa` bigint >= 0, optional `image_path`, active flag). One retail price everywhere.
   - `audit_log` (insert-only: actor, entity, entity id, action, old/new values as JSON). Written only by SECURITY DEFINER triggers. For now it records a product's first price (`price_set`) and every later price change (`price_change`). 003 reuses it for stock adjustments.
   - Storage bucket `product-images` (public read, 2 MB, JPEG/PNG/WebP, path `<productId>/<uuid>.<ext>`).
+- **Implemented (003):**
+  - `stock_movements` (insert-only ledger): branch, product, type ∈ {purchase, sale, adjustment, online_order, return, transfer_out, transfer_in}, signed `quantity` numeric(12,3), reason, reference, created_by. Check constraints fix the sign per type and require a reason on adjustments.
+    - `transfer_out` / `transfer_in` stay in the enum only so transfers can be added later. Transfers are **not** in Plan 3.
+  - `stock_thresholds` (low-stock minimum per branch and product, `min_quantity` >= 0).
+  - View `stock_on_hand` (per branch and product: `on_hand`, `min_quantity`, `is_low`). Derived from the ledger, runs with the caller's permissions. Only products with a movement or a threshold at that branch appear.
+  - Functions `record_purchase` (several lines, one transaction) and `record_adjustment` (writes `audit_log` action `stock_adjustment`). Both check the caller's role and refuse to take stock below zero through `private.lock_and_check_stock`, which 004 and 010 reuse.
 - **Planned:**
   - Product barcodes (bonus).
-  - `stock_movements`: type ∈ {purchase, sale, adjustment, online_order, return, transfer_out, transfer_in}
-    - `transfer_out` / `transfer_in` stay in the enum only so transfers can be added later. Transfers are **not** in Plan 3.
   - `invoices`, `invoice_items`
   - `orders`, `order_items`, `order_status_history`
   - `payment_proofs`

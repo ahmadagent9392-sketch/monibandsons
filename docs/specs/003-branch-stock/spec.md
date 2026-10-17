@@ -1,6 +1,6 @@
 # 003 spec: Branch stock
 
-Status: **spec (waiting for owner approval)**. Covers Plan 3 coverage item 3 (see `docs/roadmap.md`). The low-stock list on the dashboard arrives in 005.
+Status: **review (built; waiting for owner approval)**. Covers Plan 3 coverage item 3 (see `docs/roadmap.md`). The low-stock list on the dashboard arrives in 005.
 
 ## Why
 POS (004), reports (005) and online orders (010) all need stock on hand per branch, derived from an append-only ledger (`stock_movements`).
@@ -19,16 +19,16 @@ POS (004), reports (005) and online orders (010) all need stock on hand per bran
 - As owner/manager I see the movement history for a branch and product.
 
 ## Acceptance criteria
-- [ ] Stock on hand = sum of `stock_movements` for (branch, product). It is never stored and never updated.
-- [ ] A purchase has quantity > 0. An adjustment has quantity ≠ 0 and a non-empty reason. Quantities have at most 3 decimals; junk is rejected.
-- [ ] A movement that would make stock on hand negative is rejected and nothing is written.
-- [ ] Every adjustment writes an `audit_log` row (`stock_adjustment`: actor, branch, product, quantity, reason).
-- [ ] Receiving several lines is one transaction: all lines are written or none.
-- [ ] Purchases need an active branch and an active product.
-- [ ] A product is **low** when a threshold is set and on hand ≤ threshold. (**Proposed rule: owner to confirm.**)
-- [ ] Nobody can insert, update or delete `stock_movements` directly; writes go only through the RPCs. Updates are blocked even for privileged roles.
-- [ ] Managers and cashiers cannot read or write stock of a branch they are not linked to.
-- [ ] RLS integration tests cover every new table, the view and both RPCs for each role plus anonymous, including the other-branch case (the godown).
+- [x] Stock on hand = sum of `stock_movements` for (branch, product). It is never stored and never updated.
+- [x] A purchase has quantity > 0. An adjustment has quantity ≠ 0 and a non-empty reason. Quantities have at most 3 decimals; junk is rejected.
+- [x] A movement that would make stock on hand negative is rejected and nothing is written.
+- [x] Every adjustment writes an `audit_log` row (`stock_adjustment`: actor, branch, product, quantity, reason).
+- [x] Receiving several lines is one transaction: all lines are written or none.
+- [x] Purchases need an active branch and an active product.
+- [ ] A product is **low** (built as proposed; the owner still confirms, domain.md Q18) when a threshold is set and on hand ≤ threshold. (**Proposed rule: owner to confirm.**)
+- [x] Nobody can insert, update or delete `stock_movements` directly; writes go only through the RPCs. Updates are blocked even for privileged roles.
+- [x] Managers and cashiers cannot read or write stock of a branch they are not linked to.
+- [x] RLS integration tests cover every new table, the view and both RPCs for each role plus anonymous, including the other-branch case (the godown).
 
 ## Out of scope
 - Branch-to-branch transfers (enum values `transfer_out` / `transfer_in` exist only for later).
