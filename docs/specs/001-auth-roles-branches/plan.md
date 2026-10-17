@@ -71,9 +71,9 @@ No seed migration: test users live in `auth.users`, which a migration should not
 - `src/proxy.ts` — refreshes the Supabase session cookie; matcher limited to `/admin/:path*`; redirects to `/admin/login` when there is no user. Role checks are **not** done here (proxy is optimistic only).
 - `src/lib/auth/staff.ts` — `getCurrentStaff()` (reads own profile + branches through the session client, i.e. under RLS) and `requireRole(...roles)` for pages and server actions. Pure permission map `src/lib/auth/permissions.ts` (role → visible nav sections) with unit tests.
 - Routes under `src/app/(admin)/admin/`:
-  - `login/page.tsx` + server action (sign in / sign out)
-  - `layout.tsx` — calls `getCurrentStaff()`; no active profile → sign out + redirect to login with a message
-  - `page.tsx` — dashboard placeholder with role-filtered nav
+  - `login/page.tsx` + server actions (sign in / sign out). Lives OUTSIDE the guarded group.
+  - `(app)/layout.tsx` — guarded shell (route group `(app)`, URLs unchanged). **Amended in task 6** after reading the Next 16 docs: `next.config.ts` has `cacheComponents: true`, so session reads must sit inside `<Suspense>`, and a layout check alone does not protect pages (layouts do not re-render on navigation). So the layout calls `requireStaff()` inside Suspense AND every page/server action calls `requireStaff()` itself (react `cache` makes it one lookup per request). A Server Component cannot clear cookies, so a user with no active profile is redirected to `/admin/login?reason=no-access` (notice shown there) instead of being signed out.
+  - `(app)/page.tsx` — dashboard placeholder with role-filtered nav
   - `branches/` — list, new, `[id]/edit` (owner only), server actions with Zod + `requireRole("owner")`, writes through the **session client** so RLS applies
   - `staff/` — list, new, `[id]/edit` (owner only). Creating a user: admin client `auth.admin.createUser` (email confirmed, owner-set password), then profile + branch links via the session client. If the profile insert fails, delete the auth user. Deactivate: `is_active = false` + `ban_duration`.
 - Validation of D2 (branch counts per role) lives in the Zod schema of the staff server action.
