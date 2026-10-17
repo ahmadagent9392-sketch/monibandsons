@@ -69,6 +69,7 @@ pnpm db:seed:staging    # idempotent: 2 branches + 5 test users (owner, manager,
 - Every feature that adds a table or an RPC must include these tests in its `tasks.md`.
 - Run them with `pnpm test:rls` (needs `.env.local` and a seeded staging project). `pnpm test` and CI never run them.
 - Tests live in `tests/rls/`; `helpers.ts` signs in as each role and refuses to run against anything but the staging ref.
+- The suite also covers storage: `product_images.rls.test.ts` uploads to the `product-images` bucket (created by a migration, so a fresh project needs no manual bucket step) and `audit_log.rls.test.ts` removes the audit rows its test products create.
 - Tests clean up after themselves. If one is interrupted, run `pnpm db:seed:staging` to restore the seed data.
 - Test users and test data live **only in staging**. Never in production.
 

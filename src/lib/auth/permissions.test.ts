@@ -9,6 +9,8 @@ describe("sectionsFor", () => {
       "dashboard",
       "pos",
       "orders",
+      "products",
+      "categories",
       "branches",
       "staff",
     ]);
@@ -35,8 +37,10 @@ describe("sectionsFor", () => {
 });
 
 describe("canAccess", () => {
-  it("only the owner can open branches and staff", () => {
+  it("only the owner can open products, categories, branches and staff", () => {
     for (const role of ROLES) {
+      expect(canAccess(role, "products")).toBe(role === "owner");
+      expect(canAccess(role, "categories")).toBe(role === "owner");
       expect(canAccess(role, "branches")).toBe(role === "owner");
       expect(canAccess(role, "staff")).toBe(role === "owner");
     }

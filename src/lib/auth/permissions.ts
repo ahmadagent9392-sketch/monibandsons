@@ -26,6 +26,18 @@ export const SECTIONS = {
     href: "/admin/orders",
     roles: ["owner", "branch_manager", "online_staff"],
   },
+  // Catalog admin is owner-only (002 D1). Read-only product views for other
+  // roles arrive with POS (004), pending domain.md open question 14.
+  products: {
+    label: "Products",
+    href: "/admin/products",
+    roles: ["owner"],
+  },
+  categories: {
+    label: "Categories",
+    href: "/admin/categories",
+    roles: ["owner"],
+  },
   branches: {
     label: "Branches",
     href: "/admin/branches",
