@@ -20,7 +20,6 @@ const SHOP_CODE = SEED_BRANCHES[0].code;
 // created_by is NOT NULL (default auth.uid()); the service role has no auth.uid().
 const ACTOR = "00000000-0000-0000-0000-000000000001";
 
-type Line = { product_id: string; quantity: string; [extra: string]: unknown };
 type Options = {
   discount?: number | null;
   cash?: number | null;
