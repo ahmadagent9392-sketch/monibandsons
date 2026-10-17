@@ -1,6 +1,6 @@
 # 003 spec: Branch stock
 
-Status: **review (built; waiting for owner approval)**. Covers Plan 3 coverage item 3 (see `docs/roadmap.md`). The low-stock list on the dashboard arrives in 005.
+Status: **done (approved by the owner 2026-10-17)**. Covers Plan 3 coverage item 3 (see `docs/roadmap.md`). The low-stock list on the dashboard arrives in 005.
 
 ## Why
 POS (004), reports (005) and online orders (010) all need stock on hand per branch, derived from an append-only ledger (`stock_movements`).
@@ -25,7 +25,7 @@ POS (004), reports (005) and online orders (010) all need stock on hand per bran
 - [x] Every adjustment writes an `audit_log` row (`stock_adjustment`: actor, branch, product, quantity, reason).
 - [x] Receiving several lines is one transaction: all lines are written or none.
 - [x] Purchases need an active branch and an active product.
-- [ ] A product is **low** (built as proposed; the owner still confirms, domain.md Q18) when a threshold is set and on hand ≤ threshold. (**Proposed rule: owner to confirm.**)
+- [x] A product is **low** when a threshold is set and on hand ≤ threshold (confirmed by the owner 2026-10-17, answers domain.md Q18).
 - [x] Nobody can insert, update or delete `stock_movements` directly; writes go only through the RPCs. Updates are blocked even for privileged roles.
 - [x] Managers and cashiers cannot read or write stock of a branch they are not linked to.
 - [x] RLS integration tests cover every new table, the view and both RPCs for each role plus anonymous, including the other-branch case (the godown).

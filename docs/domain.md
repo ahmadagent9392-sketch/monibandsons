@@ -153,6 +153,7 @@ Ownership:
 - Stock quantities are fractional with up to 3 decimals (`numeric(12,3)`), parsed from strings, never floats (003 D1, answers Q15).
 - Stock on hand may not go negative (003 D2, answers Q8).
 - Stock is written by owner (any branch) and branch_manager (own branches); it is read by owner, branch_manager and cashier for their branches; thresholds are set by owner and branch_manager (003 D3/D4, answers the stock part of Q14).
+- A product is low when a threshold is set and on hand ≤ threshold (answers Q18).
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
@@ -173,4 +174,4 @@ Ownership:
 15. (002) Product units: a fixed list (pcs, box, kg, m ...) or free text? (Fractional quantities: decided yes, 3 decimals, 003 D1.)
 16. (002) Do products need a product code / SKU besides the bonus barcode?
 17. (003) Should the purchase cost price be recorded when stock is received? (Needed for any profit report; not in Plan 3.)
-18. (003) Proposed: a product is "low" when a threshold is set and on hand ≤ threshold. Confirm.
+18. ~~(003) Is a product "low" when a threshold is set and on hand ≤ threshold?~~ Decided: yes (owner, 2026-10-17).
