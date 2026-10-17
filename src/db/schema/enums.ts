@@ -19,4 +19,13 @@ export const stockMovementType = pgEnum("stock_movement_type", [
   "transfer_in",
 ]);
 
-export const branchKind = pgEnum("branch_kind", ["shop", "godown"]);
+// Topic chosen on the website contact form (007).
+export const inquiryTopic = pgEnum("inquiry_topic", [
+  "general",
+  "associates",
+  "solution_hub",
+  "social_media",
+  "products",
+]);
+
+export const branchKind =pgEnum("branch_kind", ["shop", "godown"]);
