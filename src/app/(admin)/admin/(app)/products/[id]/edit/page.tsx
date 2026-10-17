@@ -1,10 +1,13 @@
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireSection } from "@/lib/auth/staff";
+import { productImageUrl } from "@/lib/catalog/images";
+import { getPublicEnv } from "@/lib/env";
 import { paisaToRupeesInput } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { updateProduct } from "../../actions";
 import { ProductForm } from "../../product-form";
+import { ProductImage } from "../../product-image";
 
 export default async function EditProductPage({
   params,
@@ -17,7 +20,7 @@ export default async function EditProductPage({
   const supabase = await createClient();
   const { data: product } = await supabase
     .from("products")
-    .select("id, name, category_id, description, unit, retail_price_paisa")
+    .select("id, name, category_id, description, unit, retail_price_paisa, image_path")
     .eq("id", id)
     .maybeSingle();
   if (!product) notFound();
@@ -44,6 +47,15 @@ export default async function EditProductPage({
           unit: product.unit,
           priceInRupees: paisaToRupeesInput(product.retail_price_paisa),
         }}
+      />
+      <ProductImage
+        productId={product.id}
+        imagePath={product.image_path}
+        imageUrl={
+          product.image_path
+            ? productImageUrl(getPublicEnv().NEXT_PUBLIC_SUPABASE_URL, product.image_path)
+            : null
+        }
       />
     </main>
   );

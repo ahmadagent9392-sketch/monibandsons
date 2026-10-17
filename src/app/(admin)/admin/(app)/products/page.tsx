@@ -2,6 +2,8 @@ import Link from "next/link";
 import { z } from "zod";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
+import { productImageUrl } from "@/lib/catalog/images";
+import { getPublicEnv } from "@/lib/env";
 import { formatPaisa } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { setProductActive } from "./actions";
@@ -18,7 +20,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   const supabase = await createClient();
   let query = supabase
     .from("products")
-    .select("id, name, category_id, unit, retail_price_paisa, is_active")
+    .select("id, name, category_id, unit, retail_price_paisa, is_active, image_path")
     .order("name");
   if (categoryFilter) query = query.eq("category_id", categoryFilter);
 
@@ -28,6 +30,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
   ]);
 
   const categoryNames = new Map((categories ?? []).map((c) => [c.id, c.name]));
+  const supabaseUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10">
@@ -76,6 +79,9 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
         <table className="w-full text-left text-sm">
           <thead className="border-b text-zinc-500">
             <tr>
+              <th className="py-2 pr-4 font-medium">
+                <span className="sr-only">Image</span>
+              </th>
               <th className="py-2 pr-4 font-medium">Name</th>
               <th className="py-2 pr-4 font-medium">Category</th>
               <th className="py-2 pr-4 font-medium">Unit</th>
@@ -89,6 +95,19 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
           <tbody>
             {products.map((p) => (
               <tr key={p.id} className="border-b">
+                <td className="py-2 pr-4">
+                  {p.image_path ? (
+                    // Plain <img>: small admin thumbnail from the public bucket.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={productImageUrl(supabaseUrl, p.image_path)}
+                      alt=""
+                      className="h-10 w-10 rounded border object-cover"
+                    />
+                  ) : (
+                    <div className="h-10 w-10 rounded border bg-zinc-100 dark:bg-zinc-800" />
+                  )}
+                </td>
                 <td className="py-2 pr-4">{p.name}</td>
                 <td className="py-2 pr-4">{categoryNames.get(p.category_id) ?? "—"}</td>
                 <td className="py-2 pr-4">{p.unit}</td>

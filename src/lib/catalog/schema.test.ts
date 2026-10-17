@@ -4,6 +4,7 @@ import {
   categoryInputSchema,
   categoryUpdateSchema,
   productActiveSchema,
+  productImageSchema,
   productInputSchema,
   productUpdateSchema,
 } from "./schema";
@@ -78,6 +79,35 @@ describe("productUpdateSchema", () => {
   it("requires a uuid id", () => {
     expect(productUpdateSchema.safeParse({ ...valid, id: "nope" }).success).toBe(false);
     expect(productUpdateSchema.safeParse({ ...valid, id: ID }).success).toBe(true);
+  });
+});
+
+describe("productImageSchema", () => {
+  const FILE = "0b6c2f0e-3c8a-4f6e-8d2a-5a1b7c9d4e10";
+
+  it.each(["jpg", "png", "webp"])("accepts a path in the product's own folder (.%s)", (ext) => {
+    expect(productImageSchema.safeParse({ id: ID, path: `${ID}/${FILE}.${ext}` }).success).toBe(
+      true,
+    );
+  });
+
+  it("accepts null, which removes the image", () => {
+    expect(productImageSchema.safeParse({ id: ID, path: null }).success).toBe(true);
+  });
+
+  it.each([
+    ["another product's folder", `${FILE}/${FILE}.png`],
+    ["path traversal", `${ID}/../${FILE}.png`],
+    ["a nested folder", `${ID}/x/${FILE}.png`],
+    ["a bad extension", `${ID}/${FILE}.gif`],
+    ["a non-uuid name", `${ID}/photo.png`],
+    ["an empty string", ""],
+  ])("rejects %s", (_label, path) => {
+    expect(productImageSchema.safeParse({ id: ID, path }).success).toBe(false);
+  });
+
+  it("requires a uuid product id", () => {
+    expect(productImageSchema.safeParse({ id: "nope", path: null }).success).toBe(false);
   });
 });
 

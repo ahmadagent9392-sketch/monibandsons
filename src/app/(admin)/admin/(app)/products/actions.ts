@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireRole } from "@/lib/auth/staff";
 import {
   productActiveSchema,
+  productImageSchema,
   productInputSchema,
   productUpdateSchema,
   type CatalogFormState,
@@ -79,6 +80,32 @@ export async function updateProduct(
 
   revalidatePath(LIST_PATH);
   redirect(LIST_PATH);
+}
+
+// The browser has already uploaded the file to the bucket (under the owner's own
+// session, so storage RLS applied). This only records which file the product uses.
+// Plain arguments, not FormData: the image itself never goes through a Server
+// Action, whose body is capped at 1 MB by default (below our 2 MB image limit).
+export async function setProductImage(input: {
+  id: string;
+  path: string | null;
+}): Promise<{ error?: string }> {
+  await requireRole("owner");
+
+  const parsed = productImageSchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid image." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("products")
+    .update({ image_path: parsed.data.path })
+    .eq("id", parsed.data.id)
+    .select("id");
+  if (error) return { error: "Could not save the image. Please try again." };
+  if (!data || data.length === 0) return { error: "Product not found." };
+
+  revalidatePath(LIST_PATH);
+  return {};
 }
 
 export async function setProductActive(formData: FormData): Promise<void> {

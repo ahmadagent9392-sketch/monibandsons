@@ -14,7 +14,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: owner does all four in `pnpm dev`; a non-owner server-action call is rejected (unit test).
 - [x] **6. Products admin (owner).** (Guard, validation and the paisa payload unit-tested; `pnpm build` compiles the routes; the price-to-`audit_log` path is proven by `tests/rls/audit_log.rls.test.ts`. The owner still confirms create/edit/filter/deactivate by hand in a browser.) List with category filter, create, edit, deactivate; price entered in rupees.
   Done when: same as 5, and a price change shows up in `audit_log`.
-- [ ] **7. Product image upload.** Browser upload to `product-images`, save `image_path`, show on list and edit pages.
+- [x] **7. Product image upload.** (Confirmed in the Next 16 docs: Server Actions cap the body at 1 MB by default, so the browser uploads straight to storage and the action only records the path. Rules and the action are unit-tested; non-owner upload denial and public URL read are proven by `tests/rls/product_images.rls.test.ts`. The owner still confirms the file-picker upload by hand in a browser. A new product gets its image from the Edit page after the first save.) Browser upload to `product-images`, save `image_path`, show on list and edit pages.
   Done when: owner uploads an image and sees it; a non-owner upload is denied.
 - [ ] **8. Docs + close-out.** `docs/domain.md`, roadmap status -> `review`.
   Done when: `pnpm check` and `pnpm test:rls` pass; handoff report written.

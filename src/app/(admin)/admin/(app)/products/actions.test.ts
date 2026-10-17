@@ -12,7 +12,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import { createClient } from "@/lib/supabase/server";
-import { createProduct, setProductActive, updateProduct } from "./actions";
+import { createProduct, setProductActive, setProductImage, updateProduct } from "./actions";
 
 const ID = "6f1f8b6e-6c5c-4d1c-9a4e-2b1f3c4d5e6f";
 const CATEGORY_ID = "0b6c2f0e-3c8a-4f6e-8d2a-5a1b7c9d4e10";
@@ -75,6 +75,7 @@ const validNew = {
 };
 const validEdit = { id: ID, ...validNew };
 const toggle = { id: ID, active: "false" };
+const OWN_IMAGE = { id: ID, path: `${ID}/${CATEGORY_ID}.png` };
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -100,6 +101,12 @@ describe.each(["branch_manager", "cashier", "online_staff"])("as %s", (role) => 
     await expect(setProductActive(form(toggle))).rejects.toThrow("REDIRECT:/admin/not-allowed");
     expect(writes).toEqual([]);
   });
+
+  it("setProductImage is rejected and writes nothing", async () => {
+    const writes = fakeSupabase(role);
+    await expect(setProductImage(OWN_IMAGE)).rejects.toThrow("REDIRECT:/admin/not-allowed");
+    expect(writes).toEqual([]);
+  });
 });
 
 describe("signed in without an active staff profile", () => {
@@ -112,6 +119,9 @@ describe("signed in without an active staff profile", () => {
       "REDIRECT:/admin/login?reason=no-access",
     );
     await expect(setProductActive(form(toggle))).rejects.toThrow(
+      "REDIRECT:/admin/login?reason=no-access",
+    );
+    await expect(setProductImage(OWN_IMAGE)).rejects.toThrow(
       "REDIRECT:/admin/login?reason=no-access",
     );
     expect(writes).toEqual([]);
@@ -189,5 +199,32 @@ describe("as owner", () => {
     expect(writes).toEqual([
       { op: "update", table: "products", payload: { is_active: false } },
     ]);
+  });
+
+  it("setProductImage records the path of the product's own image", async () => {
+    const writes = fakeSupabase("owner");
+    await expect(setProductImage(OWN_IMAGE)).resolves.toEqual({});
+    expect(writes).toEqual([
+      { op: "update", table: "products", payload: { image_path: OWN_IMAGE.path } },
+    ]);
+  });
+
+  it("setProductImage with null removes the image", async () => {
+    const writes = fakeSupabase("owner");
+    await expect(setProductImage({ id: ID, path: null })).resolves.toEqual({});
+    expect(writes).toEqual([{ op: "update", table: "products", payload: { image_path: null } }]);
+  });
+
+  it("setProductImage refuses a path in another product's folder and writes nothing", async () => {
+    const writes = fakeSupabase("owner");
+    const result = await setProductImage({ id: ID, path: `${CATEGORY_ID}/${ID}.png` });
+    expect(result.error).toBeDefined();
+    expect(writes).toEqual([]);
+  });
+
+  it("setProductImage reports a database failure", async () => {
+    fakeSupabase("owner", { code: "XX000", message: "boom" });
+    const result = await setProductImage(OWN_IMAGE);
+    expect(result.error).toMatch(/Could not save/);
   });
 });

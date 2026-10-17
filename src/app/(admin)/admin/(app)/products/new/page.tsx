@@ -16,7 +16,10 @@ export default async function NewProductPage() {
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Add product</h1>
+      <h1 className="mb-1 text-2xl font-semibold">Add product</h1>
+      <p className="mb-6 text-sm text-zinc-600 dark:text-zinc-400">
+        You can add an image after saving, from the product&apos;s Edit page.
+      </p>
       <ProductForm
         action={createProduct}
         submitLabel="Create product"
