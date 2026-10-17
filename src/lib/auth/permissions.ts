@@ -67,6 +67,12 @@ export function canAccess(role: StaffRole, section: SectionKey): boolean {
   return (SECTIONS[section].roles as readonly StaffRole[]).includes(role);
 }
 
+// POS discount (004 D1): owner and branch_manager only. The create_invoice RPC
+// enforces the same rule; this decides whether the form shows the discount box.
+export function canGiveDiscount(role: StaffRole): boolean {
+  return role === "owner" || role === "branch_manager";
+}
+
 export function sectionsFor(role: StaffRole) {
   return (Object.keys(SECTIONS) as SectionKey[])
     .filter((key) => canAccess(role, key))

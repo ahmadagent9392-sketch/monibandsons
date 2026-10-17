@@ -1,6 +1,6 @@
 # Domain model: Munzir and Sons
 
-Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003). Everything else below is **planned**.
+Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003); `invoices`, `invoice_items`, `invoice_counters` and `branches.code` (feature 004). Everything else below is **planned**.
 Update this file whenever a feature changes the model.
 
 ## Glossary
@@ -10,7 +10,7 @@ Update this file whenever a feature changes the model.
 | Product | An item the business sells. |
 | Stock movement | One immutable ledger row that changes the quantity of a product at a branch. |
 | Stock on hand | Sum of movements for a (branch, product). Derived, never stored as the source of truth. |
-| Invoice | A numbered counter (POS) sale at a branch. |
+| Invoice | A numbered counter (POS) sale at a shop, paid in cash. Immutable once created. Numbered `<BRANCHCODE>-<YYYY>-<NNNNNN>`. |
 | Online order | A customer order placed on the website: pickup or delivery, paid by COD or bank transfer. |
 | Payment proof | A bank-transfer slip uploaded by the customer for a Pending order. |
 | Inquiry | A message sent through the website contact form. |
@@ -22,7 +22,7 @@ Update this file whenever a feature changes the model.
 - **cashier**: POS billing at their branch only.
 - **online_staff**: online orders only. No access to POS, reports or stock adjustments.
 
-Online-order permissions are decided (see the tables below). Other per-role permissions (discounts, reports, stock) are **TBC** and get settled in each feature's spec.
+Online-order permissions are decided (see the tables below). Other per-role permissions (reports) are **TBC** and get settled in each feature's spec. Stock is decided (003) and so are POS discounts (004).
 
 **Branch assignment** (`staff_branches`, rule D2, enforced in the app with Zod and again in the database by `save_staff`):
 - `owner`: no branches (sees all).
@@ -49,6 +49,14 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - `stock_movements` is append-only: a trigger blocks every update, even for the service role. Deleting is left to the service role only so the RLS tests can clean up after themselves; the app never deletes.
 - The stock pages (`/admin/stock`) are open to owner, branch_manager and cashier; receive, adjust, minimums and movements are owner and branch_manager only. Cashiers and online_staff cannot write.
 
+**Access in feature 004** (RLS and RPC, tested against staging; spec in `docs/specs/004-pos-billing/`):
+- owner, branch_manager and cashier read invoices and invoice lines for their own branches (owner: all). online_staff and anonymous get nothing. Nobody reads `invoice_counters` (no policies, no grants).
+- Invoices are created only through the `create_invoice` RPC, by owner (any shop), and by branch_manager and cashier (their own shops). Nobody inserts, updates or deletes invoices or lines directly. Triggers block every update, even for the service role; deleting is left to the service role only so the RLS tests can clean up, and the app never deletes.
+- Only owner and branch_manager may give a discount; `create_invoice` raises insufficient_privilege for a cashier with a discount above 0, and the POS action refuses it first with a clear message.
+- Only shops can sell: `create_invoice` rejects a godown or an inactive branch.
+- The POS pages (`/admin/pos`, `/admin/pos/invoices`) are open to owner, branch_manager and cashier. The A4 PDF route answers 401 without a session, 403 without POS access, and 404 for an invoice the user cannot see.
+- A bug found by the RLS tests: the first version of `create_invoice` let a user with no active role (inactive, or no staff profile) sell, because a NULL role made the guard NULL. Fixed by migration `20261017101500`. Any role check written as `if not (role = ... )` has the same trap; check for a null role explicitly.
+
 **Staff lifecycle** (decisions D1 and D5):
 - The owner creates staff and sets the initial password (no invite email until feature 012). Public sign-up must be switched off in the Supabase dashboard (a manual owner step).
 - Deactivation sets `is_active = false` and bans the Auth user. Reactivation reverses both. An owner cannot change their own role or deactivate themselves, so the system always keeps an owner (a technical safeguard, not a client business rule).
@@ -67,9 +75,15 @@ Online-order permissions are decided (see the tables below). Other per-role perm
   - `stock_thresholds` (low-stock minimum per branch and product, `min_quantity` >= 0).
   - View `stock_on_hand` (per branch and product: `on_hand`, `min_quantity`, `is_low`). Derived from the ledger, runs with the caller's permissions. Only products with a movement or a threshold at that branch appear.
   - Functions `record_purchase` (several lines, one transaction) and `record_adjustment` (writes `audit_log` action `stock_adjustment`). Both check the caller's role and refuse to take stock below zero through `private.lock_and_check_stock`, which 004 and 010 reuse.
+- **Implemented (004):**
+  - `branches.code` (2 to 8 capital letters or digits, unique). Starts every invoice number. Existing branches were given a code from their name by the migration; the owner can change it on the branch form.
+  - `invoices` (immutable): branch, `number` (unique), `year`, `seq` (unique per branch and year), optional customer name and phone, `subtotal_paisa`, `discount_paisa`, `total_paisa`, `cash_received_paisa`, created_by. Check constraints: amounts >= 0, discount <= subtotal, total = subtotal - discount, cash >= total.
+  - `invoice_items` (immutable): invoice, product, snapshots of the product name, unit and unit price, `quantity` numeric(12,3) > 0, `line_total_paisa`.
+  - `invoice_counters` (last used sequence per branch and year). Only `create_invoice` touches it.
+  - Function `create_invoice(branch, lines, discount, cash, customer name, customer phone)`: one transaction writes the invoice, its lines and one `sale` stock movement per line (reference = invoice number). It reads prices from `products`, rounds each line half-up to 1 paisa, checks the role, shop, discount and cash rules, and refuses to take stock below zero through `private.lock_and_check_stock`. It returns the new invoice id and number. The year in the number is the calendar year in Asia/Karachi.
+  - A failed sale writes nothing and uses no number: the counter is rolled back with the rest.
 - **Planned:**
   - Product barcodes (bonus).
-  - `invoices`, `invoice_items`
   - `orders`, `order_items`, `order_status_history`
   - `payment_proofs`
   - `inquiries`
@@ -87,6 +101,8 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 6. Order status changes and the stock movements they cause happen in one Postgres function (RPC), in one transaction. That function also enforces the role rules below; the UI hiding a button is not enough.
 7. A bank-transfer order cannot move to Confirmed unless `payment_proof_status = approved`.
 8. Cancelling a Dispatched order requires a non-empty reason, stored in the status history and the audit log.
+9. Invoices are immutable. A mistake is corrected with a stock adjustment, not by editing or voiding the invoice (returns are a bonus item, not built).
+10. An invoice number is never reused and never skipped by a failed sale; numbers count up by one per branch and year.
 
 ## Online order statuses
 Exactly 7 statuses, all visible to the customer: **Pending, Confirmed, Processing, Ready, Dispatched, Completed, Cancelled**.
@@ -154,14 +170,16 @@ Ownership:
 - Stock on hand may not go negative (003 D2, answers Q8).
 - Stock is written by owner (any branch) and branch_manager (own branches); it is read by owner, branch_manager and cashier for their branches; thresholds are set by owner and branch_manager (003 D3/D4, answers the stock part of Q14).
 - A product is low when a threshold is set and on hand ≤ threshold (answers Q18).
+- POS (004, owner 2026-10-17; answers Q3, Q4, Q5): the cashier gives no discount, branch_manager and owner may discount up to the subtotal; invoice numbers are `<BRANCHCODE>-<YYYY>-<NNNNNN>`, per branch, reset yearly; no tax; 80 mm receipt plus an A4 PDF; line total rounded half-up to 1 paisa; cash only (cash received and change); only shops can sell. Discounts are one amount on the whole invoice. Spec in `docs/specs/004-pos-billing/`.
+- POS (004, confirmed by owner on approval 2026-10-17; answers Q21 and the POS part of Q14): branch_manager may use POS; a cashier sees only invoices of their own branch; invoices are immutable (no edit, no void).
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
 1. How many branches and godowns are there? Which branch fulfils online orders?
 2. Are prices per branch or the same everywhere? (Built as **one price everywhere** in 002. Confirm with the client; per-branch prices would be a later change.)
-3. Receipt format (thermal 58/80mm)? Barcode scanners (barcodes are bonus)?
-4. GST/tax on invoices? Invoice numbering format (per branch? yearly reset?)
-5. Who may give discounts, how large, and do discounts above a limit need manager approval?
+3. ~~Receipt format (thermal 58/80mm)?~~ Decided: 80 mm (004). Open: barcode scanners (barcodes are bonus).
+4. ~~GST/tax on invoices? Invoice numbering format?~~ Decided (004): no tax; `<BRANCHCODE>-<YYYY>-<NNNNNN>`, per branch, reset yearly.
+5. ~~Who may give discounts, how large?~~ Decided (004): owner and branch_manager, up to the subtotal; cashier none. Open: see Q20.
 6. Delivery areas and delivery charges?
 7. Does COD have an order-value limit?
 8. ~~Is negative stock ever allowed?~~ Decided: no (003 D2).
@@ -170,8 +188,11 @@ Ownership:
 11. Who is the `online_staff` in practice (a dedicated person, or managers doing both)?
 12. How long are payment slips kept before deletion?
 13. Which email address(es) should receive new-order alerts? (Interim: the owner's email.)
-14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). Open: may `branch_manager` use POS (assumed yes, since they run a branch)? Which roles see products (002 built the admin pages owner-only; all active staff can read them in the database) and reports (online_staff is excluded from reports; `cashier` and `branch_manager` are unconfirmed)? Stock is decided (003 D3/D4).
+14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). `branch_manager` may use POS (decided, 004). Open: which roles see products (002 built the admin pages owner-only; all active staff can read them in the database) and reports (online_staff is excluded from reports; `cashier` and `branch_manager` are unconfirmed)? Stock is decided (003 D3/D4).
 15. (002) Product units: a fixed list (pcs, box, kg, m ...) or free text? (Fractional quantities: decided yes, 3 decimals, 003 D1.)
 16. (002) Do products need a product code / SKU besides the bonus barcode?
 17. (003) Should the purchase cost price be recorded when stock is received? (Needed for any profit report; not in Plan 3.)
 18. ~~(003) Is a product "low" when a threshold is set and on hand ≤ threshold?~~ Decided: yes (owner, 2026-10-17).
+19. (004) The client's logo file and the exact shop name / address text for the A4 invoice header.
+20. (004) Does the client want a per-branch or per-manager discount limit later? (Built as unlimited up to the subtotal for manager and owner.)
+21. ~~(004) Confirm with the client: invoices cannot be edited or voided, and a cashier sees only their own branch's invoices.~~ Decided: yes (owner, 2026-10-17). Returns / refunds are a bonus item, not built.

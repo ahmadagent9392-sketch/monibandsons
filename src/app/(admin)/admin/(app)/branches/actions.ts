@@ -20,6 +20,9 @@ const UNIQUE_VIOLATION = "23505";
 
 function writeFailure(error: { code?: string; message: string }): BranchFormState {
   if (error.code === UNIQUE_VIOLATION) {
+    if (error.message.includes("branches_code_unique")) {
+      return { fieldErrors: { code: ["A branch with this code already exists."] } };
+    }
     return { fieldErrors: { name: ["A branch with this name already exists."] } };
   }
   return { error: "Could not save the branch. Please try again." };

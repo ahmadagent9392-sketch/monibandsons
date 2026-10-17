@@ -20,7 +20,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="flex items-center justify-between border-b px-4 py-3">
+      <header className="flex items-center justify-between border-b px-4 py-3 print:hidden">
         <span className="font-semibold">Munzir and Sons · Staff</span>
         <div className="flex items-center gap-3 text-sm">
           <span>
@@ -34,7 +34,10 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
           </form>
         </div>
       </header>
-      <nav aria-label="Staff sections" className="flex gap-4 border-b px-4 py-2 text-sm">
+      <nav
+        aria-label="Staff sections"
+        className="flex gap-4 border-b px-4 py-2 text-sm print:hidden"
+      >
         {sectionsFor(staff.role).map((section) => (
           <Link key={section.key} href={section.href} className="hover:underline">
             {section.label}

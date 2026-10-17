@@ -56,8 +56,8 @@ function form(values: Record<string, string>) {
   return fd;
 }
 
-const validNew = { name: "Test Branch", kind: "shop" };
-const validEdit = { id: ID, name: "Test Branch", kind: "shop" };
+const validNew = { name: "Test Branch", code: "TEST", kind: "shop" };
+const validEdit = { id: ID, name: "Test Branch", code: "TEST", kind: "shop" };
 const toggle = { id: ID, active: "false" };
 
 beforeEach(() => vi.clearAllMocks());
@@ -115,8 +115,18 @@ describe("as owner", () => {
 
   it("createBranch with invalid input returns field errors and writes nothing", async () => {
     const writes = fakeSupabase("owner");
-    const result = await createBranch(undefined, form({ name: "  ", kind: "shop" }));
+    const result = await createBranch(undefined, form({ name: "  ", code: "TEST", kind: "shop" }));
     expect(result?.fieldErrors?.name).toBeDefined();
+    expect(writes).toEqual([]);
+  });
+
+  it("createBranch with a bad code returns a code error and writes nothing", async () => {
+    const writes = fakeSupabase("owner");
+    const result = await createBranch(
+      undefined,
+      form({ name: "Test Branch", code: "no spaces!", kind: "shop" }),
+    );
+    expect(result?.fieldErrors?.code).toBeDefined();
     expect(writes).toEqual([]);
   });
 

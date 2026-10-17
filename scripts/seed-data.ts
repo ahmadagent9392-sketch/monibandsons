@@ -3,8 +3,8 @@
 export const TEST_EMAIL_DOMAIN = "rls-test.example.com";
 
 export const SEED_BRANCHES = [
-  { name: "RLS Test Shop", kind: "shop" },
-  { name: "RLS Test Godown", kind: "godown" },
+  { name: "RLS Test Shop", code: "RLSSHOP", kind: "shop" },
+  { name: "RLS Test Godown", code: "RLSGDN", kind: "godown" },
 ] as const;
 
 export type SeedRole = "owner" | "branch_manager" | "cashier" | "online_staff";

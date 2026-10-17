@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { canAccess, sectionsFor, SECTIONS, type StaffRole } from "./permissions";
+import { canAccess, canGiveDiscount, sectionsFor, SECTIONS, type StaffRole } from "./permissions";
 
 const ROLES: StaffRole[] = ["owner", "branch_manager", "cashier", "online_staff"];
+
+describe("canGiveDiscount", () => {
+  it.each([
+    ["owner", true],
+    ["branch_manager", true],
+    ["cashier", false],
+    ["online_staff", false],
+  ] as const)("%s -> %s", (role, expected) => {
+    expect(canGiveDiscount(role)).toBe(expected);
+  });
+});
 
 describe("sectionsFor", () => {
   it("owner sees every section", () => {
