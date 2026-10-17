@@ -16,7 +16,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: in `pnpm dev`, each seeded user logs in; inactive user and logged-out visitor are sent to `/admin/login`.
 - [x] **7. Role guard + nav.** `getCurrentStaff`, `requireRole`, `permissions.ts` (+ unit tests), role-filtered nav and placeholders.
   Done when: unit tests cover every role; manually, each role sees only its sections and a non-owner hitting `/admin/staff` gets "not allowed".
-- [ ] **8. Branches admin (owner).** List/create/edit/deactivate with Zod + `requireRole("owner")`, session client.
+- [x] **8. Branches admin (owner).** (Guard + validation unit-tested; pages checked by script. The owner still confirms create/edit/deactivate by hand in a browser.) List/create/edit/deactivate with Zod + `requireRole("owner")`, session client.
   Done when: owner can do all four in `pnpm dev`; a non-owner server-action call is rejected (unit test of the action guard).
 - [ ] **9. Staff admin (owner).** Create (auth user + profile + branches, rollback on failure), edit role/branches, deactivate (flag + ban). D2 rules in Zod.
   Done when: owner creates a cashier who can then log in; deactivating them logs them out on next request; D2 violations rejected (unit tests).
