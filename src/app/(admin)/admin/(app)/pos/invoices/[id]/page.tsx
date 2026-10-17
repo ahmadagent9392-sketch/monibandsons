@@ -35,6 +35,14 @@ export default async function InvoicePage({ params }: PageProps<"/admin/pos/invo
           >
             Print receipt
           </Link>
+          {/* A file download, not a page: a plain link, not next/link. */}
+          <a
+            href={`/admin/pos/invoices/${invoice.id}/pdf`}
+            download
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Download PDF
+          </a>
           <Link href="/admin/pos" className={buttonVariants()}>
             New sale
           </Link>
