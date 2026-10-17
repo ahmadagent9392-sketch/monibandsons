@@ -37,7 +37,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 |---|---|---|---|
 | 000 | Foundation: repo, Next.js, Supabase config, docs, typecheck/lint/test | 1 | done |
 | 001 | Auth, roles, branches, RLS + RLS test harness, Drizzle setup | 1 | done |
-| 002 | Products and categories | 1 | spec |
+| 002 | Products and categories | 1 | building |
 | 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | todo |
 | 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | todo |
 | 005 | Admin dashboard + reports | 1 | todo |
