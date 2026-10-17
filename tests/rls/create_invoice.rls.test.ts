@@ -165,6 +165,30 @@ describe("create_invoice", () => {
       expect(await invoiceCount(godown)).toBe(0);
     });
 
+    it("rejects an inactive shop, and writes nothing", async () => {
+      const { data: branch, error: branchError } = await admin
+        .from("branches")
+        .insert({
+          name: `${tmp}inactive-shop-${Date.now()}`,
+          code: `X${Math.random().toString(36).slice(2, 7).toUpperCase().padEnd(5, "0")}`,
+          kind: "shop",
+          is_active: false,
+        })
+        .select("id")
+        .single();
+      expect(branchError).toBeNull();
+      try {
+        await stock(branch!.id, pricey, 5);
+        const { error } = await sell("owner", branch!.id, [{ product_id: pricey, quantity: "1" }]);
+        expect(error?.code).toBe(CHECK_VIOLATION);
+        expect(await onHand(branch!.id, pricey)).toBe(5);
+        expect(await invoiceCount(branch!.id)).toBe(0);
+      } finally {
+        await admin.from("stock_movements").delete().eq("branch_id", branch!.id);
+        await admin.from("branches").delete().eq("id", branch!.id);
+      }
+    });
+
     it("rejects a branch that does not exist", async () => {
       const { error } = await sell("owner", "00000000-0000-0000-0000-0000000000ff", [
         { product_id: pricey, quantity: "1" },

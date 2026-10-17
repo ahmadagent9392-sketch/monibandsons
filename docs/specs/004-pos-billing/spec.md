@@ -1,6 +1,6 @@
 # 004 spec: POS billing and numbered invoices
 
-Status: **building (task 1 done)**. Covers Plan 3 coverage items 4 (POS billing with permission-based discount) and 5 (numbered invoices, print / PDF). See `docs/roadmap.md`.
+Status: **review (built; waiting for owner approval)**. Covers Plan 3 coverage items 4 (POS billing with permission-based discount) and 5 (numbered invoices, print / PDF). See `docs/roadmap.md`.
 
 ## Why
 Counter sales must be recorded as numbered invoices and must take stock out of the branch in the same step. Reports (005) are built on invoices.
@@ -28,18 +28,18 @@ Counter sales must be recorded as numbered invoices and must take stock out of t
 - I see a list of invoices for my branch(es) and open any of them.
 
 ## Acceptance criteria
-- [ ] The price of every line comes from the database, never from the client. Totals are computed in the database function.
-- [ ] Creating an invoice writes the invoice, its lines and one `sale` stock movement per line (reference = invoice number) in one transaction. If anything fails, nothing is written and no number is used.
-- [ ] A sale that would take stock below zero is rejected (reuses 003's check).
-- [ ] A cashier who sends a discount above 0 is rejected by the database; the discount box is not shown to cashiers.
-- [ ] Discount ≤ subtotal; cash received ≥ total. Quantities have at most 3 decimals; junk is rejected.
-- [ ] Numbers follow D2, count up without gaps per (branch, year), and two sales at once get different numbers.
-- [ ] Godowns, inactive branches and inactive products are rejected.
-- [ ] Rounding follows D5 (for example 1.5 × Rs 3.33 = 5.00 after half-up: 1.5 × 333 = 499.5 → 500 paisa).
-- [ ] Nobody can insert, update or delete invoices, lines or counters directly; updates are blocked even for privileged roles.
-- [ ] Owner reads all invoices; manager and cashier read only their own branch; online_staff and anonymous read nothing.
-- [ ] The receipt prints at 80 mm width; the PDF downloads at A4 with shop name, branch, number, date, lines, discount, total, cash and change.
-- [ ] RLS integration tests cover every new table and the RPC for each role plus anonymous, including the godown.
+- [x] The price of every line comes from the database, never from the client. Totals are computed in the database function.
+- [x] Creating an invoice writes the invoice, its lines and one `sale` stock movement per line (reference = invoice number) in one transaction. If anything fails, nothing is written and no number is used.
+- [x] A sale that would take stock below zero is rejected (reuses 003's check).
+- [x] A cashier who sends a discount above 0 is rejected by the database; the discount box is not shown to cashiers.
+- [x] Discount ≤ subtotal; cash received ≥ total. Quantities have at most 3 decimals; junk is rejected.
+- [x] Numbers follow D2, count up without gaps per (branch, year), and two sales at once get different numbers.
+- [x] Godowns, inactive branches and inactive products are rejected.
+- [x] Rounding follows D5 (for example 1.5 × Rs 3.33 = 5.00 after half-up: 1.5 × 333 = 499.5 → 500 paisa).
+- [x] Nobody can insert, update or delete invoices, lines or counters directly; updates are blocked even for privileged roles.
+- [x] Owner reads all invoices; manager and cashier read only their own branch; online_staff and anonymous read nothing.
+- [ ] The receipt prints at 80 mm width; the PDF downloads at A4 with shop name, branch, number, date, lines, discount, total, cash and change. (The receipt page and the PDF download are tested by text and by a real PDF render; nobody has yet printed the receipt or looked at the PDF. **Owner to check by hand.**)
+- [x] RLS integration tests cover every new table and the RPC for each role plus anonymous, including the godown.
 
 ## Out of scope
 - Returns / refunds / voiding invoices (bonus), tax, payment methods, partial payments and credit (udhaar), per-line discounts, discount approval flows.

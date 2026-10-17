@@ -39,7 +39,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 001 | Auth, roles, branches, RLS + RLS test harness, Drizzle setup | 1 | done |
 | 002 | Products and categories | 1 | done |
 | 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | done |
-| 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | building |
+| 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | review |
 | 005 | Admin dashboard + reports | 1 | todo |
 | 006 | Public online catalogue | 2 | todo |
 | 007 | Business website: division pages, contact/inquiry form | 2 | todo |
@@ -92,7 +92,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - Low-stock threshold per product per branch.
 - Branch-to-branch transfers are **out of scope** (see below).
 
-**004: POS billing and invoices** (spec; spec, plan and tasks in `docs/specs/004-pos-billing/`)
+**004: POS billing and invoices** (review; spec, plan and tasks in `docs/specs/004-pos-billing/`)
 - Invoice RPC: creates the invoice, its lines and the `sale` movements in one transaction.
 - Permission-based discount: cashier none, branch_manager and owner any amount up to the subtotal.
 - Numbered invoices: `<BRANCHCODE>-<YYYY>-<NNNNNN>`, per branch, reset yearly. No tax. Cash only. Shops only.
