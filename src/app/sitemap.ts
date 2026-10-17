@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
 import { catalogSitemapPaths, getSiteUrl, MAX_PAGE } from "@/lib/catalog/public";
 import { getCategories, searchProducts } from "@/lib/catalog/public-data";
+import { sitePagePaths } from "@/lib/site/pages";
 
-// Every public product and category (006). Products are read page by page through
-// the same cached function the list uses; the sitemap is regenerated with it.
+// The business website pages (007) plus every public product and category (006).
+// Products are read page by page through the same cached function the list uses;
+// the sitemap is regenerated with it.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const categories = await getCategories();
 
@@ -15,5 +17,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const siteUrl = getSiteUrl();
-  return catalogSitemapPaths(categories, products).map((path) => ({ url: `${siteUrl}${path}` }));
+  // The home page's canonical URL has no trailing slash, so the sitemap matches it.
+  const toUrl = (path: string) => (path === "/" ? siteUrl : `${siteUrl}${path}`);
+
+  return [...sitePagePaths(), ...catalogSitemapPaths(categories, products)].map((path) => ({
+    url: toUrl(path),
+  }));
 }
