@@ -55,6 +55,16 @@ pnpm db:seed:staging    # idempotent: 2 branches + 5 test users (owner, manager,
 - The users are `owner@`, `manager@`, `cashier@`, `online@` and `inactive@rls-test.example.com`, all with the password in `RLS_TEST_PASSWORD`.
 - The script aborts unless `NEXT_PUBLIC_SUPABASE_URL` belongs to `STAGING_PROJECT_REF`. Staging only.
 
+### Demo data (005, for the Milestone 1 demo)
+```sh
+pnpm db:seed:demo               # re-runnable: removes its own data, then adds it again
+pnpm db:seed:demo -- --remove   # removes the demo data only
+```
+- Run `pnpm db:seed:staging` first (the owner test user makes today's sales).
+- It adds 2 demo shops and a godown (codes `DEMOA`, `DEMOB`, `DEMOG`), 12 "Demo ..." products, opening stock, 14 days of past sales, 6 sales today and low-stock minimums. It uses its own branches, so the RLS tests and the e2e test are not affected.
+- The past sales are written directly with back-dated times (`create_invoice` always uses "now"); today's go through `create_invoice`. Sign in as `owner@rls-test.example.com` to see them. The manager and cashier test users are linked to the RLS test shop only, so they do not see the demo branches.
+- Same staging-only guard as above. Never run it against production.
+
 ### Rules for Claude Code on staging
 - The staging project ref is read from `STAGING_PROJECT_REF` in `.env.local`.
 - Claude Code may run `pnpm exec supabase link` and `pnpm exec supabase db push`:

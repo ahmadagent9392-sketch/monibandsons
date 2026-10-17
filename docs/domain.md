@@ -1,6 +1,6 @@
 # Domain model: Munzir and Sons
 
-Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003); `invoices`, `invoice_items`, `invoice_counters` and `branches.code` (feature 004). Everything else below is **planned**.
+Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003); `invoices`, `invoice_items`, `invoice_counters` and `branches.code` (feature 004); the `sales_summary` function, with no new table (feature 005). Everything else below is **planned**.
 Update this file whenever a feature changes the model.
 
 ## Glossary
@@ -57,6 +57,13 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - The POS pages (`/admin/pos`, `/admin/pos/invoices`) are open to owner, branch_manager and cashier. The A4 PDF route answers 401 without a session, 403 without POS access, and 404 for an invoice the user cannot see.
 - A bug found by the RLS tests: the first version of `create_invoice` let a user with no active role (inactive, or no staff profile) sell, because a NULL role made the guard NULL. Fixed by migration `20261017101500`. Any role check written as `if not (role = ... )` has the same trap; check for a null role explicitly.
 
+**Access in feature 005** (RLS and a function, tested against staging; spec in `docs/specs/005-dashboard-reports/`):
+- Reports (`/admin/reports/*`: daily, monthly, branch comparison, stock on hand, low stock) are open to owner (all branches) and branch_manager (own branches). cashier and online_staff get the "not allowed" page.
+- The dashboard is open to every role. owner and branch_manager see today's sales and low stock for their branches; cashier sees the same for their own shop (the full low list, up to 50 items, since they have no report pages); online_staff sees quick links only and no figures.
+- `sales_summary` runs with the caller's permissions (SECURITY INVOKER), so the existing RLS on `invoices` decides which branches are summed; there is no role logic in it. Anonymous cannot execute it. online_staff and inactive users get no rows. The reports page guard, not the function, is what keeps cashiers out of the report pages.
+- Stock reports read the `stock_on_hand` view, so they follow the same branch rules as the stock pages.
+- Reports are printed from the browser; there is no CSV or PDF export.
+
 **Staff lifecycle** (decisions D1 and D5):
 - The owner creates staff and sets the initial password (no invite email until feature 012). Public sign-up must be switched off in the Supabase dashboard (a manual owner step).
 - Deactivation sets `is_active = false` and bans the Auth user. Reactivation reverses both. An owner cannot change their own role or deactivate themselves, so the system always keeps an owner (a technical safeguard, not a client business rule).
@@ -82,6 +89,9 @@ Online-order permissions are decided (see the tables below). Other per-role perm
   - `invoice_counters` (last used sequence per branch and year). Only `create_invoice` touches it.
   - Function `create_invoice(branch, lines, discount, cash, customer name, customer phone)`: one transaction writes the invoice, its lines and one `sale` stock movement per line (reference = invoice number). It reads prices from `products`, rounds each line half-up to 1 paisa, checks the role, shop, discount and cash rules, and refuses to take stock below zero through `private.lock_and_check_stock`. It returns the new invoice id and number. The year in the number is the calendar year in Asia/Karachi.
   - A failed sale writes nothing and uses no number: the counter is rolled back with the rest.
+- **Implemented (005):** no new table.
+  - Function `sales_summary(from, to, grain, branch)`: invoice count, subtotal, discount and total (paisa) per period and branch, for `day`, `month` or `total`. Dates are inclusive and counted in Asia/Karachi time. A range of 1830 days or more, a start after the end, a bad grain or a missing value raises check_violation. Branches with no sales in the range return no row; the app adds the zeros.
+  - "Sales" in every report means the invoice total after discount; subtotal and discount are shown beside it. Branch comparison covers shops only.
 - **Planned:**
   - Product barcodes (bonus).
   - `orders`, `order_items`, `order_status_history`
@@ -172,6 +182,8 @@ Ownership:
 - A product is low when a threshold is set and on hand ≤ threshold (answers Q18).
 - POS (004, owner 2026-10-17; answers Q3, Q4, Q5): the cashier gives no discount, branch_manager and owner may discount up to the subtotal; invoice numbers are `<BRANCHCODE>-<YYYY>-<NNNNNN>`, per branch, reset yearly; no tax; 80 mm receipt plus an A4 PDF; line total rounded half-up to 1 paisa; cash only (cash received and change); only shops can sell. Discounts are one amount on the whole invoice. Spec in `docs/specs/004-pos-billing/`.
 - POS (004, confirmed by owner on approval 2026-10-17; answers Q21 and the POS part of Q14): branch_manager may use POS; a cashier sees only invoices of their own branch; invoices are immutable (no edit, no void).
+- Reports and dashboard (005, owner 2026-10-17; answers the reports part of Q14): reports are open to owner (all branches) and branch_manager (own branches); cashier and online_staff have none. Dashboard: owner/manager see today's sales and low stock; cashier sees their shop's sales and low stock; online_staff sees links only. Reports are printed from the browser (no CSV/PDF). The stock report shows quantities only. Spec in `docs/specs/005-dashboard-reports/`.
+- Reports and dashboard, as built in 005 (see the 005 entry above for what the owner decided on 2026-10-17): days and months are counted in Asia/Karachi time; "sales" is the invoice total after discount; the dashboard low-stock link goes to the stock page; the cashier sees their shop's full low list on the dashboard. These were proposed in the 005 spec and built as written; the owner confirmed them by approving 005 (2026-10-17).
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
@@ -188,11 +200,12 @@ Ownership:
 11. Who is the `online_staff` in practice (a dedicated person, or managers doing both)?
 12. How long are payment slips kept before deletion?
 13. Which email address(es) should receive new-order alerts? (Interim: the owner's email.)
-14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). `branch_manager` may use POS (decided, 004). Open: which roles see products (002 built the admin pages owner-only; all active staff can read them in the database) and reports (online_staff is excluded from reports; `cashier` and `branch_manager` are unconfirmed)? Stock is decided (003 D3/D4).
+14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). `branch_manager` may use POS (decided, 004). Reports are decided (005 D1): owner and branch_manager only. Open: which roles see products (002 built the admin pages owner-only; all active staff can read them in the database). Stock is decided (003 D3/D4).
 15. (002) Product units: a fixed list (pcs, box, kg, m ...) or free text? (Fractional quantities: decided yes, 3 decimals, 003 D1.)
 16. (002) Do products need a product code / SKU besides the bonus barcode?
 17. (003) Should the purchase cost price be recorded when stock is received? (Needed for any profit report; not in Plan 3.)
 18. ~~(003) Is a product "low" when a threshold is set and on hand ≤ threshold?~~ Decided: yes (owner, 2026-10-17).
 19. (004) The client's logo file and the exact shop name / address text for the A4 invoice header.
 20. (004) Does the client want a per-branch or per-manager discount limit later? (Built as unlimited up to the subtotal for manager and owner.)
+22. (005) Should cashiers get a daily closing report later (bonus)?
 21. ~~(004) Confirm with the client: invoices cannot be edited or voided, and a cashier sees only their own branch's invoices.~~ Decided: yes (owner, 2026-10-17). Returns / refunds are a bonus item, not built.

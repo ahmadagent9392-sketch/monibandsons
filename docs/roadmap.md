@@ -40,7 +40,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 002 | Products and categories | 1 | done |
 | 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | done |
 | 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | done |
-| 005 | Admin dashboard + reports | 1 | todo |
+| 005 | Admin dashboard + reports | 1 | done |
 | 006 | Public online catalogue | 2 | todo |
 | 007 | Business website: division pages, contact/inquiry form | 2 | todo |
 | 008 | Website content admin (**bonus**) | 2 | todo |
@@ -100,7 +100,8 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - **Numbered A4 PDF invoice** with shop name and logo.
 - Returns: **bonus**.
 
-**005: Admin dashboard and reports**
+**005: Admin dashboard and reports** (done; spec, plan and tasks in `docs/specs/005-dashboard-reports/`)
+- Reports open to owner and branch_manager; dashboard content depends on the role; screen + browser print only; stock report is quantities only.
 - Dashboard: today's sales, low-stock list, quick links.
 - Reports:
   - daily sales
