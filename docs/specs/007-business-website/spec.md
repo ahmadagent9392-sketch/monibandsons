@@ -1,6 +1,6 @@
 # 007 spec: Business website
 
-Status: **spec (draft, waiting for owner approval)**. Covers Plan 3 coverage item 8 (business website with 3 division pages and contact/inquiry). See `docs/roadmap.md`. Second feature of Milestone 2; builds on the public layout from 006.
+Status: **review (built; waiting for the owner's hand check and approval)**. Spec, plan and tasks were approved by the owner on 2026-10-17, including P1-P6. Covers Plan 3 coverage item 8 (business website with 3 division pages and contact/inquiry). See `docs/roadmap.md`. Second feature of Milestone 2; builds on the public layout from 006.
 
 ## Why
 The business needs a public face beyond the catalogue: who they are, their three divisions, where the shops are and how to reach them. Visitors must be able to send an inquiry that staff can read in the admin.
@@ -27,16 +27,16 @@ The business needs a public face beyond the catalogue: who they are, their three
 - As the owner I see the inquiries, newest first, filter new / handled, and mark one handled or back to new.
 
 ## Acceptance criteria
-- [ ] Home, about, the 3 division pages and the contact page render for an anonymous visitor, each with its own title, description and canonical URL; an unknown `/divisions/<x>` shows the not-found page with `noindex`.
-- [ ] The contact page lists active shops only (no godown, no inactive branch) with name, address, phone and a Google Maps link; no other branch column (code, id, timestamps) reaches the browser.
-- [ ] The WhatsApp link opens `wa.me` with the configured number and a prefilled message.
-- [ ] An anonymous visitor can submit a valid inquiry and sees a confirmation; invalid input shows field errors and saves nothing; a filled honeypot saves nothing but looks successful.
-- [ ] Anonymous still cannot read any table directly (`branches`, `inquiries`, ...); inquiries are written only through `submit_inquiry`.
-- [ ] Only an active owner can read inquiries and mark them handled / new; branch_manager, cashier, online_staff, an inactive user and anonymous cannot (RLS tests).
-- [ ] `/admin/inquiries` is in the nav for the owner only; other roles get the "not allowed" page.
-- [ ] The sitemap lists the new static pages.
-- [ ] RLS integration tests cover every new table and function as anonymous, each staff role and an inactive user.
-- [ ] Hand check by the owner on staging.
+- [x] Home, about, the 3 division pages and the contact page render for an anonymous visitor, each with its own title, description and canonical URL; an unknown `/divisions/<x>` shows the not-found page with `noindex`. (curl and browser on staging, tasks 3, 4 and 6. As in 006 the HTTP status of a first request for a new unknown address is 200 and 404 from the second on.)
+- [x] The contact page lists active shops only (no godown, no inactive branch) with name, address, phone and a Google Maps link; no other branch column (code, id, timestamps) reaches the browser. (RLS tests on `site_branches`: exactly name, address, phone; browser run: the list equals the active shops in the database, no godown.)
+- [x] The WhatsApp link opens `wa.me` with the configured number and a prefilled message. (Unit tests and the footer and contact links in the browser. The number is a **placeholder**; no real WhatsApp chat was opened.)
+- [x] An anonymous visitor can submit a valid inquiry and sees a confirmation; invalid input shows field errors and saves nothing; a filled honeypot saves nothing but looks successful. (Unit tests, browser runs on staging and `e2e/website-inquiry.spec.ts`.)
+- [x] Anonymous still cannot read any table directly (`branches`, `inquiries`, ...); inquiries are written only through `submit_inquiry`. (RLS tests.)
+- [x] Only an active owner can read inquiries and mark them handled / new; branch_manager, cashier, online_staff, an inactive user and anonymous cannot (RLS tests).
+- [x] `/admin/inquiries` is in the nav for the owner only; other roles get the "not allowed" page. (Unit tests on the permission map and the action; browser run as manager, cashier and online_staff.)
+- [x] The sitemap lists the new static pages. (curl on staging, task 6.)
+- [x] RLS integration tests cover every new table and function as anonymous, each staff role and an inactive user. (`tests/rls/site_inquiries.rls.test.ts`, 56 tests. Not covered: an authenticated user with no staff profile at all.)
+- [ ] Hand check by the owner on staging. (Open: waiting for the owner.)
 
 ## Out of scope
 - Content admin, banners, featured products, image upload (008, bonus). Urdu. A chat widget or the WhatsApp Business API. An embedded map. File attachments on inquiries. Email alerts for inquiries. Replying to inquiries from the admin. Rate limits (014).

@@ -1,6 +1,6 @@
 # 007 plan: Business website
 
-Status: **draft (waiting for owner approval)**. Design changes during the build: stop and propose an edit here.
+Status: **review (built)**. Spec, plan and tasks were approved by the owner on 2026-10-17, including P1-P6. Design changes during the build: stop and propose an edit here.
 
 ## Approach
 Static content pages come from one content file (D4), so they need no database. The two dynamic parts follow the 006 pattern: anonymous visitors get **no new table access**. They read the shop list and submit inquiries only through `SECURITY DEFINER` functions. The owner reads inquiries through RLS with the session client.
@@ -50,6 +50,16 @@ Actors: anonymous, owner, branch_manager, cashier, online_staff, inactive user.
 
 ## Files touched
 `src/db/schema/{site,index}.ts`, `supabase/migrations/*` (generated + `site_inquiries_functions`), `src/content/site.ts`, `src/lib/site/*`, `src/app/(site)/**`, `src/app/(admin)/admin/(app)/inquiries/*`, `src/lib/auth/permissions{,.test}.ts`, `src/app/sitemap.ts`, `tests/rls/site_inquiries.rls.test.ts`, optionally `e2e/*` (task 7), `docs/*`.
+
+## As built (differences from this plan)
+- A third migration, `20261017145900_submit_inquiry_trim_whitespace.sql`, was needed: the RLS tests showed that `btrim` with no argument left a message of spaces and a line break non-empty. `submit_inquiry` now trims spaces, tabs and line breaks.
+- `inquiries.handled_by` is a plain `uuid` (like `stock_movements.created_by`), not a foreign key to `auth.users`.
+- Extra files: `src/lib/site/{pages,public,public-data,inquiries-admin}.ts` (+ tests) and `e2e/website-inquiry.spec.ts`. `telLink` was added to `links.ts` for phone links.
+- The form reader turns the browser's CRLF line breaks into `
+`, so the 2000-character limit matches what the visitor typed (found by the Playwright test).
+- `/admin/inquiries` redirects to page 1 when the page is past the end (PostgREST answers `PGRST103`; found in a browser run).
+- The contact page shows a message, not an error page, if the shop list cannot be read, so the form still works.
+- Known, not fixed, outside 007: on a 390 px screen the existing staff shell nav (`src/app/(admin)/admin/(app)/layout.tsx`) overflows sideways on every admin page.
 
 ## Needs the owner
 - Approval of this spec, plan and tasks, including P1-P6.

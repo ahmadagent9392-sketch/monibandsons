@@ -1,6 +1,6 @@
 # Domain model: Munzir and Sons
 
-Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003); `invoices`, `invoice_items`, `invoice_counters` and `branches.code` (feature 004); the `sales_summary` function, with no new table (feature 005); `slug` columns and the `catalog_*` functions for the public catalogue (feature 006). Everything else below is **planned**.
+Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003); `invoices`, `invoice_items`, `invoice_counters` and `branches.code` (feature 004); the `sales_summary` function, with no new table (feature 005); `slug` columns and the `catalog_*` functions for the public catalogue (feature 006); `inquiries` and the `submit_inquiry`, `set_inquiry_handled` and `site_branches` functions (feature 007). Everything else below is **planned**.
 Update this file whenever a feature changes the model.
 
 ## Glossary
@@ -71,6 +71,15 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - The catalogue pages are cached for about 5 minutes: a price, product or stock change can take that long to show. The staff side is not cached.
 - An unknown or hidden address shows the "not found" page with a `noindex` tag. The HTTP status is 200 on the first request for a new unknown address and 404 from the second on (Next.js streams the page shell first; owner accepted this).
 
+**Access in feature 007** (table, RLS and functions, tested against staging; spec in `docs/specs/007-business-website/`):
+- Anonymous visitors still get **nothing from any table**. The website writes only through `submit_inquiry` and reads the shop list only through `site_branches`, both executable by `anon` and `authenticated`.
+- `submit_inquiry(name, phone, email, topic, message)` is the only way a row gets into `inquiries`. It trims spaces, tabs and line breaks, turns an empty email into null and a null topic into `general`. The table checks reject bad input with `check_violation` (23514): name 1 to 100 characters, phone 7 to 20 characters of digits, spaces, `+` or `-`, email empty or a simple `x@y.z` up to 200 characters, message 1 to 2000 characters. Nothing is saved on a rejection.
+- Only the active **owner** reads `inquiries` (RLS). branch_manager, cashier, online_staff, an inactive user and anonymous get no rows. Nobody inserts, updates or deletes directly (grants revoked); deleting is left to the service role only so the RLS tests can clean up, and the app never deletes.
+- `set_inquiry_handled(id, handled)` is owner only. The role check is written with `is distinct from`, so a user with no active role is refused too (the 004 trap). It sets or clears `handled_at` and `handled_by` together. An unknown id raises `no_data_found`; a null flag raises `check_violation`. Anonymous cannot execute it.
+- `site_branches()` returns `name`, `address` and `phone` of **active shops** only (no godown, no inactive branch; never the code, id or timestamps), ordered by name.
+- The admin page `/admin/inquiries` is open to the owner only (in the nav for the owner only); other roles get the "not allowed" page and anonymous goes to the login page. The contact page's branch list is cached for about 5 minutes; the inquiry form and the admin page are not cached.
+- Spam: a hidden trap field (a filled field looks successful and saves nothing), the checks above and nothing else. Rate limits come with feature 014.
+
 **Staff lifecycle** (decisions D1 and D5):
 - The owner creates staff and sets the initial password (no invite email until feature 012). Public sign-up must be switched off in the Supabase dashboard (a manual owner step).
 - Deactivation sets `is_active = false` and bans the Auth user. Reactivation reverses both. An owner cannot change their own role or deactivate themselves, so the system always keeps an owner (a technical safeguard, not a client business rule).
@@ -103,11 +112,15 @@ Online-order permissions are decided (see the tables below). Other per-role perm
   - `categories.slug` and `products.slug`: generated from `name` by Postgres (lower case, every run of characters other than a-z and 0-9 becomes one `-`, no `-` at the ends), unique, never empty. The owner never types one. Two names with the same slug cannot both exist (the forms say "a very similar one"); a name with no letters or digits is rejected. Renaming a product or category changes its public URL; there are no redirects from old URLs.
   - Functions `catalog_categories`, `catalog_search` (name or description contains the text, case-insensitive, `%` `_` `\` literal, text up to 100 characters, 1 to 48 rows per call, offset up to 100000, ordered by name, with a total count) and `catalog_product`.
   - Public routes `/products`, `/products/<slug>`, `/categories/<slug>`, `/sitemap.xml`, `/robots.txt` (disallows `/admin`). Product pages carry Product structured data (price in PKR from integer paisa, availability). 24 products per page.
+- **Implemented (007):**
+  - `inquiries` (website contact-form messages): name, phone, optional email, topic ∈ {general, associates, solution_hub, social_media, products}, message, `created_at`, `handled_at` and `handled_by` (both null = new, both set = handled; a check keeps them in step). Rows are never edited or deleted by the app.
+  - Functions `submit_inquiry`, `set_inquiry_handled` and `site_branches` (see the access rules above).
+  - Public routes `/` (home), `/about`, `/divisions/associates`, `/divisions/solution-hub`, `/divisions/social-media`, `/contact` (shops with Google Maps links built from the address, WhatsApp click-to-chat link, inquiry form); all listed in `/sitemap.xml`. Staff route `/admin/inquiries` (owner only, newest first, 50 per page, filter new / handled / all).
+  - All website text and the WhatsApp number are **placeholders** in `src/content/site.ts` until open question 24 is answered.
 - **Planned:**
   - Product barcodes (bonus).
   - `orders`, `order_items`, `order_status_history`
   - `payment_proofs`
-  - `inquiries`
 
 ## Invariants
 1. Stock movements are insert-only. Corrections are new `adjustment` rows that carry a reason.
@@ -196,6 +209,7 @@ Ownership:
 - Reports and dashboard (005, owner 2026-10-17; answers the reports part of Q14): reports are open to owner (all branches) and branch_manager (own branches); cashier and online_staff have none. Dashboard: owner/manager see today's sales and low stock; cashier sees their shop's sales and low stock; online_staff sees links only. Reports are printed from the browser (no CSV/PDF). The stock report shows quantities only. Spec in `docs/specs/005-dashboard-reports/`.
 - Reports and dashboard, as built in 005 (see the 005 entry above for what the owner decided on 2026-10-17): days and months are counted in Asia/Karachi time; "sales" is the invoice total after discount; the dashboard low-stock link goes to the stock page; the cashier sees their shop's full low list on the dashboard. These were proposed in the 005 spec and built as written; the owner confirmed them by approving 005 (2026-10-17).
 - Public catalogue (006, owner 2026-10-17): a product is **In stock** when its stock on hand is above 0 at any active branch (shop or godown, counted per branch); the quantity is never shown. This is an interim rule until open question 1 (which branch fulfils online orders) is answered; then only `private.product_in_stock` changes. Every active product in an active category is public (no per-product "show online" flag). The public catalogue shows the retail price. Search is a simple case-insensitive "contains" on name and description with a category filter. Out-of-stock products stay listed. Proposals P1 to P6 in the 006 spec were approved with the spec.
+- Business website (007, owner 2026-10-17): inquiries are read by the **owner only**; each has a new / handled flag, set by the owner, and is never otherwise edited or deleted; the public site lists **active shops only** with name, address, phone and a Google Maps link built from the address (no map API, no new branch column); all website text and the WhatsApp number live in `src/content/site.ts` as placeholders until the client supplies the real text; WhatsApp is a click-to-chat link, not the Business API; no email alert for inquiries (not in Plan 3, open question 25). Proposals P1 to P6 in the 007 spec were approved with the spec. Spec in `docs/specs/007-business-website/`.
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
