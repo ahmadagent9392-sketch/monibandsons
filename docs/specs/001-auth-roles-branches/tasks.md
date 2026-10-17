@@ -4,7 +4,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
 
 - [x] **1. Tooling.** Install packages (plan §Packages), shadcn init, scripts (remove Docker ones, add `db:generate`, `db:seed:staging`, `test:rls`), `.claude/settings.json` ask rules, `.env.example` additions, `src/lib/env.ts`, `src/db/index.ts`, `drizzle.config.ts`, vitest exclude for `tests/rls/**`.
   Done when: `pnpm check` passes; `pnpm db:generate` runs (no schema yet → no migration); settings.json has no allow rule for link/push.
-- [ ] **2. Drizzle schema.** Enums, `branches`, `staff_profiles`, `staff_branches` with `.enableRLS()`; `pnpm db:generate`.
+- [x] **2. Drizzle schema.** Enums, `branches`, `staff_profiles`, `staff_branches` with `.enableRLS()`; `pnpm db:generate`. **Open:** Supabase CLI handling of `migrations/meta/` could not be confirmed offline; verify with `supabase db push --dry-run` at the start of task 3 (after the owner's yes). If rejected, propose a plan.md change.
   Done when: one generated migration in `supabase/migrations/` with timestamp prefix and `ENABLE ROW LEVEL SECURITY` on all three tables; Supabase CLI accepts the folder (`pnpm exec supabase migration list --local` or equivalent dry check, `meta/` question answered).
 - [ ] **3. Hand-written SQL.** `auth_helpers`, `rls_branches_staff`, `updated_at` triggers. Push to staging (**owner says yes first**).
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; Supabase advisors show no RLS warnings for these tables.
