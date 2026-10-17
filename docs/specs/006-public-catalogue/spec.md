@@ -1,6 +1,6 @@
 # 006 spec: Public online catalogue
 
-Status: **review (spec, plan and tasks approved by owner 2026-10-17, including P1-P6; built, waiting for owner approval)**. Covers Plan 3 coverage item 9 (online product catalogue). See `docs/roadmap.md`. First feature of Milestone 2; the cart (009) builds on it.
+Status: **done (approved by owner 2026-10-17)**. Spec, plan and tasks were approved earlier the same day, including P1-P6. Covers Plan 3 coverage item 9 (online product catalogue). See `docs/roadmap.md`. First feature of Milestone 2; the cart (009) builds on it.
 
 ## Why
 Customers must be able to find the shop's products on the web (Google included), see the price and whether it is available, before the cart and order form arrive in 009.
