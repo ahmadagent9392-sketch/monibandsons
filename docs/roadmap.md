@@ -42,7 +42,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | done |
 | 005 | Admin dashboard + reports | 1 | done |
 | 006 | Public online catalogue | 2 | done |
-| 007 | Business website: division pages, contact/inquiry form | 2 | todo |
+| 007 | Business website: division pages, contact/inquiry form | 2 | done |
 | 008 | Website content admin (**bonus**) | 2 | todo |
 | 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | todo |
 | 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | todo |
@@ -116,15 +116,15 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - Shows "in stock" / "out of stock" only (any active branch above 0, interim until Q1), plus the retail price.
 - Reads through three anonymous-safe database functions; cached about 5 minutes. Sitemap and robots included.
 
-**007: Business website**
-- Home and about pages.
+**007: Business website** (done; spec, plan and tasks in `docs/specs/007-business-website/`)
+- Home and about pages. All text and the WhatsApp number are placeholders in `src/content/site.ts` until the client supplies the real text (Q24).
 - **3 division pages:**
   - Munzir and Sons Associates
   - The Solution Hub
   - Munzir and Sons Social Media Services
 - Branches with contact details and map.
 - WhatsApp click-to-chat link.
-- **Contact/inquiry form:** stored in the DB and viewable in admin.
+- **Contact/inquiry form:** stored in the DB (through `submit_inquiry`) and viewable in admin by the owner only, with a new / handled flag. No email alert (Q25); rate limits come in 014.
 
 **008: Website content admin (bonus)**
 - Banners, featured products and image upload.

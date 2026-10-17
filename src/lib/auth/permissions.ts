@@ -63,6 +63,13 @@ export const SECTIONS = {
     href: "/admin/staff",
     roles: ["owner"],
   },
+  // Website contact-form messages: owner only (007 D1). The database (RLS and
+  // set_inquiry_handled) enforces it too.
+  inquiries: {
+    label: "Inquiries",
+    href: "/admin/inquiries",
+    roles: ["owner"],
+  },
 } as const satisfies Record<
   string,
   { label: string; href: string; roles: readonly StaffRole[] }
