@@ -2,7 +2,7 @@
 
 One task per session. Tick when its "done when" line is met and `pnpm check` passes.
 
-- [ ] **1. Slugs + catalogue functions migration.** Drizzle generated `slug` columns (`pnpm db:generate`), hand-written `catalog_public_functions` SQL; push to staging (**owner says yes first**). Product/category form message for a slug clash.
+- [x] **1. Slugs + catalogue functions migration.** (Migrations `20261017131905_open_randall_flagg.sql` (slug columns) and `20261017131929_catalog_public_functions.sql` pushed to staging after the owner's yes; the linked ref matched `STAGING_PROJECT_REF`. `pnpm check` passes, 555 unit tests. All 13 products and 4 categories on staging got non-empty slugs. Advisors: the only new warnings are the three intended anonymous/authenticated EXECUTE warnings for `catalog_categories`, `catalog_search` and `catalog_product`; the rest are the earlier three SECURITY DEFINER warnings and Leaked Password Protection. Not verified: the functions have not been called yet (task 2); a name that slugs to the same value as another was not tried.) Drizzle generated `slug` columns (`pnpm db:generate`), hand-written `catalog_public_functions` SQL; push to staging (**owner says yes first**). Product/category form message for a slug clash.
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; existing rows have slugs; advisors show only the expected SECURITY DEFINER warnings for the new functions; `pnpm check` passes.
 - [ ] **2. RLS tests for the catalogue functions.** `tests/rls/catalog_public.rls.test.ts` as in plan.md.
   Done when: `pnpm test:rls` passes against staging; anonymous still denied on the tables; no test rows left.

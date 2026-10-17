@@ -20,7 +20,7 @@ const UNIQUE_VIOLATION = "23505";
 
 function writeFailure(error: { code?: string; message: string }): CatalogFormState {
   if (error.code === UNIQUE_VIOLATION) {
-    return { fieldErrors: { name: ["A category with this name already exists."] } };
+    return { fieldErrors: { name: ["A category with this name, or a very similar one, already exists."] } };
   }
   return { error: "Could not save the category. Please try again." };
 }
