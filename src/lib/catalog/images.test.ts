@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  imageExtension,
   MAX_IMAGE_BYTES,
+  publicImageUrl,
   productImagePath,
   productImageUrl,
   validateImageFile,
@@ -37,6 +39,23 @@ describe("productImagePath", () => {
 
   it("throws for an unsupported type", () => {
     expect(() => productImagePath("p1", "image/gif", "u1")).toThrow();
+  });
+});
+
+describe("imageExtension", () => {
+  it("maps the three image types and throws for others", () => {
+    expect(imageExtension("image/jpeg")).toBe("jpg");
+    expect(imageExtension("image/png")).toBe("png");
+    expect(imageExtension("image/webp")).toBe("webp");
+    expect(() => imageExtension("image/svg+xml")).toThrow();
+  });
+});
+
+describe("publicImageUrl", () => {
+  it("uses the given bucket", () => {
+    expect(publicImageUrl("https://abc.supabase.co/", "site-images", "banners/b/u.png")).toBe(
+      "https://abc.supabase.co/storage/v1/object/public/site-images/banners/b/u.png",
+    );
   });
 });
 

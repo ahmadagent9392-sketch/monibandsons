@@ -1,5 +1,6 @@
-// Product image rules shared by the browser uploader and the tests. Pure, no I/O.
-// The bucket (migration storage_product_images) enforces the same limits again.
+// Image rules shared by the browser uploaders and the tests. Pure, no I/O.
+// The buckets (migrations storage_product_images and site_content) enforce the
+// same limits again.
 
 export const PRODUCT_IMAGE_BUCKET = "product-images";
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -18,14 +19,24 @@ export function validateImageFile(file: { type: string; size: number }): string 
   return null;
 }
 
-/** `<productId>/<uuid>.<ext>`: a new name every upload, so browsers never show a stale image. */
-export function productImagePath(productId: string, mimeType: string, uniqueId: string): string {
+/** File extension for an allowed image type; throws for anything else. */
+export function imageExtension(mimeType: string): string {
   const extension = IMAGE_EXTENSIONS[mimeType];
   if (!extension) throw new Error(`Unsupported image type: ${mimeType}`);
-  return `${productId}/${uniqueId}.${extension}`;
+  return extension;
+}
+
+/** `<productId>/<uuid>.<ext>`: a new name every upload, so browsers never show a stale image. */
+export function productImagePath(productId: string, mimeType: string, uniqueId: string): string {
+  return `${productId}/${uniqueId}.${imageExtension(mimeType)}`;
+}
+
+/** Public URL of an object in a public bucket. */
+export function publicImageUrl(supabaseUrl: string, bucket: string, path: string): string {
+  return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${bucket}/${path}`;
 }
 
 /** Public URL of a stored image (the bucket is public on purpose, for the website). */
 export function productImageUrl(supabaseUrl: string, path: string): string {
-  return `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/${PRODUCT_IMAGE_BUCKET}/${path}`;
+  return publicImageUrl(supabaseUrl, PRODUCT_IMAGE_BUCKET, path);
 }

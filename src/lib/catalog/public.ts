@@ -117,6 +117,16 @@ export function mapProductRows(rows: unknown, supabaseUrl: string): CatalogProdu
   return parsed[0] ? toProduct(parsed[0], supabaseUrl) : null;
 }
 
+const featuredRow = searchRow.omit({ total_count: true });
+
+/** Rows from `catalog_featured` (008), in the order the database gave them. */
+export function mapFeaturedRows(rows: unknown, supabaseUrl: string): CatalogProduct[] {
+  return z
+    .array(featuredRow)
+    .parse(rows ?? [])
+    .map((row) => toProduct(row, supabaseUrl));
+}
+
 export function mapCategoryRows(rows: unknown): CatalogCategory[] {
   return z
     .array(categoryRow)
