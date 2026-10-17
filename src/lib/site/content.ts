@@ -6,6 +6,8 @@ import { imageExtension, publicImageUrl } from "@/lib/catalog/images";
 // database error. The database stays the real guard. Pure, no I/O.
 
 export const SITE_IMAGE_BUCKET = "site-images";
+// Cache tag on the home page content; a save in /admin/site expires it (008 P7).
+export const SITE_CONTENT_TAG = "site-content";
 export const BANNER_LIMITS = { title: 80, subtitle: 200, link: 500 } as const;
 export const SORT_ORDER_MIN = -1000;
 export const SORT_ORDER_MAX = 1000;
@@ -115,6 +117,20 @@ export type BannerValues = {
   sortOrder: string;
   isActive: boolean;
 };
+
+export type BannerFormState =
+  | {
+      error?: string;
+      fieldErrors?: Record<string, string[] | undefined>;
+      values?: BannerValues;
+    }
+  | undefined;
+
+export const bannerIdSchema = z.object({ id: z.uuid() });
+export const bannerActiveSchema = z.object({
+  id: z.uuid(),
+  active: z.enum(["true", "false"]).transform((v) => v === "true"),
+});
 
 export function readBannerValues(formData: FormData): BannerValues {
   const text = (key: string) => {
