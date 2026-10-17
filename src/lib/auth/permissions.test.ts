@@ -26,6 +26,7 @@ describe("sectionsFor", () => {
       "categories",
       "branches",
       "staff",
+      "inquiries",
     ]);
   });
 
@@ -58,6 +59,12 @@ describe("canAccess", () => {
       expect(canAccess(role, "categories")).toBe(role === "owner");
       expect(canAccess(role, "branches")).toBe(role === "owner");
       expect(canAccess(role, "staff")).toBe(role === "owner");
+    }
+  });
+
+  it("only the owner can open website inquiries", () => {
+    for (const role of ROLES) {
+      expect(canAccess(role, "inquiries")).toBe(role === "owner");
     }
   });
 
