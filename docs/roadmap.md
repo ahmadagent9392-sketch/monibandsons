@@ -41,7 +41,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | done |
 | 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | done |
 | 005 | Admin dashboard + reports | 1 | done |
-| 006 | Public online catalogue | 2 | todo |
+| 006 | Public online catalogue | 2 | building |
 | 007 | Business website: division pages, contact/inquiry form | 2 | todo |
 | 008 | Website content admin (**bonus**) | 2 | todo |
 | 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | todo |
