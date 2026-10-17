@@ -4,7 +4,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
 
 - [x] **1. Drizzle schema.** (Migration `20261017085839_short_black_knight.sql`; not pushed.) `stock_movement_type` enum, `stock_movements`, `stock_thresholds` with `.enableRLS()`; `pnpm db:generate`.
   Done when: one generated migration with `ENABLE ROW LEVEL SECURITY` on both tables and the check constraints present.
-- [ ] **2. Hand-written SQL.** `rls_stock`, `stock_on_hand_view`, `stock_rpcs`. Push to staging (**owner says yes first**).
+- [x] **2. Hand-written SQL.** (Pushed to staging `cjzpyupegkssdgbzvxie`, matches `STAGING_PROJECT_REF`; advisors show no RLS or view warnings. The only new warnings are `authenticated_security_definer_function_executable` for `record_purchase` / `record_adjustment`, which is intended: they are the write path and check the caller's role inside.) `rls_stock`, `stock_on_hand_view`, `stock_rpcs`. Push to staging (**owner says yes first**).
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS or security-definer-view warnings for these objects.
 - [ ] **3. RLS + RPC tests.** `stock`, `stock_rpc` for owner/branch_manager/cashier/online_staff/inactive/anon, Shop vs Godown.
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
