@@ -1,6 +1,6 @@
 # Domain model: Munzir and Sons
 
-Single source of truth for vocabulary and invariants. Implemented so far (feature 001): `branches`, `staff_profiles`, `staff_branches`. Everything else below is **planned**.
+Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002). Everything else below is **planned**.
 Update this file whenever a feature changes the model.
 
 ## Glossary
@@ -36,6 +36,12 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - A deactivated user (`is_active = false`) or a user with no profile gets no role, so every policy denies them.
 - Anonymous visitors get nothing from any of these tables.
 
+**Access in feature 002** (RLS, tested against staging):
+- Any active staff member can read `categories` and `products`; only the owner can insert or update them. Nobody can delete (deactivate instead). Anonymous gets nothing (the public catalogue arrives in 006).
+- Only the owner can read `audit_log`. Nobody can write it directly; the price trigger does.
+- Product images are publicly readable (they are for the website); only the owner can upload, replace or delete them.
+- The admin pages for products and categories are owner-only. Read-only product views for other roles come with POS (004).
+
 **Staff lifecycle** (decisions D1 and D5):
 - The owner creates staff and sets the initial password (no invite email until feature 012). Public sign-up must be switched off in the Supabase dashboard (a manual owner step).
 - Deactivation sets `is_active = false` and bans the Auth user. Reactivation reverses both. An owner cannot change their own role or deactivate themselves, so the system always keeps an owner (a technical safeguard, not a client business rule).
@@ -43,15 +49,19 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 
 ## Entities
 - **Implemented (001):** `branches`, `staff_profiles` (user → role, active flag), `staff_branches` (user ↔ branch links)
+- **Implemented (002):**
+  - `categories` (name unique, active flag).
+  - `products` (one category, unique name, free-text `unit`, `retail_price_paisa` bigint >= 0, optional `image_path`, active flag). One retail price everywhere.
+  - `audit_log` (insert-only: actor, entity, entity id, action, old/new values as JSON). Written only by SECURITY DEFINER triggers. For now it records a product's first price (`price_set`) and every later price change (`price_change`). 003 reuses it for stock adjustments.
+  - Storage bucket `product-images` (public read, 2 MB, JPEG/PNG/WebP, path `<productId>/<uuid>.<ext>`).
 - **Planned:**
-  - `products`, `categories` (units and price details TBC; barcodes are bonus)
+  - Product barcodes (bonus).
   - `stock_movements`: type ∈ {purchase, sale, adjustment, online_order, return, transfer_out, transfer_in}
     - `transfer_out` / `transfer_in` stay in the enum only so transfers can be added later. Transfers are **not** in Plan 3.
   - `invoices`, `invoice_items`
   - `orders`, `order_items`, `order_status_history`
   - `payment_proofs`
   - `inquiries`
-  - `audit_log`
 
 ## Invariants
 1. Stock movements are insert-only. Corrections are new `adjustment` rows that carry a reason.
@@ -127,11 +137,13 @@ Ownership:
 - Order rules: pickup skips Dispatched; Dispatched may be cancelled with a reason; bank-transfer orders need an approved slip before Confirmed; status permissions as in the table above.
 - New-order email alerts use a small transactional email service (e.g. Resend). They go to the owner's email until the client names a recipient.
 - CI runs unit tests only. RLS tests are run by the developer against staging.
+- Products and categories are written by the owner only. One retail price everywhere (not per branch) (002, D1/D2).
+- `audit_log` exists from 002; price changes are logged by a database trigger (002, D3).
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
 1. How many branches and godowns are there? Which branch fulfils online orders?
-2. Are prices per branch or the same everywhere?
+2. Are prices per branch or the same everywhere? (Built as **one price everywhere** in 002. Confirm with the client; per-branch prices would be a later change.)
 3. Receipt format (thermal 58/80mm)? Barcode scanners (barcodes are bonus)?
 4. GST/tax on invoices? Invoice numbering format (per branch? yearly reset?)
 5. Who may give discounts, how large, and do discounts above a limit need manager approval?
@@ -143,6 +155,6 @@ Ownership:
 11. Who is the `online_staff` in practice (a dedicated person, or managers doing both)?
 12. How long are payment slips kept before deletion?
 13. Which email address(es) should receive new-order alerts? (Interim: the owner's email.)
-14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). Open: may `branch_manager` use POS (assumed yes, since they run a branch)? Which roles see products, stock and reports (online_staff is excluded from stock adjustments and reports; `cashier` and `branch_manager` are unconfirmed)?
+14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). Open: may `branch_manager` use POS (assumed yes, since they run a branch)? Which roles see products (002 built the admin pages owner-only; all active staff can read them in the database), stock and reports (online_staff is excluded from stock adjustments and reports; `cashier` and `branch_manager` are unconfirmed)?
 15. (002) Product units: a fixed list (pcs, box, kg, m ...) or free text? Can quantities be fractional (kg, metres)? Decides the stock quantity type in 003.
 16. (002) Do products need a product code / SKU besides the bonus barcode?

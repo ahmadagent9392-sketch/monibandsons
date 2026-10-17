@@ -37,7 +37,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 |---|---|---|---|
 | 000 | Foundation: repo, Next.js, Supabase config, docs, typecheck/lint/test | 1 | done |
 | 001 | Auth, roles, branches, RLS + RLS test harness, Drizzle setup | 1 | done |
-| 002 | Products and categories | 1 | building |
+| 002 | Products and categories | 1 | review |
 | 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | todo |
 | 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | todo |
 | 005 | Admin dashboard + reports | 1 | todo |
@@ -79,9 +79,10 @@ Every feature promised to the client must map to at least one roadmap item. Noth
   - files: `drizzle.config.ts`, `src/db/index.ts` (server-only), `src/db/schema/`, `src/lib/supabase/{server,client}.ts`, Next.js proxy/middleware for session refresh, `.env.example` additions
   - shadcn/ui init (deferred from 000)
 
-**002: Products and categories**
-- Categories, products, units and retail prices, stored as integer paisa.
-- Product images go to Supabase Storage.
+**002: Products and categories** (review; spec, plan and tasks in `docs/specs/002-products-categories/`)
+- Categories, products, units and retail prices, stored as integer paisa. One price everywhere; owner-only admin.
+- Product images go to Supabase Storage (public `product-images` bucket).
+- `audit_log` table and price-change trigger (reused by 003).
 - Barcodes: **bonus**.
 
 **003: Branch stock**
