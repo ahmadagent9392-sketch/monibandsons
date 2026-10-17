@@ -85,6 +85,7 @@ export async function createTestProduct(
   prefix: string,
   label: string,
   isActive = true,
+  retailPricePaisa = 1000,
 ): Promise<string> {
   const admin = adminClient();
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -100,7 +101,7 @@ export async function createTestProduct(
       name: `${prefix}prod-${label}-${stamp}`,
       category_id: category.id,
       unit: "kg",
-      retail_price_paisa: 1000,
+      retail_price_paisa: retailPricePaisa,
       is_active: isActive,
     })
     .select("id")
@@ -118,6 +119,16 @@ export async function cleanupTestProducts(prefix: string): Promise<void> {
     .like("name", `${prefix}%`);
   const ids = (products ?? []).map((p) => p.id);
   if (ids.length > 0) {
+    // Invoices that sold these products (004): lines first, then the invoices.
+    const { data: items } = await admin
+      .from("invoice_items")
+      .select("invoice_id")
+      .in("product_id", ids);
+    const invoiceIds = [...new Set((items ?? []).map((i) => i.invoice_id))];
+    if (invoiceIds.length > 0) {
+      await admin.from("invoice_items").delete().in("invoice_id", invoiceIds);
+      await admin.from("invoices").delete().in("id", invoiceIds);
+    }
     await admin.from("stock_movements").delete().in("product_id", ids);
     await admin.from("stock_thresholds").delete().in("product_id", ids);
     await admin.from("audit_log").delete().in("entity_id", ids);
