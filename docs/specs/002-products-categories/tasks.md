@@ -4,7 +4,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
 
 - [x] **1. Drizzle schema.** `categories`, `products`, `audit_log` with `.enableRLS()`; `pnpm db:generate`.
   Done when: one generated migration with `ENABLE ROW LEVEL SECURITY` on all three tables.
-- [ ] **2. Hand-written SQL.** `rls_catalog`, `audit_log` (policies + price trigger), `storage_product_images`. Push to staging (**owner says yes first**).
+- [x] **2. Hand-written SQL.** (Pushed to staging `cjzpyupegkssdgbzvxie`, matches `STAGING_PROJECT_REF`; `supabase db advisors --linked` shows no RLS warnings for these tables.) `rls_catalog`, `audit_log` (policies + price trigger), `storage_product_images`. Push to staging (**owner says yes first**).
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS warnings for these tables.
 - [ ] **3. RLS tests.** `catalog`, `audit_log`, `product_images` for owner/branch_manager/cashier/online_staff/inactive/anon.
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
