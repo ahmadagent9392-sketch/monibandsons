@@ -9,6 +9,7 @@ describe("sectionsFor", () => {
       "dashboard",
       "pos",
       "orders",
+      "stock",
       "products",
       "categories",
       "branches",
@@ -21,11 +22,12 @@ describe("sectionsFor", () => {
       "dashboard",
       "pos",
       "orders",
+      "stock",
     ]);
   });
 
-  it("cashier sees POS but never online orders", () => {
-    expect(sectionsFor("cashier").map((s) => s.key)).toEqual(["dashboard", "pos"]);
+  it("cashier sees POS and stock but never online orders", () => {
+    expect(sectionsFor("cashier").map((s) => s.key)).toEqual(["dashboard", "pos", "stock"]);
   });
 
   it("online_staff sees online orders but never POS", () => {
@@ -43,6 +45,12 @@ describe("canAccess", () => {
       expect(canAccess(role, "categories")).toBe(role === "owner");
       expect(canAccess(role, "branches")).toBe(role === "owner");
       expect(canAccess(role, "staff")).toBe(role === "owner");
+    }
+  });
+
+  it("owner, branch_manager and cashier can open stock; online_staff cannot", () => {
+    for (const role of ROLES) {
+      expect(canAccess(role, "stock")).toBe(role !== "online_staff");
     }
   });
 

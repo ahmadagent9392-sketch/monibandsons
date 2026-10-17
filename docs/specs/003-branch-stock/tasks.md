@@ -8,7 +8,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS or security-definer-view warnings for these objects.
 - [x] **3. RLS + RPC tests.** (89 new tests in 2 files; full `pnpm test:rls` = 264 tests across 8 files pass on staging; `pnpm test` still runs only the 180 unit tests; no test rows left behind.) `stock`, `stock_rpc` for owner/branch_manager/cashier/online_staff/inactive/anon, Shop vs Godown.
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
-- [ ] **4. Quantity + Zod + permissions.** `src/lib/quantity.ts`, `src/lib/stock/schema.ts`, `stock` section in `permissions.ts`.
+- [x] **4. Quantity + Zod + permissions.** (242 unit tests pass, 62 new. The Stock nav link now shows for owner/manager/cashier but `/admin/stock` arrives in task 5, so it 404s until then on this branch.) `src/lib/quantity.ts`, `src/lib/stock/schema.ts`, `stock` section in `permissions.ts`.
   Done when: unit tests pass (quantity edge cases, schemas, every role in permissions).
 - [ ] **5. Stock on hand page.** Branch picker, on hand, threshold, low flag, "low only" filter.
   Done when: `pnpm build` compiles the route and the guard is unit-tested; the owner checks it in a browser.
