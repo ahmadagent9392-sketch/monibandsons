@@ -2,7 +2,7 @@
 
 One task per session. Tick when its "done when" line is met and `pnpm check` passes.
 
-- [ ] **1. Reports section + period helpers.** `reports` in `permissions.ts` (owner, branch_manager), `src/lib/reports/period.ts` with tests.
+- [x] **1. Reports section + period helpers.** (`pnpm check` passes, 514 unit tests, 38 new. `period.ts` also has `eachDay`, `monthStart`, `yearRange`, `MAX_RANGE_DAYS` (1830 days, to match the planned `sales_summary` limit of 5 years; the SQL is not written yet, so the two are not yet compared). A range of 1830 days or more, a start after the end, or a junk value falls back to month-to-date; a year outside 2000..current falls back to the current year. The new `reports` section shows in the nav for owner and branch_manager, but `/admin/reports` does not exist yet, so the link 404s on this branch until task 5. Not verified: nothing was run in a browser.) `reports` in `permissions.ts` (owner, branch_manager), `src/lib/reports/period.ts` with tests.
   Done when: permissions test covers the four roles; period tests cover Karachi "today", junk params, defaults, max range.
 - [ ] **2. `sales_summary` migration.** Hand-written SQL; push to staging (**owner says yes first**).
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show nothing beyond expected warnings.

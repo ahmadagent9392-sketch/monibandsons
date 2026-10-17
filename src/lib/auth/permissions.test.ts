@@ -21,6 +21,7 @@ describe("sectionsFor", () => {
       "pos",
       "orders",
       "stock",
+      "reports",
       "products",
       "categories",
       "branches",
@@ -34,6 +35,7 @@ describe("sectionsFor", () => {
       "pos",
       "orders",
       "stock",
+      "reports",
     ]);
   });
 
@@ -62,6 +64,12 @@ describe("canAccess", () => {
   it("owner, branch_manager and cashier can open stock; online_staff cannot", () => {
     for (const role of ROLES) {
       expect(canAccess(role, "stock")).toBe(role !== "online_staff");
+    }
+  });
+
+  it("only owner and branch_manager can open reports", () => {
+    for (const role of ROLES) {
+      expect(canAccess(role, "reports")).toBe(role === "owner" || role === "branch_manager");
     }
   });
 

@@ -7,8 +7,7 @@ export type StaffRole = StaffProfile["role"];
 // drift apart. Pure, no I/O: unit-tested in permissions.test.ts.
 //
 // Only sections whose access is decided in docs/domain.md are listed.
-// Reports are added with their feature once the open question (domain.md #14)
-// is answered. Never loosen a rule here to "make it
+// Never loosen a rule here to "make it
 // work"; the database (RLS / RPC) is the real enforcement.
 export const SECTIONS = {
   dashboard: {
@@ -33,6 +32,14 @@ export const SECTIONS = {
     label: "Stock",
     href: "/admin/stock",
     roles: ["owner", "branch_manager", "cashier"],
+  },
+  // Reports: owner (all branches) and branch_manager (own branches) only
+  // (005 D1). The dashboard shows sales and low stock to cashiers without this.
+  // The database (RLS on invoices / stock_on_hand) limits the rows per branch.
+  reports: {
+    label: "Reports",
+    href: "/admin/reports",
+    roles: ["owner", "branch_manager"],
   },
   // Catalog admin is owner-only (002 D1). Read-only product views for other
   // roles arrive with POS (004), pending domain.md open question 14.
