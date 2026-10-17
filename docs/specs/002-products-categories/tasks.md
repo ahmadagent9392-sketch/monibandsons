@@ -1,0 +1,20 @@
+# 002 tasks
+
+One task per session. Tick when its "done when" line is met and `pnpm check` passes.
+
+- [ ] **1. Drizzle schema.** `categories`, `products`, `audit_log` with `.enableRLS()`; `pnpm db:generate`.
+  Done when: one generated migration with `ENABLE ROW LEVEL SECURITY` on all three tables.
+- [ ] **2. Hand-written SQL.** `rls_catalog`, `audit_log` (policies + price trigger), `storage_product_images`. Push to staging (**owner says yes first**).
+  Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS warnings for these tables.
+- [ ] **3. RLS tests.** `catalog`, `audit_log`, `product_images` for owner/branch_manager/cashier/online_staff/inactive/anon.
+  Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
+- [ ] **4. Money + Zod + permissions.** `src/lib/money.ts`, `src/lib/catalog/schema.ts`, `products` and `categories` sections in `permissions.ts`.
+  Done when: unit tests pass (rupees -> paisa edge cases, schemas, every role in permissions).
+- [ ] **5. Categories admin (owner).** List, create, edit, deactivate.
+  Done when: owner does all four in `pnpm dev`; a non-owner server-action call is rejected (unit test).
+- [ ] **6. Products admin (owner).** List with category filter, create, edit, deactivate; price entered in rupees.
+  Done when: same as 5, and a price change shows up in `audit_log`.
+- [ ] **7. Product image upload.** Browser upload to `product-images`, save `image_path`, show on list and edit pages.
+  Done when: owner uploads an image and sees it; a non-owner upload is denied.
+- [ ] **8. Docs + close-out.** `docs/domain.md`, roadmap status -> `review`.
+  Done when: `pnpm check` and `pnpm test:rls` pass; handoff report written.
