@@ -8,7 +8,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: one generated migration in `supabase/migrations/` with timestamp prefix and `ENABLE ROW LEVEL SECURITY` on all three tables; Supabase CLI accepts the folder (`pnpm exec supabase migration list --local` or equivalent dry check, `meta/` question answered).
 - [x] **3. Hand-written SQL.** `auth_helpers`, `rls_branches_staff`, `updated_at` triggers. Push to staging (**owner says yes first**).
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; Supabase advisors show no RLS warnings for these tables.
-- [ ] **4. Staging seed script.** `scripts/seed-staging.ts` with the project-ref guard.
+- [x] **4. Staging seed script.** `scripts/seed-staging.ts` with the project-ref guard.
   Done when: running it twice gives the same 2 branches + 5 users; running it with a different ref aborts.
 - [ ] **5. RLS test harness + tests.** `vitest.rls.config.mts`, `tests/rls/helpers.ts`, branches + staff tests for owner/branch_manager/cashier/online_staff/inactive/anon.
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
