@@ -14,7 +14,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: `pnpm build` compiles the route and the guard is unit-tested; the owner checks it in a browser.
 - [x] **6. Receive stock.** (280 unit tests pass; `pnpm build` compiles `/admin/stock/receive`. Action guard, validation, payload and error mapping are unit-tested; that `record_purchase` changes on-hand is proven by `tests/rls/stock_rpc.rls.test.ts`. Not verified: the owner still checks the form by hand in `pnpm dev`.) Multi-line form calling `record_purchase`.
   Done when: action unit-tested (guard, validation, error mapping); a receipt changes on hand in `pnpm dev`.
-- [ ] **7. Adjust stock + movement history.** Form calling `record_adjustment`; history page filtered by branch/product.
+- [x] **7. Adjust stock + movement history.** (304 unit tests pass; `pnpm build` compiles `/admin/stock/adjust` and `/admin/stock/movements`. Action guard, validation, payload and the below-zero form error are unit-tested; the audit row and the below-zero rejection are proven by `tests/rls/stock_rpc.rls.test.ts`. Not verified: the owner still checks both pages by hand in `pnpm dev`.) Form calling `record_adjustment`; history page filtered by branch/product.
   Done when: same as 6, an adjustment shows up in `audit_log`, and a below-zero adjustment shows a form error.
 - [ ] **8. Thresholds.** Set or clear the minimum per product per branch.
   Done when: owner/manager sets a minimum and the item shows as low; a cashier write is denied (unit test + RLS test).

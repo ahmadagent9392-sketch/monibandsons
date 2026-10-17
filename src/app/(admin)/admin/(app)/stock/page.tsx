@@ -55,12 +55,23 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Stock</h1>
         {canWrite && (
-          <Link
-            href={`/admin/stock/receive?branch=${branchId}`}
-            className={buttonVariants()}
-          >
-            Receive stock
-          </Link>
+          <div className="flex gap-2">
+            <Link
+              href={`/admin/stock/movements?branch=${branchId}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Movements
+            </Link>
+            <Link
+              href={`/admin/stock/adjust?branch=${branchId}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Adjust
+            </Link>
+            <Link href={`/admin/stock/receive?branch=${branchId}`} className={buttonVariants()}>
+              Receive stock
+            </Link>
+          </div>
         )}
       </div>
 

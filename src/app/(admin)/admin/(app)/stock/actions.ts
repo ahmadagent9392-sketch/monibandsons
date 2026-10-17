@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/staff";
-import { receiveInputSchema, type StockFormState } from "@/lib/stock/schema";
+import { adjustInputSchema, receiveInputSchema, type StockFormState } from "@/lib/stock/schema";
 import { createClient } from "@/lib/supabase/server";
 
 const STOCK_PATH = "/admin/stock";
@@ -22,6 +22,15 @@ function rpcFailure(error: { code?: string; message: string }): StockFormState {
   }
   if (error.code === CHECK_VIOLATION) return { error: error.message };
   return { error: "Could not save. Please try again." };
+}
+
+function fieldErrorsOf(issues: { path: PropertyKey[]; message: string }[]) {
+  const fieldErrors: Record<string, string[]> = {};
+  for (const issue of issues) {
+    const key = String(issue.path[0] ?? "form");
+    (fieldErrors[key] ??= []).push(issue.message);
+  }
+  return fieldErrors;
 }
 
 /** Rows of the receive form: repeated `productId` / `quantity` fields; blank rows are skipped. */
@@ -44,14 +53,7 @@ export async function receiveStock(
     reference: formData.get("reference") ?? undefined,
     lines: readLines(formData),
   });
-  if (!parsed.success) {
-    const fieldErrors: Record<string, string[]> = {};
-    for (const issue of parsed.error.issues) {
-      const key = String(issue.path[0] ?? "form");
-      (fieldErrors[key] ??= []).push(issue.message);
-    }
-    return { fieldErrors };
-  }
+  if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error.issues) };
 
   const { branchId, reference, lines } = parsed.data;
   const supabase = await createClient();
@@ -59,6 +61,36 @@ export async function receiveStock(
     p_branch_id: branchId,
     p_lines: lines.map((l) => ({ product_id: l.productId, quantity: l.quantity })),
     p_reference: reference,
+  });
+  if (error) return rpcFailure(error);
+
+  revalidatePath(STOCK_PATH);
+  redirect(`${STOCK_PATH}?branch=${branchId}`);
+}
+
+// A positive quantity adds stock, a negative one removes it. The reason is
+// required and the function writes the audit_log row itself.
+export async function adjustStock(
+  _prev: StockFormState,
+  formData: FormData,
+): Promise<StockFormState> {
+  await requireRole("owner", "branch_manager");
+
+  const parsed = adjustInputSchema.safeParse({
+    branchId: formData.get("branchId"),
+    productId: formData.get("productId"),
+    quantity: formData.get("quantity"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error.issues) };
+
+  const { branchId, productId, quantity, reason } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_adjustment", {
+    p_branch_id: branchId,
+    p_product_id: productId,
+    p_quantity: quantity,
+    p_reason: reason,
   });
   if (error) return rpcFailure(error);
 

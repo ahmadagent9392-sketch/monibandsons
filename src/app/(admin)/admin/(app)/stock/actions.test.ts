@@ -12,7 +12,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import { createClient } from "@/lib/supabase/server";
-import { receiveStock } from "./actions";
+import { adjustStock, receiveStock } from "./actions";
 
 const BRANCH = "0b6c2f0e-3c8a-4f6e-8d2a-5a1b7c9d4e10";
 const PRODUCT_A = "6f1f8b6e-6c5c-4d1c-9a4e-2b1f3c4d5e6f";
@@ -216,5 +216,84 @@ describe.each(["owner", "branch_manager"])("receiveStock as %s", (role) => {
     const result = await receiveStock(undefined, form(valid()));
     expect(result?.error).toMatch(/Could not save/);
     expect(result?.error).not.toMatch(/secret/);
+  });
+});
+
+const adjustForm = (over: Record<string, string> = {}) =>
+  form(
+    Object.entries({
+      branchId: BRANCH,
+      productId: PRODUCT_A,
+      quantity: "-2.5",
+      reason: "  damaged in transit ",
+      ...over,
+    }),
+  );
+
+describe.each(["cashier", "online_staff"])("adjustStock as %s", (role) => {
+  it("is rejected and calls nothing", async () => {
+    const calls = fakeSupabase(role);
+    await expect(adjustStock(undefined, adjustForm())).rejects.toThrow(
+      "REDIRECT:/admin/not-allowed",
+    );
+    expect(calls).toEqual([]);
+  });
+});
+
+describe.each(["owner", "branch_manager"])("adjustStock as %s", (role) => {
+  it("sends the signed canonical quantity and trimmed reason to record_adjustment", async () => {
+    const calls = fakeSupabase(role);
+    await expect(adjustStock(undefined, adjustForm())).rejects.toThrow(
+      `REDIRECT:/admin/stock?branch=${BRANCH}`,
+    );
+    expect(calls).toEqual([
+      {
+        fn: "record_adjustment",
+        args: {
+          p_branch_id: BRANCH,
+          p_product_id: PRODUCT_A,
+          p_quantity: "-2.5",
+          p_reason: "damaged in transit",
+        },
+      },
+    ]);
+  });
+
+  it("accepts an addition", async () => {
+    const calls = fakeSupabase(role);
+    await expect(adjustStock(undefined, adjustForm({ quantity: "4" }))).rejects.toThrow(
+      "REDIRECT:",
+    );
+    expect(calls[0].args).toMatchObject({ p_quantity: "4" });
+  });
+
+  it.each([
+    ["quantity", "0"],
+    ["quantity", "-0"],
+    ["quantity", "1.2345"],
+    ["quantity", ""],
+    ["reason", "   "],
+    ["productId", ""],
+    ["branchId", ""],
+  ])("rejects %s = %j and calls nothing", async (field, value) => {
+    const calls = fakeSupabase(role);
+    const result = await adjustStock(undefined, adjustForm({ [field]: value }));
+    expect(result?.fieldErrors?.[field]).toBeDefined();
+    expect(calls).toEqual([]);
+  });
+
+  it("shows the below-zero message from the database as a form error", async () => {
+    fakeSupabase(role, {
+      code: "23514",
+      message: "Stock cannot go below zero (on hand 1, change -5)",
+    });
+    const result = await adjustStock(undefined, adjustForm({ quantity: "-5" }));
+    expect(result?.error).toMatch(/below zero/);
+  });
+
+  it("maps a branch they are not linked to to a friendly error", async () => {
+    fakeSupabase(role, { code: "42501", message: "Not allowed to change stock at this branch" });
+    const result = await adjustStock(undefined, adjustForm());
+    expect(result?.error).toMatch(/not allowed/i);
   });
 });
