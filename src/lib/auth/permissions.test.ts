@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { canAccess, sectionsFor, SECTIONS, type StaffRole } from "./permissions";
+
+const ROLES: StaffRole[] = ["owner", "branch_manager", "cashier", "online_staff"];
+
+describe("sectionsFor", () => {
+  it("owner sees every section", () => {
+    expect(sectionsFor("owner").map((s) => s.key)).toEqual([
+      "dashboard",
+      "pos",
+      "orders",
+      "branches",
+      "staff",
+    ]);
+  });
+
+  it("branch_manager sees no owner-only sections", () => {
+    expect(sectionsFor("branch_manager").map((s) => s.key)).toEqual([
+      "dashboard",
+      "pos",
+      "orders",
+    ]);
+  });
+
+  it("cashier sees POS but never online orders", () => {
+    expect(sectionsFor("cashier").map((s) => s.key)).toEqual(["dashboard", "pos"]);
+  });
+
+  it("online_staff sees online orders but never POS", () => {
+    expect(sectionsFor("online_staff").map((s) => s.key)).toEqual([
+      "dashboard",
+      "orders",
+    ]);
+  });
+});
+
+describe("canAccess", () => {
+  it("only the owner can open branches and staff", () => {
+    for (const role of ROLES) {
+      expect(canAccess(role, "branches")).toBe(role === "owner");
+      expect(canAccess(role, "staff")).toBe(role === "owner");
+    }
+  });
+
+  it("every role can open the dashboard", () => {
+    for (const role of ROLES) expect(canAccess(role, "dashboard")).toBe(true);
+  });
+
+  it("agrees with sectionsFor for every role and section", () => {
+    for (const role of ROLES) {
+      const visible = new Set(sectionsFor(role).map((s) => s.key));
+      for (const key of Object.keys(SECTIONS) as (keyof typeof SECTIONS)[]) {
+        expect(canAccess(role, key)).toBe(visible.has(key));
+      }
+    }
+  });
+});

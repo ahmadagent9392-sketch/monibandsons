@@ -2,6 +2,11 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { StaffProfile } from "@/db/schema";
+import { canAccess, type SectionKey, type StaffRole } from "./permissions";
+
+// Next's forbidden() is experimental (needs authInterrupts), so "not allowed"
+// is a normal page inside the guarded staff shell.
+const NOT_ALLOWED_PATH = "/admin/not-allowed";
 
 export type CurrentStaff = Pick<StaffProfile, "userId" | "fullName" | "role"> & {
   email: string | undefined;
@@ -60,4 +65,18 @@ export async function requireStaff(): Promise<CurrentStaff> {
   redirect(
     state.kind === "no-access" ? "/admin/login?reason=no-access" : "/admin/login",
   );
+}
+
+/** Like requireStaff(), but the caller's role must be one of `roles`. */
+export async function requireRole(...roles: StaffRole[]): Promise<CurrentStaff> {
+  const staff = await requireStaff();
+  if (!roles.includes(staff.role)) redirect(NOT_ALLOWED_PATH);
+  return staff;
+}
+
+/** Page guard driven by the permission map used for the navigation. */
+export async function requireSection(section: SectionKey): Promise<CurrentStaff> {
+  const staff = await requireStaff();
+  if (!canAccess(staff.role, section)) redirect(NOT_ALLOWED_PATH);
+  return staff;
 }

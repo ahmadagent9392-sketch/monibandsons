@@ -14,7 +14,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
 - [x] **6. Supabase clients, proxy, login/logout.** (Session handling verified by script against `pnpm dev`; the owner still confirms the form sign-in and Sign out button by hand in a browser.) `src/lib/supabase/*`, `src/proxy.ts`, `/admin/login`, sign-out, admin `layout.tsx` guard.
   Done when: in `pnpm dev`, each seeded user logs in; inactive user and logged-out visitor are sent to `/admin/login`.
-- [ ] **7. Role guard + nav.** `getCurrentStaff`, `requireRole`, `permissions.ts` (+ unit tests), role-filtered nav and placeholders.
+- [x] **7. Role guard + nav.** `getCurrentStaff`, `requireRole`, `permissions.ts` (+ unit tests), role-filtered nav and placeholders.
   Done when: unit tests cover every role; manually, each role sees only its sections and a non-owner hitting `/admin/staff` gets "not allowed".
 - [ ] **8. Branches admin (owner).** List/create/edit/deactivate with Zod + `requireRole("owner")`, session client.
   Done when: owner can do all four in `pnpm dev`; a non-owner server-action call is rejected (unit test of the action guard).

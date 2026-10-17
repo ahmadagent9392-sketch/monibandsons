@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
+import { sectionsFor } from "@/lib/auth/permissions";
 import { requireStaff } from "@/lib/auth/staff";
 import { signOut } from "../login/actions";
 
@@ -32,6 +34,13 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
           </form>
         </div>
       </header>
+      <nav aria-label="Staff sections" className="flex gap-4 border-b px-4 py-2 text-sm">
+        {sectionsFor(staff.role).map((section) => (
+          <Link key={section.key} href={section.href} className="hover:underline">
+            {section.label}
+          </Link>
+        ))}
+      </nav>
       {children}
     </div>
   );
