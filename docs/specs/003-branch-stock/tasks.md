@@ -6,7 +6,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: one generated migration with `ENABLE ROW LEVEL SECURITY` on both tables and the check constraints present.
 - [x] **2. Hand-written SQL.** (Pushed to staging `cjzpyupegkssdgbzvxie`, matches `STAGING_PROJECT_REF`; advisors show no RLS or view warnings. The only new warnings are `authenticated_security_definer_function_executable` for `record_purchase` / `record_adjustment`, which is intended: they are the write path and check the caller's role inside.) `rls_stock`, `stock_on_hand_view`, `stock_rpcs`. Push to staging (**owner says yes first**).
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS or security-definer-view warnings for these objects.
-- [ ] **3. RLS + RPC tests.** `stock`, `stock_rpc` for owner/branch_manager/cashier/online_staff/inactive/anon, Shop vs Godown.
+- [x] **3. RLS + RPC tests.** (89 new tests in 2 files; full `pnpm test:rls` = 264 tests across 8 files pass on staging; `pnpm test` still runs only the 180 unit tests; no test rows left behind.) `stock`, `stock_rpc` for owner/branch_manager/cashier/online_staff/inactive/anon, Shop vs Godown.
   Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
 - [ ] **4. Quantity + Zod + permissions.** `src/lib/quantity.ts`, `src/lib/stock/schema.ts`, `stock` section in `permissions.ts`.
   Done when: unit tests pass (quantity edge cases, schemas, every role in permissions).

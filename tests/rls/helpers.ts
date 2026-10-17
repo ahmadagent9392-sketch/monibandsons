@@ -80,6 +80,52 @@ export async function seedBranchIds(): Promise<{ shop: string; godown: string }>
   return { shop, godown };
 }
 
+/** A throwaway category + product for stock tests (prefix marks them for cleanup). */
+export async function createTestProduct(
+  prefix: string,
+  label: string,
+  isActive = true,
+): Promise<string> {
+  const admin = adminClient();
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const { data: category, error: categoryError } = await admin
+    .from("categories")
+    .insert({ name: `${prefix}cat-${label}-${stamp}` })
+    .select("id")
+    .single();
+  if (categoryError) throw new Error(categoryError.message);
+  const { data: product, error: productError } = await admin
+    .from("products")
+    .insert({
+      name: `${prefix}prod-${label}-${stamp}`,
+      category_id: category.id,
+      unit: "kg",
+      retail_price_paisa: 1000,
+      is_active: isActive,
+    })
+    .select("id")
+    .single();
+  if (productError) throw new Error(productError.message);
+  return product.id;
+}
+
+/** Remove everything a stock test created, children first (all FKs are RESTRICT). */
+export async function cleanupTestProducts(prefix: string): Promise<void> {
+  const admin = adminClient();
+  const { data: products } = await admin
+    .from("products")
+    .select("id")
+    .like("name", `${prefix}%`);
+  const ids = (products ?? []).map((p) => p.id);
+  if (ids.length > 0) {
+    await admin.from("stock_movements").delete().in("product_id", ids);
+    await admin.from("stock_thresholds").delete().in("product_id", ids);
+    await admin.from("audit_log").delete().in("entity_id", ids);
+  }
+  await admin.from("products").delete().like("name", `${prefix}%`);
+  await admin.from("categories").delete().like("name", `${prefix}%`);
+}
+
 export async function signedInClients(
   actors: readonly Actor[],
 ): Promise<Record<Actor, SupabaseClient>> {
