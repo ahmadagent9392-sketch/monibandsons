@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   bannerImagePath,
   bannerSchema,
+  featuredRemoveSchema,
   featuredSchema,
   isAllowedBannerLink,
+  mapFeaturedAdminRows,
+  shownFeaturedIds,
   isBannerImagePath,
   isExternalLink,
   mapPublicBannerRows,
@@ -229,5 +232,51 @@ describe("mapPublicBannerRows", () => {
     expect(mapPublicBannerRows(null, URL_BASE)).toEqual([]);
     expect(() => mapPublicBannerRows([row({ image_path: null })], URL_BASE)).toThrow();
     expect(() => mapPublicBannerRows([{ id: BANNER }], URL_BASE)).toThrow();
+  });
+});
+
+describe("featured admin rows", () => {
+  const P = (n: number) => `${n}${n}${n}${n}${n}${n}${n}${n}-${n}${n}${n}${n}-4${n}${n}${n}-8${n}${n}${n}-${String(n).repeat(12)}`;
+  const raw = (n: number, name: string, sort: number, active = true, categoryActive = true) => ({
+    product_id: P(n),
+    sort_order: sort,
+    products: { name, is_active: active, categories: { is_active: categoryActive } },
+  });
+
+  it("sorts by order, then name, and marks hidden products", () => {
+    const rows = mapFeaturedAdminRows([
+      raw(1, "Nails", 5),
+      raw(2, "Bolts", 5),
+      raw(3, "Wire", -1, false),
+      raw(4, "Glue", 0, true, false),
+    ]);
+    expect(rows.map((r) => r.name)).toEqual(["Wire", "Glue", "Bolts", "Nails"]);
+    expect(rows.map((r) => r.visible)).toEqual([false, false, true, true]);
+    expect(rows[2]).toEqual({ productId: P(2), name: "Bolts", sortOrder: 5, visible: true });
+  });
+
+  it("returns nothing for null and throws on a missing product", () => {
+    expect(mapFeaturedAdminRows(null)).toEqual([]);
+    expect(() => mapFeaturedAdminRows([{ product_id: P(1), sort_order: 0, products: null }])).toThrow();
+  });
+
+  it("shows only the first 8 visible rows; hidden ones take no place", () => {
+    const rows = mapFeaturedAdminRows([
+      raw(1, "hidden", -10, false), // first in order, but hidden
+      ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => raw(n, `p${n}`, n)), // eight visible
+      raw(0, "ninth", 100), // ninth visible
+    ]);
+    const shown = shownFeaturedIds(rows);
+    expect(shown.size).toBe(8);
+    expect(shown.has(P(1))).toBe(false); // hidden
+    expect(shown.has(P(0))).toBe(false); // ninth visible
+    expect(shown.has(P(2))).toBe(true);
+  });
+});
+
+describe("featuredRemoveSchema", () => {
+  it("needs a product id", () => {
+    expect(featuredRemoveSchema.safeParse({ productId: BANNER }).success).toBe(true);
+    expect(featuredRemoveSchema.safeParse({ productId: "x" }).success).toBe(false);
   });
 });

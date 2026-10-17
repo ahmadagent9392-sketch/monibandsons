@@ -2,24 +2,49 @@ import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
 import { getPublicEnv } from "@/lib/env";
-import { MAX_PUBLIC_BANNERS, siteImageUrl } from "@/lib/site/content";
+import {
+  mapFeaturedAdminRows,
+  MAX_PUBLIC_BANNERS,
+  MAX_PUBLIC_FEATURED,
+  shownFeaturedIds,
+  siteImageUrl,
+} from "@/lib/site/content";
 import { createClient } from "@/lib/supabase/server";
-import { deleteBanner, setBannerActive } from "./actions";
+import {
+  addFeaturedProduct,
+  deleteBanner,
+  removeFeaturedProduct,
+  setBannerActive,
+  setFeaturedOrder,
+} from "./actions";
+import { AddFeaturedForm, FeaturedOrderForm } from "./featured-forms";
 
 export default async function SiteContentPage() {
   await requireSection("site");
 
   // Session client: RLS decides what is returned (owner only).
   const supabase = await createClient();
-  const { data: banners, error } = await supabase
-    .from("site_banners")
-    .select("id, title, subtitle, link_url, image_path, sort_order, is_active")
-    .order("sort_order")
-    .order("created_at")
-    .order("id");
+  const [{ data: banners, error }, featuredResult, { data: activeProducts }] = await Promise.all([
+    supabase
+      .from("site_banners")
+      .select("id, title, subtitle, link_url, image_path, sort_order, is_active")
+      .order("sort_order")
+      .order("created_at")
+      .order("id"),
+    supabase
+      .from("featured_products")
+      .select("product_id, sort_order, products(name, is_active, categories(is_active))"),
+    supabase.from("products").select("id, name").eq("is_active", true).order("name"),
+  ]);
 
   const supabaseUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
   const activeCount = (banners ?? []).filter((b) => b.is_active).length;
+
+  const featured = featuredResult.error ? null : mapFeaturedAdminRows(featuredResult.data);
+  const featuredIds = new Set((featured ?? []).map((f) => f.productId));
+  const addable = (activeProducts ?? []).filter((p) => !featuredIds.has(p.id));
+  const visibleCount = featured ? featured.filter((f) => f.visible).length : 0;
+  const shown = shownFeaturedIds(featured ?? []);
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-10">
@@ -120,6 +145,65 @@ export default async function SiteContentPage() {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      <section aria-labelledby="featured-heading" className="mt-12">
+        <h2 id="featured-heading" className="mb-4 text-xl font-semibold">
+          Featured products
+        </h2>
+        <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
+          The home page shows up to {MAX_PUBLIC_FEATURED} of these, lowest order first. A product
+          that is deactivated, or in a deactivated category, stays on this list but is hidden on
+          the website until it is active again.
+          {visibleCount > MAX_PUBLIC_FEATURED &&
+            ` ${visibleCount} can be shown now, so ${visibleCount - MAX_PUBLIC_FEATURED} will not show.`}
+        </p>
+
+        {featured && <AddFeaturedForm action={addFeaturedProduct} products={addable} />}
+
+        {!featured && (
+          <p role="alert" className="text-sm text-red-600">
+            Could not load featured products.
+          </p>
+        )}
+
+        {featured && featured.length === 0 && (
+          <p className="mt-6 text-zinc-600 dark:text-zinc-400">No featured products yet.</p>
+        )}
+
+        {featured && featured.length > 0 && (
+          <ol className="mt-6 divide-y border-y">
+            {featured.map((f) => (
+              <li key={f.productId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                <span className="min-w-0 flex-1 basis-48">
+                  <span className="font-medium">{f.name}</span>
+                  {!f.visible && (
+                    <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                      Hidden: product or category is deactivated
+                    </span>
+                  )}
+                  {f.visible && !shown.has(f.productId) && (
+                    <span className="ml-2 text-xs text-zinc-500">
+                      Not shown: past the first {MAX_PUBLIC_FEATURED}
+                    </span>
+                  )}
+                </span>
+                <FeaturedOrderForm
+                  action={setFeaturedOrder}
+                  productId={f.productId}
+                  name={f.name}
+                  sortOrder={f.sortOrder}
+                />
+                <form action={removeFeaturedProduct}>
+                  <input type="hidden" name="productId" value={f.productId} />
+                  <Button type="submit" variant="outline" size="sm" aria-label={`Remove ${f.name} from featured`}>
+                    Remove
+                  </Button>
+                </form>
+              </li>
+            ))}
+          </ol>
         )}
       </section>
     </main>

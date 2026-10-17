@@ -13,7 +13,15 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { createBanner, deleteBanner, setBannerActive, updateBanner } from "./actions";
+import {
+  addFeaturedProduct,
+  createBanner,
+  deleteBanner,
+  removeFeaturedProduct,
+  setBannerActive,
+  setFeaturedOrder,
+  updateBanner,
+} from "./actions";
 
 const ID = "6f1f8b6e-6c5c-4d1c-9a4e-2b1f3c4d5e6f";
 const FILE = "0b6c2f0e-3c8a-4f6e-8d2a-5a1b7c9d4e10";
@@ -258,5 +266,105 @@ describe("as owner", () => {
     const { calls } = fakeSupabase("owner");
     await expect(deleteBanner(form({ id: "../x" }))).rejects.toThrow("Invalid request.");
     expect(calls).toEqual([]);
+  });
+});
+
+describe("featured products", () => {
+  const PRODUCT = "22222222-2222-4222-8222-222222222222";
+  const add = { productId: PRODUCT, sortOrder: "3" };
+
+  it.each(["branch_manager", "cashier", "online_staff", null])("as %s every action is rejected and writes nothing", async (role) => {
+    const { calls } = fakeSupabase(role);
+    const target = role ? "REDIRECT:/admin/not-allowed" : "REDIRECT:/admin/login?reason=no-access";
+    await expect(addFeaturedProduct(undefined, form(add))).rejects.toThrow(target);
+    await expect(setFeaturedOrder(undefined, form(add))).rejects.toThrow(target);
+    await expect(removeFeaturedProduct(form({ productId: PRODUCT }))).rejects.toThrow(target);
+    expect(calls).toEqual([]);
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("owner adds a product with its order and the home page is expired", async () => {
+    const { calls } = fakeSupabase("owner");
+    await expect(addFeaturedProduct(undefined, form(add))).resolves.toEqual({ saved: true });
+    expect(calls).toEqual([
+      { op: "insert", table: "featured_products", payload: { product_id: PRODUCT, sort_order: 3 } },
+    ]);
+    expect(updateTag).toHaveBeenCalledWith("site-content");
+  });
+
+  it("an empty order means 0", async () => {
+    const { calls } = fakeSupabase("owner");
+    await addFeaturedProduct(undefined, form({ productId: PRODUCT, sortOrder: "" }));
+    expect(calls[0].payload).toEqual({ product_id: PRODUCT, sort_order: 0 });
+  });
+
+  it.each([
+    ["productId", { productId: "", sortOrder: "1" }],
+    ["sortOrder", { productId: PRODUCT, sortOrder: "1001" }],
+    ["sortOrder", { productId: PRODUCT, sortOrder: "x" }],
+  ])("adding returns a %s field error and writes nothing", async (field, input) => {
+    const { calls } = fakeSupabase("owner");
+    const result = await addFeaturedProduct(undefined, form(input));
+    expect(result?.fieldErrors?.[field]).toBeDefined();
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ["23505", /already featured/],
+    ["23503", /existing product/],
+  ])("adding reports %s as a product field error", async (code, message) => {
+    fakeSupabase("owner", { writeError: { code, message: "secret" } });
+    const result = await addFeaturedProduct(undefined, form(add));
+    expect(result?.fieldErrors?.productId?.[0]).toMatch(message);
+    expect(JSON.stringify(result)).not.toContain("secret");
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("adding reports any other failure without the database text", async () => {
+    fakeSupabase("owner", { writeError: { code: "XX000", message: "secret" } });
+    const result = await addFeaturedProduct(undefined, form(add));
+    expect(result?.error).toMatch(/Could not add/);
+    expect(JSON.stringify(result)).not.toContain("secret");
+  });
+
+  it("owner changes the order", async () => {
+    const { calls } = fakeSupabase("owner");
+    await expect(
+      setFeaturedOrder(undefined, form({ productId: PRODUCT, sortOrder: "-7" })),
+    ).resolves.toEqual({ saved: true });
+    expect(calls).toEqual([{ op: "update", table: "featured_products", payload: { sort_order: -7 } }]);
+    expect(updateTag).toHaveBeenCalledWith("site-content");
+  });
+
+  it("changing the order of a product no longer featured says so", async () => {
+    fakeSupabase("owner", { affected: 0 });
+    const result = await setFeaturedOrder(undefined, form(add));
+    expect(result?.error).toMatch(/no longer featured/);
+    expect(updateTag).not.toHaveBeenCalled();
+  });
+
+  it("a bad order is a field error with no write", async () => {
+    const { calls } = fakeSupabase("owner");
+    const result = await setFeaturedOrder(undefined, form({ productId: PRODUCT, sortOrder: "1.5" }));
+    expect(result?.fieldErrors?.sortOrder).toBeDefined();
+    expect(calls).toEqual([]);
+  });
+
+  it("owner removes a product", async () => {
+    const { calls, removed } = fakeSupabase("owner");
+    await removeFeaturedProduct(form({ productId: PRODUCT }));
+    expect(calls).toEqual([{ op: "delete", table: "featured_products" }]);
+    expect(removed).toEqual([]); // no file involved
+    expect(updateTag).toHaveBeenCalledWith("site-content");
+  });
+
+  it("removing refuses a bad id and reports a database failure", async () => {
+    const { calls } = fakeSupabase("owner");
+    await expect(removeFeaturedProduct(form({ productId: "x" }))).rejects.toThrow("Invalid request.");
+    expect(calls).toEqual([]);
+    fakeSupabase("owner", { writeError: { code: "XX000", message: "boom" } });
+    await expect(removeFeaturedProduct(form({ productId: PRODUCT }))).rejects.toThrow(
+      "Could not remove the product.",
+    );
   });
 });

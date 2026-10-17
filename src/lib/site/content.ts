@@ -107,6 +107,67 @@ export const featuredSchema = z.object({
 
 export type FeaturedInput = z.infer<typeof featuredSchema>;
 
+export type FeaturedFormState =
+  | {
+      error?: string;
+      fieldErrors?: Record<string, string[] | undefined>;
+      /** True after a save, so the small inline forms can say so. */
+      saved?: boolean;
+    }
+  | undefined;
+
+export const featuredRemoveSchema = z.object({ productId: z.uuid() });
+
+export type FeaturedAdminRow = {
+  productId: string;
+  name: string;
+  sortOrder: number;
+  /** False when the product or its category is inactive: not shown on the home page (008 P5). */
+  visible: boolean;
+};
+
+const featuredAdminRow = z.object({
+  product_id: z.uuid(),
+  sort_order: z.number().int(),
+  products: z.object({
+    name: z.string(),
+    is_active: z.boolean(),
+    categories: z.object({ is_active: z.boolean() }),
+  }),
+});
+
+/**
+ * Rows of `featured_products` with their product and category embedded, sorted
+ * the way `catalog_featured` sorts them (order, then name). Throws on a bad shape.
+ */
+export function mapFeaturedAdminRows(rows: unknown): FeaturedAdminRow[] {
+  return z
+    .array(featuredAdminRow)
+    .parse(rows ?? [])
+    .map((row) => ({
+      productId: row.product_id,
+      name: row.products.name,
+      sortOrder: row.sort_order,
+      visible: row.products.is_active && row.products.categories.is_active,
+    }))
+    .sort(
+      (a, b) =>
+        a.sortOrder - b.sortOrder ||
+        (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) ||
+        (a.productId < b.productId ? -1 : 1),
+    );
+}
+
+/** Ids the home page will show: the first 8 visible rows, in list order (008 P5). */
+export function shownFeaturedIds(rows: FeaturedAdminRow[]): Set<string> {
+  return new Set(
+    rows
+      .filter((r) => r.visible)
+      .slice(0, MAX_PUBLIC_FEATURED)
+      .map((r) => r.productId),
+  );
+}
+
 /** The banner form as plain strings (missing = empty), plus the active checkbox. */
 export type BannerValues = {
   id: string;

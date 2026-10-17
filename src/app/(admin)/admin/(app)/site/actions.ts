@@ -8,16 +8,20 @@ import {
   bannerActiveSchema,
   bannerIdSchema,
   bannerSchema,
+  featuredRemoveSchema,
+  featuredSchema,
   readBannerValues,
   SITE_CONTENT_TAG,
   SITE_IMAGE_BUCKET,
   type BannerFormState,
   type BannerInput,
+  type FeaturedFormState,
 } from "@/lib/site/content";
 import { createClient } from "@/lib/supabase/server";
 
 const SITE_PATH = "/admin/site";
 const UNIQUE_VIOLATION = "23505";
+const FOREIGN_KEY_VIOLATION = "23503";
 
 // Owner only (008 D1). Every action re-checks the role itself; writes go through
 // the owner's session client, so RLS on the tables and the bucket applies too.
@@ -147,5 +151,83 @@ export async function deleteBanner(formData: FormData): Promise<void> {
   if (error || !data || data.length === 0) throw new Error("Could not delete the banner.");
 
   await removeImage(supabase, data[0].image_path);
+  refresh();
+}
+
+// Featured products (008 P5). Removing is a delete (008 P6). An inactive
+// product stays on the list; catalog_featured hides it on the home page.
+
+function featuredInput(formData: FormData) {
+  const text = (key: string) => {
+    const value = formData.get(key);
+    return typeof value === "string" ? value : "";
+  };
+  return { productId: text("productId"), sortOrder: text("sortOrder") };
+}
+
+export async function addFeaturedProduct(
+  _prev: FeaturedFormState,
+  formData: FormData,
+): Promise<FeaturedFormState> {
+  await requireRole("owner");
+
+  const parsed = featuredSchema.safeParse(featuredInput(formData));
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("featured_products")
+    .insert({ product_id: parsed.data.productId, sort_order: parsed.data.sortOrder });
+  if (error) {
+    if (error.code === UNIQUE_VIOLATION) {
+      return { fieldErrors: { productId: ["This product is already featured."] } };
+    }
+    if (error.code === FOREIGN_KEY_VIOLATION) {
+      return { fieldErrors: { productId: ["Choose an existing product."] } };
+    }
+    return { error: "Could not add the product. Please try again." };
+  }
+
+  refresh();
+  return { saved: true };
+}
+
+export async function setFeaturedOrder(
+  _prev: FeaturedFormState,
+  formData: FormData,
+): Promise<FeaturedFormState> {
+  await requireRole("owner");
+
+  const parsed = featuredSchema.safeParse(featuredInput(formData));
+  if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("featured_products")
+    .update({ sort_order: parsed.data.sortOrder })
+    .eq("product_id", parsed.data.productId)
+    .select("product_id");
+  if (error) return { error: "Could not save the order. Please try again." };
+  if (!data || data.length === 0) return { error: "This product is no longer featured." };
+
+  refresh();
+  return { saved: true };
+}
+
+export async function removeFeaturedProduct(formData: FormData): Promise<void> {
+  await requireRole("owner");
+
+  const parsed = featuredRemoveSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) throw new Error("Invalid request.");
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("featured_products")
+    .delete()
+    .eq("product_id", parsed.data.productId)
+    .select("product_id");
+  // No row deleted means it was already removed (another tab): nothing to do.
+  if (error) throw new Error("Could not remove the product.");
+
   refresh();
 }
