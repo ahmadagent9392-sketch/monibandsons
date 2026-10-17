@@ -1,6 +1,6 @@
 # 008 plan: Website content admin (bonus)
 
-Status: **spec (drafted 2026-10-17, waiting for owner approval)**. Design changes during the build: stop and propose an edit here.
+Status: **building (spec, plan and tasks approved by owner 2026-10-17, including P1-P8)**. Design changes during the build: stop and propose an edit here.
 
 ## Approach
 Same split as 006/007. The owner writes two small tables through RLS with the session Supabase client (single-table writes, so no RPC is needed). Anonymous visitors get **no new table access**: the home page reads through two read-only `SECURITY DEFINER` functions. Banner images use a new public bucket with owner-only write policies, copied from `product-images` (002).

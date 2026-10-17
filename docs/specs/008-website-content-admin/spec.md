@@ -1,6 +1,6 @@
 # 008 spec: Website content admin (bonus)
 
-Status: **spec (drafted 2026-10-17, waiting for owner approval of this spec, plan and tasks, including P1-P8)**. **Bonus** item: not promised in Plan 3 and can be cut if time runs short (`docs/roadmap.md`). Third feature of Milestone 2; builds on the home page from 007, the catalogue functions from 006 and the image upload from 002.
+Status: **building (spec, plan and tasks approved by owner 2026-10-17, including P1-P8)**. **Bonus** item: not promised in Plan 3 and can be cut if time runs short (`docs/roadmap.md`). Third feature of Milestone 2; builds on the home page from 007, the catalogue functions from 006 and the image upload from 002.
 
 ## Why
 The owner wants to change what the home page shows without a developer: promotion banners with a picture, and a hand-picked row of featured products.
