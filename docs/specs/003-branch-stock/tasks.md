@@ -1,0 +1,22 @@
+# 003 tasks
+
+One task per session. Tick when its "done when" line is met and `pnpm check` passes.
+
+- [ ] **1. Drizzle schema.** `stock_movement_type` enum, `stock_movements`, `stock_thresholds` with `.enableRLS()`; `pnpm db:generate`.
+  Done when: one generated migration with `ENABLE ROW LEVEL SECURITY` on both tables and the check constraints present.
+- [ ] **2. Hand-written SQL.** `rls_stock`, `stock_on_hand_view`, `stock_rpcs`. Push to staging (**owner says yes first**).
+  Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS or security-definer-view warnings for these objects.
+- [ ] **3. RLS + RPC tests.** `stock`, `stock_rpc` for owner/branch_manager/cashier/online_staff/inactive/anon, Shop vs Godown.
+  Done when: `pnpm test:rls` passes against staging and `pnpm test` does not run them.
+- [ ] **4. Quantity + Zod + permissions.** `src/lib/quantity.ts`, `src/lib/stock/schema.ts`, `stock` section in `permissions.ts`.
+  Done when: unit tests pass (quantity edge cases, schemas, every role in permissions).
+- [ ] **5. Stock on hand page.** Branch picker, on hand, threshold, low flag, "low only" filter.
+  Done when: `pnpm build` compiles the route and the guard is unit-tested; the owner checks it in a browser.
+- [ ] **6. Receive stock.** Multi-line form calling `record_purchase`.
+  Done when: action unit-tested (guard, validation, error mapping); a receipt changes on hand in `pnpm dev`.
+- [ ] **7. Adjust stock + movement history.** Form calling `record_adjustment`; history page filtered by branch/product.
+  Done when: same as 6, an adjustment shows up in `audit_log`, and a below-zero adjustment shows a form error.
+- [ ] **8. Thresholds.** Set or clear the minimum per product per branch.
+  Done when: owner/manager sets a minimum and the item shows as low; a cashier write is denied (unit test + RLS test).
+- [ ] **9. Docs + close-out.** `docs/domain.md`, roadmap status -> `review`.
+  Done when: `pnpm check` and `pnpm test:rls` pass; handoff report written.
