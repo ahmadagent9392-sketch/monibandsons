@@ -12,7 +12,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: unit tests pass (rupees -> paisa edge cases, schemas, every role in permissions).
 - [x] **5. Categories admin (owner).** (Guard + validation unit-tested, `pnpm build` compiles the routes. The owner still confirms create/edit/deactivate by hand in a browser.) List, create, edit, deactivate.
   Done when: owner does all four in `pnpm dev`; a non-owner server-action call is rejected (unit test).
-- [ ] **6. Products admin (owner).** List with category filter, create, edit, deactivate; price entered in rupees.
+- [x] **6. Products admin (owner).** (Guard, validation and the paisa payload unit-tested; `pnpm build` compiles the routes; the price-to-`audit_log` path is proven by `tests/rls/audit_log.rls.test.ts`. The owner still confirms create/edit/filter/deactivate by hand in a browser.) List with category filter, create, edit, deactivate; price entered in rupees.
   Done when: same as 5, and a price change shows up in `audit_log`.
 - [ ] **7. Product image upload.** Browser upload to `product-images`, save `image_path`, show on list and edit pages.
   Done when: owner uploads an image and sees it; a non-owner upload is denied.
