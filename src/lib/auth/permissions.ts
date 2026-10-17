@@ -7,8 +7,8 @@ export type StaffRole = StaffProfile["role"];
 // drift apart. Pure, no I/O: unit-tested in permissions.test.ts.
 //
 // Only sections whose access is decided in docs/domain.md are listed.
-// Products, stock and reports are added with their features once the open
-// question (domain.md #14) is answered. Never loosen a rule here to "make it
+// Reports are added with their feature once the open question (domain.md #14)
+// is answered. Never loosen a rule here to "make it
 // work"; the database (RLS / RPC) is the real enforcement.
 export const SECTIONS = {
   dashboard: {
@@ -25,6 +25,14 @@ export const SECTIONS = {
     label: "Online orders",
     href: "/admin/orders",
     roles: ["owner", "branch_manager", "online_staff"],
+  },
+  // Stock on hand: owner, branch_manager and cashier see their own branches
+  // (003 D4). Writing (receive, adjust, thresholds) is owner + branch_manager
+  // only; those pages and actions use requireRole, and the database enforces it.
+  stock: {
+    label: "Stock",
+    href: "/admin/stock",
+    roles: ["owner", "branch_manager", "cashier"],
   },
   // Catalog admin is owner-only (002 D1). Read-only product views for other
   // roles arrive with POS (004), pending domain.md open question 14.

@@ -15,6 +15,13 @@
       "when": 1792223679505,
       "tag": "20261017075439_closed_bedlam",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792227519062,
+      "tag": "20261017085839_short_black_knight",
+      "breakpoints": true
     }
   ]
 }

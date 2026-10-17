@@ -7,4 +7,16 @@ export const staffRole = pgEnum("staff_role", [
   "online_staff",
 ]);
 
+// transfer_out / transfer_in stay here only so transfers can be added later
+// without a redesign; transfers are not in Plan 3.
+export const stockMovementType = pgEnum("stock_movement_type", [
+  "purchase",
+  "sale",
+  "adjustment",
+  "online_order",
+  "return",
+  "transfer_out",
+  "transfer_in",
+]);
+
 export const branchKind = pgEnum("branch_kind", ["shop", "godown"]);

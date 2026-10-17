@@ -1,6 +1,6 @@
 # Domain model: Munzir and Sons
 
-Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002). Everything else below is **planned**.
+Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003). Everything else below is **planned**.
 Update this file whenever a feature changes the model.
 
 ## Glossary
@@ -42,6 +42,13 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - Product images are publicly readable (they are for the website); only the owner can upload, replace or delete them.
 - The admin pages for products and categories are owner-only. Read-only product views for other roles come with POS (004).
 
+**Access in feature 003** (RLS and RPCs, tested against staging; spec in `docs/specs/003-branch-stock/`):
+- owner, branch_manager and cashier read stock movements, thresholds and stock on hand for their own branches (owner: all). online_staff and anonymous get nothing.
+- Only owner (any branch) and branch_manager (own branches) record purchases and adjustments, and only through the `record_purchase` / `record_adjustment` RPCs. Nobody inserts, updates or deletes `stock_movements` directly.
+- Only owner and branch_manager (own branches) set low-stock thresholds.
+- `stock_movements` is append-only: a trigger blocks every update, even for the service role. Deleting is left to the service role only so the RLS tests can clean up after themselves; the app never deletes.
+- The stock pages (`/admin/stock`) are open to owner, branch_manager and cashier; receive, adjust, minimums and movements are owner and branch_manager only. Cashiers and online_staff cannot write.
+
 **Staff lifecycle** (decisions D1 and D5):
 - The owner creates staff and sets the initial password (no invite email until feature 012). Public sign-up must be switched off in the Supabase dashboard (a manual owner step).
 - Deactivation sets `is_active = false` and bans the Auth user. Reactivation reverses both. An owner cannot change their own role or deactivate themselves, so the system always keeps an owner (a technical safeguard, not a client business rule).
@@ -54,10 +61,14 @@ Online-order permissions are decided (see the tables below). Other per-role perm
   - `products` (one category, unique name, free-text `unit`, `retail_price_paisa` bigint >= 0, optional `image_path`, active flag). One retail price everywhere.
   - `audit_log` (insert-only: actor, entity, entity id, action, old/new values as JSON). Written only by SECURITY DEFINER triggers. For now it records a product's first price (`price_set`) and every later price change (`price_change`). 003 reuses it for stock adjustments.
   - Storage bucket `product-images` (public read, 2 MB, JPEG/PNG/WebP, path `<productId>/<uuid>.<ext>`).
+- **Implemented (003):**
+  - `stock_movements` (insert-only ledger): branch, product, type ∈ {purchase, sale, adjustment, online_order, return, transfer_out, transfer_in}, signed `quantity` numeric(12,3), reason, reference, created_by. Check constraints fix the sign per type and require a reason on adjustments.
+    - `transfer_out` / `transfer_in` stay in the enum only so transfers can be added later. Transfers are **not** in Plan 3.
+  - `stock_thresholds` (low-stock minimum per branch and product, `min_quantity` >= 0).
+  - View `stock_on_hand` (per branch and product: `on_hand`, `min_quantity`, `is_low`). Derived from the ledger, runs with the caller's permissions. Only products with a movement or a threshold at that branch appear.
+  - Functions `record_purchase` (several lines, one transaction) and `record_adjustment` (writes `audit_log` action `stock_adjustment`). Both check the caller's role and refuse to take stock below zero through `private.lock_and_check_stock`, which 004 and 010 reuse.
 - **Planned:**
   - Product barcodes (bonus).
-  - `stock_movements`: type ∈ {purchase, sale, adjustment, online_order, return, transfer_out, transfer_in}
-    - `transfer_out` / `transfer_in` stay in the enum only so transfers can be added later. Transfers are **not** in Plan 3.
   - `invoices`, `invoice_items`
   - `orders`, `order_items`, `order_status_history`
   - `payment_proofs`
@@ -65,7 +76,7 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 
 ## Invariants
 1. Stock movements are insert-only. Corrections are new `adjustment` rows that carry a reason.
-2. Stock on hand must not go negative unless a rule explicitly allows it (**TBC**).
+2. Stock on hand must never go negative (003 D2). The database function that writes a movement rejects it.
 3. Money is `bigint` paisa. Totals are computed in the DB function, never trusted from the client.
 4. Every change to a price, a stock adjustment or an order status writes to `audit_log`.
 5. Online orders affect stock only at two points:
@@ -139,6 +150,10 @@ Ownership:
 - CI runs unit tests only. RLS tests are run by the developer against staging.
 - Products and categories are written by the owner only. One retail price everywhere (not per branch) (002, D1/D2).
 - `audit_log` exists from 002; price changes are logged by a database trigger (002, D3).
+- Stock quantities are fractional with up to 3 decimals (`numeric(12,3)`), parsed from strings, never floats (003 D1, answers Q15).
+- Stock on hand may not go negative (003 D2, answers Q8).
+- Stock is written by owner (any branch) and branch_manager (own branches); it is read by owner, branch_manager and cashier for their branches; thresholds are set by owner and branch_manager (003 D3/D4, answers the stock part of Q14).
+- A product is low when a threshold is set and on hand ≤ threshold (answers Q18).
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
@@ -149,12 +164,14 @@ Ownership:
 5. Who may give discounts, how large, and do discounts above a limit need manager approval?
 6. Delivery areas and delivery charges?
 7. Does COD have an order-value limit?
-8. Is negative stock ever allowed (e.g. selling before receiving is recorded)?
+8. ~~Is negative stock ever allowed?~~ Decided: no (003 D2).
 9. How will existing data be imported (product list, opening stock per branch)?
 10. Who may confirm a Pending order (Pending → Confirmed)? Is online_staff allowed, or only owner/branch_manager?
 11. Who is the `online_staff` in practice (a dedicated person, or managers doing both)?
 12. How long are payment slips kept before deletion?
 13. Which email address(es) should receive new-order alerts? (Interim: the owner's email.)
-14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). Open: may `branch_manager` use POS (assumed yes, since they run a branch)? Which roles see products (002 built the admin pages owner-only; all active staff can read them in the database), stock and reports (online_staff is excluded from stock adjustments and reports; `cashier` and `branch_manager` are unconfirmed)?
-15. (002) Product units: a fixed list (pcs, box, kg, m ...) or free text? Can quantities be fractional (kg, metres)? Decides the stock quantity type in 003.
+14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). Open: may `branch_manager` use POS (assumed yes, since they run a branch)? Which roles see products (002 built the admin pages owner-only; all active staff can read them in the database) and reports (online_staff is excluded from reports; `cashier` and `branch_manager` are unconfirmed)? Stock is decided (003 D3/D4).
+15. (002) Product units: a fixed list (pcs, box, kg, m ...) or free text? (Fractional quantities: decided yes, 3 decimals, 003 D1.)
 16. (002) Do products need a product code / SKU besides the bonus barcode?
+17. (003) Should the purchase cost price be recorded when stock is received? (Needed for any profit report; not in Plan 3.)
+18. ~~(003) Is a product "low" when a threshold is set and on hand ≤ threshold?~~ Decided: yes (owner, 2026-10-17).
