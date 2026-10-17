@@ -221,4 +221,6 @@ Ownership:
 20. (004) Does the client want a per-branch or per-manager discount limit later? (Built as unlimited up to the subtotal for manager and owner.)
 22. (005) Should cashiers get a daily closing report later (bonus)?
 23. (006) The final public website address, to set as `NEXT_PUBLIC_SITE_URL` in Vercel (sitemap and canonical links use it).
+24. (007) The real text for the home, about and 3 division pages, and the WhatsApp number for click-to-chat. (Placeholders in `src/content/site.ts` until then.)
+25. (007) Should a new website inquiry send an email alert, and to whom? (Not in Plan 3; inquiries are only shown in the admin.)
 21. ~~(004) Confirm with the client: invoices cannot be edited or voided, and a cashier sees only their own branch's invoices.~~ Decided: yes (owner, 2026-10-17). Returns / refunds are a bonus item, not built.
