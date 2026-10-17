@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
-// Product images live in the public `product-images` bucket of the Supabase project.
+// Product images live in the public `product-images` bucket of the Supabase
+// project, home page banners in `site-images`.
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseHost = supabaseUrl ? new URL(supabaseUrl) : null;
 
@@ -14,6 +15,14 @@ const nextConfig: NextConfig = {
             hostname: supabaseHost.hostname,
             port: supabaseHost.port,
             pathname: "/storage/v1/object/public/product-images/**",
+            search: "",
+          },
+          // Home page banners (008).
+          {
+            protocol: supabaseHost.protocol === "http:" ? "http" : "https",
+            hostname: supabaseHost.hostname,
+            port: supabaseHost.port,
+            pathname: "/storage/v1/object/public/site-images/**",
             search: "",
           },
         ]
