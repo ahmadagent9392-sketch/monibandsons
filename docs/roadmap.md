@@ -36,7 +36,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | # | Feature | Milestone | Status |
 |---|---|---|---|
 | 000 | Foundation: repo, Next.js, Supabase config, docs, typecheck/lint/test | 1 | done |
-| 001 | Auth, roles, branches, RLS + RLS test harness, Drizzle setup | 1 | review |
+| 001 | Auth, roles, branches, RLS + RLS test harness, Drizzle setup | 1 | done |
 | 002 | Products and categories | 1 | todo |
 | 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | todo |
 | 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | todo |
@@ -58,7 +58,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - Next.js app, route groups, Vitest, Supabase CLI config and the project docs.
 - Note: the Docker-era `db:*` scripts were removed in feature 001.
 
-**001: Auth, roles, branches** (review; spec, plan and tasks in `docs/specs/001-auth-roles-branches/`)
+**001: Auth, roles, branches** (done; spec, plan and tasks in `docs/specs/001-auth-roles-branches/`)
 - Roles: `owner`, `branch_manager`, `cashier`, `online_staff`.
   - `online_staff` handles online orders only. They cannot access POS, reports or stock adjustments.
 - Branches table. Staff profiles link each user to a role and a branch.
