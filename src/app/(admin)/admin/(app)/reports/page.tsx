@@ -19,6 +19,16 @@ const REPORTS = [
     title: "Branch comparison",
     text: "Sales of every shop side by side over a date range.",
   },
+  {
+    href: "/admin/reports/stock",
+    title: "Stock on hand",
+    text: "Quantity of every product in each branch, with its minimum.",
+  },
+  {
+    href: "/admin/reports/low-stock",
+    title: "Low stock",
+    text: "Products at or below their minimum, per branch.",
+  },
 ];
 
 export default async function ReportsPage() {
