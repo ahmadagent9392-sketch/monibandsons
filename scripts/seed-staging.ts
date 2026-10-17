@@ -38,7 +38,12 @@ async function main() {
   const { data: branchRows, error: branchError } = await admin
     .from("branches")
     .upsert(
-      SEED_BRANCHES.map((b) => ({ name: b.name, kind: b.kind, is_active: true })),
+      SEED_BRANCHES.map((b) => ({
+        name: b.name,
+        code: b.code,
+        kind: b.kind,
+        is_active: true,
+      })),
       { onConflict: "name" },
     )
     .select("id, name");

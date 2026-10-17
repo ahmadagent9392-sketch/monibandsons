@@ -14,6 +14,8 @@ import {
 describe("branches RLS", () => {
   const admin = adminClient();
   const tmpPrefix = "rls-tmp-";
+  // Unique valid branch code (2-8 chars of A-Z0-9), required since 004.
+  const tmpCode = () => `T${Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, "0")}`;
   let clients: Record<Actor, SupabaseClient>;
   let tmpId: string;
 
@@ -21,7 +23,7 @@ describe("branches RLS", () => {
     clients = await signedInClients(ALL_ACTORS);
     const { data, error } = await admin
       .from("branches")
-      .insert({ name: `${tmpPrefix}${Date.now()}`, kind: "shop" })
+      .insert({ name: `${tmpPrefix}${Date.now()}`, code: tmpCode(), kind: "shop" })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
@@ -63,7 +65,7 @@ describe("branches RLS", () => {
     it("owner can insert", async () => {
       const { data, error } = await clients.owner
         .from("branches")
-        .insert({ name: `${tmpPrefix}owner-${Date.now()}`, kind: "godown" })
+        .insert({ name: `${tmpPrefix}owner-${Date.now()}`, code: tmpCode(), kind: "godown" })
         .select("id");
       expect(error).toBeNull();
       expect(data).toHaveLength(1);
@@ -72,14 +74,14 @@ describe("branches RLS", () => {
     it.each(NON_OWNER_USERS)("%s cannot insert", async (actor) => {
       const { error } = await clients[actor]
         .from("branches")
-        .insert({ name: `${tmpPrefix}${actor}-${Date.now()}`, kind: "shop" });
+        .insert({ name: `${tmpPrefix}${actor}-${Date.now()}`, code: tmpCode(), kind: "shop" });
       expect(error?.code).toBe(PERMISSION_DENIED);
     });
 
     it("anonymous cannot insert", async () => {
       const { error } = await clients.anon
         .from("branches")
-        .insert({ name: `${tmpPrefix}anon-${Date.now()}`, kind: "shop" });
+        .insert({ name: `${tmpPrefix}anon-${Date.now()}`, code: tmpCode(), kind: "shop" });
       expect(error?.code).toBe(PERMISSION_DENIED);
     });
   });

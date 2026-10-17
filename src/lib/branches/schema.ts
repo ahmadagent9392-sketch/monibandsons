@@ -11,6 +11,12 @@ const optionalText = (max: number) =>
 
 export const branchInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100),
+  // Used in invoice numbers (SHOP-2026-000123); matches the branches_code_format check.
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9]{2,8}$/, "Use 2 to 8 letters or digits, no spaces"),
   kind: z.enum(["shop", "godown"], { error: "Choose shop or godown" }),
   address: optionalText(300),
   phone: optionalText(30),

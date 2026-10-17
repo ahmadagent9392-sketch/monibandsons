@@ -1,6 +1,6 @@
 # 004 spec: POS billing and numbered invoices
 
-Status: **spec (waiting for owner approval)**. Covers Plan 3 coverage items 4 (POS billing with permission-based discount) and 5 (numbered invoices, print / PDF). See `docs/roadmap.md`.
+Status: **building (task 1 done)**. Covers Plan 3 coverage items 4 (POS billing with permission-based discount) and 5 (numbered invoices, print / PDF). See `docs/roadmap.md`.
 
 ## Why
 Counter sales must be recorded as numbered invoices and must take stock out of the branch in the same step. Reports (005) are built on invoices.

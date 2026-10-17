@@ -16,7 +16,7 @@ export default async function EditBranchPage({
   const supabase = await createClient();
   const { data: branch } = await supabase
     .from("branches")
-    .select("id, name, kind, address, phone")
+    .select("id, name, code, kind, address, phone")
     .eq("id", id)
     .maybeSingle();
   if (!branch) notFound();

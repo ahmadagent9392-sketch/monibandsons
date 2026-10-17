@@ -2,7 +2,7 @@
 
 One task per session. Tick when its "done when" line is met and `pnpm check` passes.
 
-- [ ] **1. Drizzle schema + branch code.** `branches.code`, `invoices`, `invoice_items`, `invoice_counters` with `.enableRLS()`; hand-adjust the generated migration so existing branches get a backfilled unique code; add the code field to the branch form, Zod schema and list; `pnpm db:generate`.
+- [x] **1. Drizzle schema + branch code.** (Migration `20261017100313_natural_joseph.sql`; not pushed. 331 unit tests pass, 5 new. Not verified: the hand-written backfill SQL has not run against any database; it first runs at the task 2 push. The seed script and `branches.rls.test.ts` now send a `code`, also not run until the push.) `branches.code`, `invoices`, `invoice_items`, `invoice_counters` with `.enableRLS()`; hand-adjust the generated migration so existing branches get a backfilled unique code; add the code field to the branch form, Zod schema and list; `pnpm db:generate`.
   Done when: one generated migration with RLS enabled on the three new tables and the check constraints present; existing branch rows would get valid unique codes; branch schema/action tests updated and passing.
 - [ ] **2. Hand-written SQL.** `rls_sales`, `create_invoice_rpc`. Push to staging (**owner says yes first**).
   Done when: `supabase db push` succeeded against `STAGING_PROJECT_REF` only; advisors show no RLS or security-definer-view warnings beyond the intended `create_invoice` executable warning.

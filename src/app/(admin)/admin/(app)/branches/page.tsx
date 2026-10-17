@@ -11,7 +11,7 @@ export default async function BranchesPage() {
   const supabase = await createClient();
   const { data: branches, error } = await supabase
     .from("branches")
-    .select("id, name, kind, address, phone, is_active")
+    .select("id, name, code, kind, address, phone, is_active")
     .order("name");
 
   return (
@@ -38,6 +38,7 @@ export default async function BranchesPage() {
           <thead className="border-b text-zinc-500">
             <tr>
               <th className="py-2 pr-4 font-medium">Name</th>
+              <th className="py-2 pr-4 font-medium">Code</th>
               <th className="py-2 pr-4 font-medium">Type</th>
               <th className="py-2 pr-4 font-medium">Phone</th>
               <th className="py-2 pr-4 font-medium">Status</th>
@@ -50,6 +51,7 @@ export default async function BranchesPage() {
             {branches.map((b) => (
               <tr key={b.id} className="border-b">
                 <td className="py-2 pr-4">{b.name}</td>
+                <td className="py-2 pr-4 font-mono">{b.code}</td>
                 <td className="py-2 pr-4 capitalize">{b.kind}</td>
                 <td className="py-2 pr-4">{b.phone ?? "—"}</td>
                 <td className="py-2 pr-4">{b.is_active ? "Active" : "Deactivated"}</td>

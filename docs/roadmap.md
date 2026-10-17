@@ -39,7 +39,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 001 | Auth, roles, branches, RLS + RLS test harness, Drizzle setup | 1 | done |
 | 002 | Products and categories | 1 | done |
 | 003 | Branch stock: purchase/receiving, adjustments, low-stock threshold | 1 | done |
-| 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | spec |
+| 004 | POS billing, discounts, numbered invoices (receipt + A4 PDF) | 1 | building |
 | 005 | Admin dashboard + reports | 1 | todo |
 | 006 | Public online catalogue | 2 | todo |
 | 007 | Business website: division pages, contact/inquiry form | 2 | todo |
