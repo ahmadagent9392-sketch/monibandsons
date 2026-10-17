@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/staff";
-import { adjustInputSchema, receiveInputSchema, type StockFormState } from "@/lib/stock/schema";
+import {
+  adjustInputSchema,
+  receiveInputSchema,
+  thresholdClearSchema,
+  thresholdInputSchema,
+  type StockFormState,
+} from "@/lib/stock/schema";
 import { createClient } from "@/lib/supabase/server";
 
 const STOCK_PATH = "/admin/stock";
@@ -96,4 +102,63 @@ export async function adjustStock(
 
   revalidatePath(STOCK_PATH);
   redirect(`${STOCK_PATH}?branch=${branchId}`);
+}
+
+// Low-stock minimum per product per branch. Written straight to the table under
+// the user's session: RLS lets only the owner and the branch's manager through.
+export async function setThreshold(
+  _prev: StockFormState,
+  formData: FormData,
+): Promise<StockFormState> {
+  const staff = await requireRole("owner", "branch_manager");
+
+  const parsed = thresholdInputSchema.safeParse({
+    branchId: formData.get("branchId"),
+    productId: formData.get("productId"),
+    minQuantity: formData.get("minQuantity"),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error.issues) };
+
+  const { branchId, productId, minQuantity } = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("stock_thresholds")
+    .upsert(
+      {
+        branch_id: branchId,
+        product_id: productId,
+        min_quantity: minQuantity,
+        updated_by: staff.userId,
+      },
+      { onConflict: "branch_id,product_id" },
+    )
+    .select("branch_id");
+  if (error) return rpcFailure(error);
+  if (!data || data.length === 0) return { error: "Could not save. Please try again." };
+
+  revalidatePath(STOCK_PATH);
+  revalidatePath(`${STOCK_PATH}/thresholds`);
+  return {};
+}
+
+export async function clearThreshold(formData: FormData): Promise<void> {
+  await requireRole("owner", "branch_manager");
+
+  const parsed = thresholdClearSchema.safeParse({
+    branchId: formData.get("branchId"),
+    productId: formData.get("productId"),
+  });
+  if (!parsed.success) throw new Error("Invalid request.");
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("stock_thresholds")
+    .delete()
+    .eq("branch_id", parsed.data.branchId)
+    .eq("product_id", parsed.data.productId)
+    .select("branch_id");
+  if (error) throw new Error("Could not clear the minimum.");
+
+  revalidatePath(STOCK_PATH);
+  revalidatePath(`${STOCK_PATH}/thresholds`);
 }

@@ -63,6 +63,12 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
               Movements
             </Link>
             <Link
+              href={`/admin/stock/thresholds?branch=${branchId}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Minimums
+            </Link>
+            <Link
               href={`/admin/stock/adjust?branch=${branchId}`}
               className={buttonVariants({ variant: "outline" })}
             >
