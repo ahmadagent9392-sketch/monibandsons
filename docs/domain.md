@@ -143,6 +143,6 @@ Ownership:
 11. Who is the `online_staff` in practice (a dedicated person, or managers doing both)?
 12. How long are payment slips kept before deletion?
 13. Which email address(es) should receive new-order alerts? (Interim: the owner's email.)
+14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). Open: may `branch_manager` use POS (assumed yes, since they run a branch)? Which roles see products, stock and reports (online_staff is excluded from stock adjustments and reports; `cashier` and `branch_manager` are unconfirmed)?
 15. (002) Product units: a fixed list (pcs, box, kg, m ...) or free text? Can quantities be fractional (kg, metres)? Decides the stock quantity type in 003.
 16. (002) Do products need a product code / SKU besides the bonus barcode?
-14. Which staff sections does each role see? Feature 001 only wires the decided ones (dashboard: all; POS: owner, branch_manager, cashier; online orders: owner, branch_manager, online_staff; branches and staff admin: owner). Open: may `branch_manager` use POS (assumed yes, since they run a branch)? Which roles see products, stock and reports (online_staff is excluded from stock adjustments and reports; `cashier` and `branch_manager` are unconfirmed)?
