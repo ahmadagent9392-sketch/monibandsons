@@ -1,7 +1,24 @@
 import type { NextConfig } from "next";
 
+// Product images live in the public `product-images` bucket of the Supabase project.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseHost = supabaseUrl ? new URL(supabaseUrl) : null;
+
 const nextConfig: NextConfig = {
   /* config options here */
+  images: {
+    remotePatterns: supabaseHost
+      ? [
+          {
+            protocol: supabaseHost.protocol === "http:" ? "http" : "https",
+            hostname: supabaseHost.hostname,
+            port: supabaseHost.port,
+            pathname: "/storage/v1/object/public/product-images/**",
+            search: "",
+          },
+        ]
+      : [],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   // The A4 invoice route reads the client's logo from disk (public/brand/logo.png);

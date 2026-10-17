@@ -34,7 +34,7 @@ function toRow(input: ProductInput) {
 
 function writeFailure(error: { code?: string; message: string }): CatalogFormState {
   if (error.code === UNIQUE_VIOLATION) {
-    return { fieldErrors: { name: ["A product with this name already exists."] } };
+    return { fieldErrors: { name: ["A product with this name, or a very similar one, already exists."] } };
   }
   if (error.code === FOREIGN_KEY_VIOLATION) {
     return { fieldErrors: { categoryId: ["Choose an existing category."] } };

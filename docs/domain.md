@@ -1,6 +1,6 @@
 # Domain model: Munzir and Sons
 
-Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003); `invoices`, `invoice_items`, `invoice_counters` and `branches.code` (feature 004); the `sales_summary` function, with no new table (feature 005). Everything else below is **planned**.
+Single source of truth for vocabulary and invariants. Implemented so far: `branches`, `staff_profiles`, `staff_branches` (feature 001); `categories`, `products`, `audit_log` (feature 002); `stock_movements`, `stock_thresholds` and the `stock_on_hand` view (feature 003); `invoices`, `invoice_items`, `invoice_counters` and `branches.code` (feature 004); the `sales_summary` function, with no new table (feature 005); `slug` columns and the `catalog_*` functions for the public catalogue (feature 006). Everything else below is **planned**.
 Update this file whenever a feature changes the model.
 
 ## Glossary
@@ -64,6 +64,13 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - Stock reports read the `stock_on_hand` view, so they follow the same branch rules as the stock pages.
 - Reports are printed from the browser; there is no CSV or PDF export.
 
+**Access in feature 006** (functions, tested against staging; spec in `docs/specs/006-public-catalogue/`):
+- Anonymous visitors still get **nothing from any table**. The public website reads only through three read-only `SECURITY DEFINER` functions, executable by `anon` and `authenticated`: `catalog_categories()`, `catalog_search(query, category slug, limit, offset)` and `catalog_product(slug)`. They return only public fields (name, slug, unit, retail price, image path, category, description, `in_stock`); never a quantity, branch, timestamp or staff column.
+- Only **active products in active categories** appear. A category with no public product is not listed. An inactive product or category is invisible on the public site, whoever is looking (the owner still sees them in the admin).
+- A private helper `private.product_in_stock` is not callable through the API.
+- The catalogue pages are cached for about 5 minutes: a price, product or stock change can take that long to show. The staff side is not cached.
+- An unknown or hidden address shows the "not found" page with a `noindex` tag. The HTTP status is 200 on the first request for a new unknown address and 404 from the second on (Next.js streams the page shell first; owner accepted this).
+
 **Staff lifecycle** (decisions D1 and D5):
 - The owner creates staff and sets the initial password (no invite email until feature 012). Public sign-up must be switched off in the Supabase dashboard (a manual owner step).
 - Deactivation sets `is_active = false` and bans the Auth user. Reactivation reverses both. An owner cannot change their own role or deactivate themselves, so the system always keeps an owner (a technical safeguard, not a client business rule).
@@ -92,6 +99,10 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - **Implemented (005):** no new table.
   - Function `sales_summary(from, to, grain, branch)`: invoice count, subtotal, discount and total (paisa) per period and branch, for `day`, `month` or `total`. Dates are inclusive and counted in Asia/Karachi time. A range of 1830 days or more, a start after the end, a bad grain or a missing value raises check_violation. Branches with no sales in the range return no row; the app adds the zeros.
   - "Sales" in every report means the invoice total after discount; subtotal and discount are shown beside it. Branch comparison covers shops only.
+- **Implemented (006):** no new table.
+  - `categories.slug` and `products.slug`: generated from `name` by Postgres (lower case, every run of characters other than a-z and 0-9 becomes one `-`, no `-` at the ends), unique, never empty. The owner never types one. Two names with the same slug cannot both exist (the forms say "a very similar one"); a name with no letters or digits is rejected. Renaming a product or category changes its public URL; there are no redirects from old URLs.
+  - Functions `catalog_categories`, `catalog_search` (name or description contains the text, case-insensitive, `%` `_` `\` literal, text up to 100 characters, 1 to 48 rows per call, offset up to 100000, ordered by name, with a total count) and `catalog_product`.
+  - Public routes `/products`, `/products/<slug>`, `/categories/<slug>`, `/sitemap.xml`, `/robots.txt` (disallows `/admin`). Product pages carry Product structured data (price in PKR from integer paisa, availability). 24 products per page.
 - **Planned:**
   - Product barcodes (bonus).
   - `orders`, `order_items`, `order_status_history`
@@ -184,10 +195,11 @@ Ownership:
 - POS (004, confirmed by owner on approval 2026-10-17; answers Q21 and the POS part of Q14): branch_manager may use POS; a cashier sees only invoices of their own branch; invoices are immutable (no edit, no void).
 - Reports and dashboard (005, owner 2026-10-17; answers the reports part of Q14): reports are open to owner (all branches) and branch_manager (own branches); cashier and online_staff have none. Dashboard: owner/manager see today's sales and low stock; cashier sees their shop's sales and low stock; online_staff sees links only. Reports are printed from the browser (no CSV/PDF). The stock report shows quantities only. Spec in `docs/specs/005-dashboard-reports/`.
 - Reports and dashboard, as built in 005 (see the 005 entry above for what the owner decided on 2026-10-17): days and months are counted in Asia/Karachi time; "sales" is the invoice total after discount; the dashboard low-stock link goes to the stock page; the cashier sees their shop's full low list on the dashboard. These were proposed in the 005 spec and built as written; the owner confirmed them by approving 005 (2026-10-17).
+- Public catalogue (006, owner 2026-10-17): a product is **In stock** when its stock on hand is above 0 at any active branch (shop or godown, counted per branch); the quantity is never shown. This is an interim rule until open question 1 (which branch fulfils online orders) is answered; then only `private.product_in_stock` changes. Every active product in an active category is public (no per-product "show online" flag). The public catalogue shows the retail price. Search is a simple case-insensitive "contains" on name and description with a category filter. Out-of-stock products stay listed. Proposals P1 to P6 in the 006 spec were approved with the spec.
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
-1. How many branches and godowns are there? Which branch fulfils online orders?
+1. How many branches and godowns are there? Which branch fulfils online orders? (006 uses "any active branch" for In stock until this is answered.)
 2. Are prices per branch or the same everywhere? (Built as **one price everywhere** in 002. Confirm with the client; per-branch prices would be a later change.)
 3. ~~Receipt format (thermal 58/80mm)?~~ Decided: 80 mm (004). Open: barcode scanners (barcodes are bonus).
 4. ~~GST/tax on invoices? Invoice numbering format?~~ Decided (004): no tax; `<BRANCHCODE>-<YYYY>-<NNNNNN>`, per branch, reset yearly.
@@ -208,4 +220,5 @@ Ownership:
 19. (004) The client's logo file and the exact shop name / address text for the A4 invoice header.
 20. (004) Does the client want a per-branch or per-manager discount limit later? (Built as unlimited up to the subtotal for manager and owner.)
 22. (005) Should cashiers get a daily closing report later (bonus)?
+23. (006) The final public website address, to set as `NEXT_PUBLIC_SITE_URL` in Vercel (sitemap and canonical links use it).
 21. ~~(004) Confirm with the client: invoices cannot be edited or voided, and a cashier sees only their own branch's invoices.~~ Decided: yes (owner, 2026-10-17). Returns / refunds are a bonus item, not built.
