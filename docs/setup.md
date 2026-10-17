@@ -73,6 +73,12 @@ pnpm db:seed:staging    # idempotent: 2 branches + 5 test users (owner, manager,
 - Tests clean up after themselves. If one is interrupted, run `pnpm db:seed:staging` to restore the seed data.
 - Test users and test data live **only in staging**. Never in production.
 
+## Browser golden-path test (Playwright, against staging)
+- `pnpm test:e2e` runs `e2e/pos-golden-path.spec.ts`: a seeded cashier signs in, sells one item, and sees the invoice, the 80 mm receipt and the A4 PDF. It starts `pnpm dev` itself (or reuses one already on port 3000), so `.env.local` must point at staging.
+- It creates its own product and stock and removes them, and the invoice, afterwards. Run `pnpm db:seed:staging` first on a fresh project.
+- It uses the Microsoft Edge that Windows already has, so there is nothing to download. Another browser: set `E2E_BROWSER_CHANNEL` (for example `chrome`), or `chromium` after `pnpm exec playwright install chromium`.
+- Not part of `pnpm check` or CI.
+
 ## Secrets
 - Real values live only in `.env.local` (local) and in the Vercel/Supabase dashboards.
 - `.gitignore` ignores `.env*` except `.env.example`.
