@@ -1,6 +1,6 @@
 # 002 plan: Products and categories
 
-Status: **built, in review**. Built as planned; the one addition is `setProductImage` (a plain-argument server action that records the uploaded path) and an image-path check in `productImageSchema`. Design changes during build: stop and propose an edit here.
+Status: **done (approved by the owner 2026-10-17)**. Built as planned; the one addition is `setProductImage` (a plain-argument server action that records the uploaded path) and an image-path check in `productImageSchema`. Design changes during build: stop and propose an edit here.
 
 ## Drizzle schema (`src/db/schema/`, all `.enableRLS()`)
 `catalog.ts`

@@ -1,6 +1,6 @@
 # 002 spec: Products and categories
 
-Status: **built, in review**. Covers Plan 3 coverage item 2 (see `docs/roadmap.md`).
+Status: **done (approved by the owner 2026-10-17)**. Covers Plan 3 coverage item 2 (see `docs/roadmap.md`).
 
 ## Why
 POS (004), stock (003) and the online catalogue (006) all need a product list with categories, units and a retail price.
