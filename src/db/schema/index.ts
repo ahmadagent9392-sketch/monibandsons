@@ -4,7 +4,7 @@ import { branches } from "./branches";
 import { categories, products } from "./catalog";
 import { staffBranches, staffProfiles } from "./staff";
 import { invoiceCounters, invoiceItems, invoices } from "./sales";
-import { inquiries } from "./site";
+import { featuredProducts, inquiries, siteBanners } from "./site";
 import { stockMovements, stockThresholds } from "./stock";
 
 export * from "./enums";
@@ -38,3 +38,7 @@ export type NewInvoiceItem = InferInsertModel<typeof invoiceItems>;
 export type InvoiceCounter = InferSelectModel<typeof invoiceCounters>;
 export type Inquiry = InferSelectModel<typeof inquiries>;
 export type NewInquiry = InferInsertModel<typeof inquiries>;
+export type SiteBanner = InferSelectModel<typeof siteBanners>;
+export type NewSiteBanner = InferInsertModel<typeof siteBanners>;
+export type FeaturedProduct = InferSelectModel<typeof featuredProducts>;
+export type NewFeaturedProduct = InferInsertModel<typeof featuredProducts>;

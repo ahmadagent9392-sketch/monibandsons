@@ -43,6 +43,13 @@
       "when": 1792248657582,
       "tag": "20261017145057_true_grey_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792255640775,
+      "tag": "20261017164720_free_shaman",
+      "breakpoints": true
     }
   ]
 }

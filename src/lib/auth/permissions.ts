@@ -70,6 +70,13 @@ export const SECTIONS = {
     href: "/admin/inquiries",
     roles: ["owner"],
   },
+  // Home page banners and featured products: owner only (008 D1). RLS on
+  // site_banners / featured_products and the site-images bucket enforce it too.
+  site: {
+    label: "Website",
+    href: "/admin/site",
+    roles: ["owner"],
+  },
 } as const satisfies Record<
   string,
   { label: string; href: string; roles: readonly StaffRole[] }

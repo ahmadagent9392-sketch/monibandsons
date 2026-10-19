@@ -6,6 +6,7 @@ import {
   listSearch,
   MAX_PAGE,
   mapCategoryRows,
+  mapFeaturedRows,
   mapProductRows,
   mapSearchRows,
   PAGE_SIZE,
@@ -119,6 +120,21 @@ describe("row mapping", () => {
     expect(mapProductRows([{ ...detail, description: null }], URL_BASE)?.description).toBeNull();
     expect(mapProductRows([], URL_BASE)).toBeNull();
     expect(mapProductRows(null, URL_BASE)).toBeNull();
+  });
+
+  it("maps featured rows in the given order, with no description", () => {
+    const { total_count: _t, ...featured } = row({ image_path: "p/i.png", in_stock: false });
+    void _t;
+    const second = { ...featured, id: "22222222-2222-4222-8222-222222222222", slug: "ink" };
+    const products = mapFeaturedRows([featured, second], URL_BASE);
+    expect(products.map((p) => p.slug)).toEqual(["pen", "ink"]);
+    expect(products[0]).toMatchObject({
+      description: null,
+      inStock: false,
+      imageUrl: `${URL_BASE}/storage/v1/object/public/product-images/p/i.png`,
+    });
+    expect(mapFeaturedRows(null, URL_BASE)).toEqual([]);
+    expect(() => mapFeaturedRows([{ ...featured, in_stock: null }], URL_BASE)).toThrow();
   });
 
   it("maps categories", () => {
