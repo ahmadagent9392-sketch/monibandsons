@@ -50,6 +50,13 @@
       "when": 1792255640775,
       "tag": "20261017164720_free_shaman",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792386937340,
+      "tag": "20261019051537_cheerful_fixer",
+      "breakpoints": true
     }
   ]
 }

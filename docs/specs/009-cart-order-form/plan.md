@@ -1,6 +1,6 @@
 # 009 plan: Cart and order form
 
-Status: **draft (waiting for the owner's approval)**. Design changes during the build: stop and propose an edit here.
+Status: **building (spec, plan and tasks approved by owner 2026-10-19, including P1-P10)**. Design changes during the build: stop and propose an edit here.
 
 ## Approach
 Same split as 006-008. Anonymous visitors get **no table access**. The website reads the pickup shops and the cart products through read-only `SECURITY DEFINER` functions and writes an order only through one `SECURITY DEFINER` function, `place_order`, which validates everything, reads prices and stock itself and writes the order, its lines, its first status-history row and its number in one transaction. Staff read orders with their session client through RLS. Nobody writes the order tables directly in 009. The cart is client state in `localStorage` (P1).
@@ -58,6 +58,11 @@ Actors: anonymous, owner, branch_manager, cashier, online_staff, inactive user.
 
 ## Files touched
 `src/db/schema/{orders,enums,index}.ts`, `supabase/migrations/*` (generated + `order_functions`), `src/lib/orders/*` (+ tests), `src/content/site.ts`, `src/app/(site)/{layout.tsx,products/[slug]/page.tsx,cart/**,checkout/**}`, `src/components/site/*` (cart link, add to cart), `src/app/(admin)/admin/(app)/orders/**`, `tests/rls/orders.rls.test.ts`, `tests/rls/helpers.ts` (order cleanup), `e2e/*` (task 7), `docs/*`.
+
+## As built (differences from the plan above)
+- `catalog_cart` returns **only active products in active categories** and has no `available` column (owner OK'd, 2026-10-19): inactive products stay invisible to the public, as in 006. An id missing from the result is "no longer available"; `in_stock` false means out of stock. More than 30 ids raises `order:too_many_lines`.
+- `place_order` returns `(order_id, order_number, order_total_paisa)` (names that cannot clash with table columns inside the function). The refusal codes are `bad_request`, `bad_name`, `bad_phone`, `bad_email`, `bad_note`, `bad_payment`, `bad_fulfilment`, `bad_shop`, `bad_address`, `empty_cart`, `too_many_lines`, `bad_line`, `duplicate_product`, `product_unavailable` and `out_of_stock` (the last two with the product id in DETAIL), all as `order:<code>` with 23514.
+- `order_counters` has no select grant for `authenticated` either (not only no policy).
 
 ## Needs the owner
 - Approval of this spec, plan and tasks, including P1-P10.

@@ -1,6 +1,6 @@
 # 009 spec: Cart and order form
 
-Status: **spec (draft, waiting for the owner's approval of the spec, plan and tasks, including P1-P10)**. Covers Plan 3 coverage items 10 (cart and order form, pickup / delivery) and the COD and bank-transfer choice of item 11 (the slip upload is 011), and starts item 12: orders arrive as **Pending** and are visible to staff (`docs/roadmap.md`). Last feature of Milestone 2; builds on the public catalogue (006) and the website (007).
+Status: **building (spec, plan and tasks approved by owner 2026-10-19, including P1-P10)**. Covers Plan 3 coverage items 10 (cart and order form, pickup / delivery) and the COD and bank-transfer choice of item 11 (the slip upload is 011), and starts item 12: orders arrive as **Pending** and are visible to staff (`docs/roadmap.md`). Last feature of Milestone 2; builds on the public catalogue (006) and the website (007).
 
 ## Why
 Customers want to order from the website without an account: put products in a cart, say whether they collect or want delivery, choose cash on delivery or bank transfer, and get an order number. Staff must see these orders. Processing them (confirm, cancel, stock) comes in Milestone 3 (010-013).
