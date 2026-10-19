@@ -45,7 +45,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 007 | Business website: division pages, contact/inquiry form | 2 | done |
 | 008 | Website content admin (**bonus**) | 2 | done |
 | 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | done |
-| 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | todo |
+| 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | spec |
 | 011 | Bank-transfer slip upload + review | 3 | todo |
 | 012 | Staff order board + new-order alerts | 3 | todo |
 | 013 | Customer order tracking page | 3 | todo |
@@ -140,7 +140,8 @@ Every feature promised to the client must map to at least one roadmap item. Noth
   - These parts arrive in M3: confirm/cancel with stock movements (010), slip review (011), the order board and alerts (012), and tracking (013).
 - As built: pickup at an active shop the customer picks; delivery has no branch until staff assign one; no delivery fee (confirmed by phone); in-stock products only, nothing reserved; read-only `/admin/orders` for owner, branch_manager and online_staff. Bank details are placeholders until the client gives them (Q27).
 
-**010: Order RPCs and state machine**
+**010: Order RPCs and state machine** (spec drafted 2026-10-19, waiting for approval; spec, plan and tasks in `docs/specs/010-order-state-machine/`)
+- Owner decisions: online_staff may confirm (Q10); a delivery order gets its branch at Confirm; 010 adds the `payment_proof_status` flag (011 adds the upload and review); status buttons on the order detail page (the board is 012).
 - 7 statuses: Pending, Confirmed, Processing, Ready, Dispatched, Completed, Cancelled (see `docs/domain.md`).
 - **Stock is deducted when an order moves to Confirmed** (`online_order` movement).
 - **Stock is returned when a Confirmed, Processing, Ready or Dispatched order is Cancelled** (`return` movement).
