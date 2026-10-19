@@ -2,60 +2,26 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import { useCart } from "@/components/site/use-cart";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getPublicEnv } from "@/lib/env";
 import { formatPaisa } from "@/lib/money";
 import { cartStore } from "@/lib/orders/cart-store";
 import {
   buildCartView,
-  mapCartRows,
   ORDER_LIMITS,
   parseQuantity,
   removeFromCart,
   setCartQuantity,
   type CartLine,
-  type CartProduct,
   type CartViewLine,
 } from "@/lib/orders/order";
-import { createPublicClient } from "@/lib/supabase/public";
-
-type Loaded = { key: string; products: CartProduct[] } | { key: string; failed: true };
-
-const noop = () => () => {};
 
 // The cart in this browser (009 P1), with names, prices and stock read fresh
 // through catalog_cart as an anonymous visitor. Nothing here is cached.
 export function CartView() {
-  const hydrated = useSyncExternalStore(noop, () => true, () => false);
-  const cart = useSyncExternalStore(cartStore.subscribe, cartStore.getSnapshot, cartStore.getServerSnapshot);
-  const key = cart.map((line) => line.productId).join(",");
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-
-  useEffect(() => {
-    if (key === "") return;
-    let current = true;
-    const ids = key.split(",");
-    const supabaseUrl = getPublicEnv().NEXT_PUBLIC_SUPABASE_URL;
-    createPublicClient()
-      .rpc("catalog_cart", { p_ids: ids })
-      .then(({ data, error }) => {
-        if (!current) return;
-        if (error) {
-          setLoaded({ key, failed: true });
-          return;
-        }
-        try {
-          setLoaded({ key, products: mapCartRows(data, supabaseUrl) });
-        } catch {
-          setLoaded({ key, failed: true });
-        }
-      });
-    return () => {
-      current = false;
-    };
-  }, [key]);
+  const { hydrated, cart, products } = useCart();
 
   if (!hydrated) return <p className="text-sm text-muted-foreground">Loading your cart…</p>;
 
@@ -70,9 +36,9 @@ export function CartView() {
     );
   }
 
-  if (!loaded || loaded.key !== key) return <p className="text-sm text-muted-foreground">Loading your cart…</p>;
+  if (products.status === "loading") return <p className="text-sm text-muted-foreground">Loading your cart…</p>;
 
-  if ("failed" in loaded) {
+  if (products.status === "failed") {
     return (
       <p role="alert" className="text-sm">
         We could not load the latest prices right now. Please reload the page in a moment.
@@ -80,7 +46,7 @@ export function CartView() {
     );
   }
 
-  const view = buildCartView(cart, loaded.products);
+  const view = buildCartView(cart, products.products);
   const blocked = view.lines.some((line) => line.status !== "ok");
 
   return (

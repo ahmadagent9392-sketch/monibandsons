@@ -343,6 +343,19 @@ describe("checkoutSchema", () => {
     expect(fieldErrors({ ...form, ...over })[field]?.length).toBeGreaterThan(0);
   });
 
+  it("reports the shop or address together with the other field errors, in one go", () => {
+    expect(Object.keys(fieldErrors({ ...form, name: "", deliveryAddress: " " })).sort()).toEqual([
+      "deliveryAddress",
+      "name",
+    ]);
+    expect(Object.keys(fieldErrors({ ...form, phone: "x", fulfilment: "pickup", branchId: "" })).sort()).toEqual([
+      "branchId",
+      "phone",
+    ]);
+    // A too-long address is one error, not two.
+    expect(fieldErrors({ ...form, deliveryAddress: "a".repeat(501) }).deliveryAddress).toHaveLength(1);
+  });
+
   it("does not ask for an address on pickup or a shop on delivery", () => {
     expect(checkoutSchema.safeParse({ ...form, fulfilment: "pickup", branchId: SHOP, deliveryAddress: "" }).success).toBe(
       true,

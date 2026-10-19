@@ -76,3 +76,11 @@ export type Division = (typeof DIVISIONS)[number];
 export function findDivision(slug: string): Division | undefined {
   return DIVISIONS.find((d) => d.slug === slug);
 }
+
+// Bank account shown after a bank-transfer order (009 P7). PLACEHOLDER until
+// the client gives the real details (domain.md Q27).
+export const BANK = {
+  bank: "PLACEHOLDER: bank name",
+  accountTitle: "PLACEHOLDER: account title",
+  accountNumber: "PLACEHOLDER: account number or IBAN",
+} as const;

@@ -212,6 +212,9 @@ export function mapPickupShopRows(rows: unknown): PickupShop[] {
   return z.array(shopRow).parse(rows ?? []);
 }
 
+const raw = (value: unknown) => (typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {});
+const hasText = (value: unknown) => typeof value === "string" && value.trim() !== "";
+
 const optionalText = (max: number, message: string) =>
   z
     .string()
@@ -242,13 +245,18 @@ export const checkoutSchema = z
     paymentMethod: z.enum(["cod", "bank_transfer"], { error: "Choose how you will pay" }),
     note: optionalText(ORDER_LIMITS.note, `Use at most ${ORDER_LIMITS.note} characters`),
   })
-  .superRefine((value, ctx) => {
-    if (value.fulfilment === "pickup" && !z.uuid().safeParse(value.branchId).success) {
-      ctx.addIssue({ code: "custom", path: ["branchId"], message: "Choose the shop you will collect from" });
-    }
-    if (value.fulfilment === "delivery" && value.deliveryAddress === null) {
-      ctx.addIssue({ code: "custom", path: ["deliveryAddress"], message: "Please enter the delivery address" });
-    }
+  // `when` runs these checks even when another field already has an error, so
+  // every problem is shown at once (Zod skips refinements otherwise). The
+  // value may then be only partly parsed, hence the defensive reads.
+  .refine((value) => value.fulfilment !== "pickup" || z.uuid().safeParse(value.branchId).success, {
+    path: ["branchId"],
+    message: "Choose the shop you will collect from",
+    when: ({ value }) => raw(value).fulfilment === "pickup",
+  })
+  .refine((value) => value.fulfilment !== "delivery" || hasText(value.deliveryAddress), {
+    path: ["deliveryAddress"],
+    message: "Please enter the delivery address",
+    when: ({ value }) => raw(value).fulfilment === "delivery",
   })
   .transform((value) => ({
     ...value,
