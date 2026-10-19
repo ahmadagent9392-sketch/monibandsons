@@ -229,12 +229,12 @@ Ownership:
 - Plan 3 scope is exactly the coverage table in `docs/roadmap.md`. Nothing else is promised.
 
 ## Open questions (ask the client; do not invent answers)
-1. How many branches and godowns are there? Which branch fulfils online orders? (006 uses "any active branch" for In stock until this is answered.)
+1. How many branches and godowns are there? Which branch fulfils online orders? (006 uses "any active branch" for In stock until this is answered. 009, owner 2026-10-19: a pickup order names the shop the customer picks; a delivery order has no branch until staff assign one.)
 2. Are prices per branch or the same everywhere? (Built as **one price everywhere** in 002. Confirm with the client; per-branch prices would be a later change.)
 3. ~~Receipt format (thermal 58/80mm)?~~ Decided: 80 mm (004). Open: barcode scanners (barcodes are bonus).
 4. ~~GST/tax on invoices? Invoice numbering format?~~ Decided (004): no tax; `<BRANCHCODE>-<YYYY>-<NNNNNN>`, per branch, reset yearly.
 5. ~~Who may give discounts, how large?~~ Decided (004): owner and branch_manager, up to the subtotal; cashier none. Open: see Q20.
-6. Delivery areas and delivery charges?
+6. Delivery areas and delivery charges? (009, owner 2026-10-19: no fee on the website for now; staff confirm delivery charges by phone.)
 7. Does COD have an order-value limit?
 8. ~~Is negative stock ever allowed?~~ Decided: no (003 D2).
 9. How will existing data be imported (product list, opening stock per branch)?
@@ -254,4 +254,5 @@ Ownership:
 24. (007) The real text for the home, about and 3 division pages, and the WhatsApp number for click-to-chat. (Placeholders in `src/content/site.ts` until then.)
 25. (007) Should a new website inquiry send an email alert, and to whom? (Not in Plan 3; inquiries are only shown in the admin.)
 26. (008) The real banner pictures and text, and which products to feature, for the demo. (The owner adds them in `/admin/site`; nothing is set up until then.)
+27. (009) The bank account details to show for bank-transfer orders (bank, account title, account number or IBAN). (Placeholders in `src/content/site.ts` until then.)
 21. ~~(004) Confirm with the client: invoices cannot be edited or voided, and a cashier sees only their own branch's invoices.~~ Decided: yes (owner, 2026-10-17). Returns / refunds are a bonus item, not built.
