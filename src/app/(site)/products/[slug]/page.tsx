@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AddToCart } from "@/components/site/add-to-cart";
 import { StockBadge } from "@/components/site/stock-badge";
 import { buildProductJsonLd, getSiteUrl } from "@/lib/catalog/public";
 import { getProduct, searchProducts } from "@/lib/catalog/public-data";
@@ -87,6 +88,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           <div>
             <StockBadge inStock={product.inStock} />
           </div>
+          {/* Only in-stock products can be ordered (009 D4). */}
+          {product.inStock && <AddToCart productId={product.id} />}
           {product.description && (
             <p className="whitespace-pre-line text-sm leading-6">{product.description}</p>
           )}

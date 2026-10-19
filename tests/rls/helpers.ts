@@ -129,12 +129,27 @@ export async function cleanupTestProducts(prefix: string): Promise<void> {
       await admin.from("invoice_items").delete().in("invoice_id", invoiceIds);
       await admin.from("invoices").delete().in("id", invoiceIds);
     }
+    // Online orders with these products (009): deleting the order removes its
+    // lines and history (cascade).
+    const { data: orderLines } = await admin
+      .from("order_items")
+      .select("order_id")
+      .in("product_id", ids);
+    const orderIds = [...new Set((orderLines ?? []).map((l) => l.order_id))];
+    if (orderIds.length > 0) {
+      await admin.from("orders").delete().in("id", orderIds);
+    }
     await admin.from("stock_movements").delete().in("product_id", ids);
     await admin.from("stock_thresholds").delete().in("product_id", ids);
     await admin.from("audit_log").delete().in("entity_id", ids);
   }
   await admin.from("products").delete().like("name", `${prefix}%`);
   await admin.from("categories").delete().like("name", `${prefix}%`);
+}
+
+/** Remove test orders by customer-name prefix (lines and history go with them). */
+export async function cleanupTestOrders(prefix: string): Promise<void> {
+  await adminClient().from("orders").delete().like("customer_name", `${prefix}%`);
 }
 
 export async function signedInClients(

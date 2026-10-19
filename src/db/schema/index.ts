@@ -5,6 +5,7 @@ import { categories, products } from "./catalog";
 import { staffBranches, staffProfiles } from "./staff";
 import { invoiceCounters, invoiceItems, invoices } from "./sales";
 import { featuredProducts, inquiries, siteBanners } from "./site";
+import { orderCounters, orderItems, orderStatusHistory, orders } from "./orders";
 import { stockMovements, stockThresholds } from "./stock";
 
 export * from "./enums";
@@ -15,6 +16,7 @@ export * from "./audit";
 export * from "./stock";
 export * from "./sales";
 export * from "./site";
+export * from "./orders";
 
 export type Branch = InferSelectModel<typeof branches>;
 export type NewBranch = InferInsertModel<typeof branches>;
@@ -42,3 +44,9 @@ export type SiteBanner = InferSelectModel<typeof siteBanners>;
 export type NewSiteBanner = InferInsertModel<typeof siteBanners>;
 export type FeaturedProduct = InferSelectModel<typeof featuredProducts>;
 export type NewFeaturedProduct = InferInsertModel<typeof featuredProducts>;
+export type Order = InferSelectModel<typeof orders>;
+export type NewOrder = InferInsertModel<typeof orders>;
+export type OrderItem = InferSelectModel<typeof orderItems>;
+export type NewOrderItem = InferInsertModel<typeof orderItems>;
+export type OrderStatusHistoryEntry = InferSelectModel<typeof orderStatusHistory>;
+export type OrderCounter = InferSelectModel<typeof orderCounters>;

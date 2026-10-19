@@ -4,6 +4,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { mapFeaturedRows, type CatalogProduct } from "@/lib/catalog/public";
 import { getPublicEnv } from "@/lib/env";
+import { mapPickupShopRows, type PickupShop } from "@/lib/orders/order";
 import { createPublicClient } from "@/lib/supabase/public";
 import { mapPublicBannerRows, SITE_CONTENT_TAG, type PublicBanner } from "@/lib/site/content";
 import { mapBranchRows, type SiteBranch } from "@/lib/site/public";
@@ -36,4 +37,13 @@ export async function getFeaturedProducts(): Promise<CatalogProduct[]> {
   const { data, error } = await createPublicClient().rpc("catalog_featured");
   if (error) throw new Error(`catalog_featured failed: ${error.message}`);
   return mapFeaturedRows(data, getPublicEnv().NEXT_PUBLIC_SUPABASE_URL);
+}
+
+// Cached list of the shops a pickup order may name (009 D1), like the contact
+// page's shop list. place_order re-checks that the shop is active.
+export async function getPickupShops(): Promise<PickupShop[]> {
+  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+  const { data, error } = await createPublicClient().rpc("site_pickup_shops");
+  if (error) throw new Error(`site_pickup_shops failed: ${error.message}`);
+  return mapPickupShopRows(data);
 }

@@ -44,7 +44,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 006 | Public online catalogue | 2 | done |
 | 007 | Business website: division pages, contact/inquiry form | 2 | done |
 | 008 | Website content admin (**bonus**) | 2 | done |
-| 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | todo |
+| 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | done |
 | 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | todo |
 | 011 | Bank-transfer slip upload + review | 3 | todo |
 | 012 | Staff order board + new-order alerts | 3 | todo |
@@ -130,7 +130,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - Banners, featured products and image upload. Owner only; shown on the home page only.
 - Up to 5 banners and 8 featured products on the home page. A save in `/admin/site` shows on the next home page load. Real banner pictures and text come from the client (Q26).
 
-**009: Cart and order form**
+**009: Cart and order form** (done, approved 2026-10-19; spec, plan and tasks in `docs/specs/009-cart-order-form/`)
 - Guest checkout: name, phone, address.
 - **Pickup or delivery** choice.
 - Payment method: COD or bank transfer.
@@ -138,6 +138,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - **Delivered in Milestone 2, but staff can only fully process these orders in Milestone 3.**
   - In M2, orders arrive as Pending and are visible to staff.
   - These parts arrive in M3: confirm/cancel with stock movements (010), slip review (011), the order board and alerts (012), and tracking (013).
+- As built: pickup at an active shop the customer picks; delivery has no branch until staff assign one; no delivery fee (confirmed by phone); in-stock products only, nothing reserved; read-only `/admin/orders` for owner, branch_manager and online_staff. Bank details are placeholders until the client gives them (Q27).
 
 **010: Order RPCs and state machine**
 - 7 statuses: Pending, Confirmed, Processing, Ready, Dispatched, Completed, Cancelled (see `docs/domain.md`).
