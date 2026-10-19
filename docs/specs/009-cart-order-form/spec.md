@@ -1,6 +1,6 @@
 # 009 spec: Cart and order form
 
-Status: **review (spec, plan and tasks approved by owner 2026-10-19, including P1-P10; all 8 tasks built, waiting for the owner's approval and hand check)**. Covers Plan 3 coverage items 10 (cart and order form, pickup / delivery) and the COD and bank-transfer choice of item 11 (the slip upload is 011), and starts item 12: orders arrive as **Pending** and are visible to staff (`docs/roadmap.md`). Last feature of Milestone 2; builds on the public catalogue (006) and the website (007).
+Status: **done (approved by owner 2026-10-19; no hand check was recorded with the approval)**. Spec, plan and tasks were approved by the owner on 2026-10-19, including P1-P10. Covers Plan 3 coverage items 10 (cart and order form, pickup / delivery) and the COD and bank-transfer choice of item 11 (the slip upload is 011), and starts item 12: orders arrive as **Pending** and are visible to staff (`docs/roadmap.md`). Last feature of Milestone 2; builds on the public catalogue (006) and the website (007).
 
 ## Why
 Customers want to order from the website without an account: put products in a cart, say whether they collect or want delivery, choose cash on delivery or bank transfer, and get an order number. Staff must see these orders. Processing them (confirm, cancel, stock) comes in Milestone 3 (010-013).
@@ -37,7 +37,7 @@ Customers want to order from the website without an account: put products in a c
 - [x] Owner and online_staff see every order in `/admin/orders`; branch_manager sees only the pickup orders of their branches and the delivery orders with no branch; cashier gets the "not allowed" page; anonymous goes to the login page. Nobody can change an order in 009. (RLS tests and browser, task 6.)
 - [x] Customer text (name, address, note) shows as text in the admin, never as HTML. (Browser, task 6: `<b>`, `<i>` and `<script>` shown as text, no such elements in the page.)
 - [x] RLS integration tests cover every new table and function as anonymous, each staff role and an inactive user. (`tests/rls/orders.rls.test.ts`, 89 tests.)
-- [ ] Hand check by the owner on staging.
+- [ ] Hand check by the owner on staging. (Not recorded: the owner approved 009 on 2026-10-19 without mentioning one.)
 
 ## Out of scope
 - Confirm, cancel or any other status change, and stock movements (010). Slip upload and review (011). Order board actions, alerts and email (012). Order tracking (013). Rate limits (014).

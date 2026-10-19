@@ -1,6 +1,6 @@
 # 009 plan: Cart and order form
 
-Status: **review (spec, plan and tasks approved by owner 2026-10-19, including P1-P10; built as below, with the differences listed under "As built")**.
+Status: **done (approved by owner 2026-10-19; built as below, with the differences listed under "As built")**.
 
 ## Approach
 Same split as 006-008. Anonymous visitors get **no table access**. The website reads the pickup shops and the cart products through read-only `SECURITY DEFINER` functions and writes an order only through one `SECURITY DEFINER` function, `place_order`, which validates everything, reads prices and stock itself and writes the order, its lines, its first status-history row and its number in one transaction. Staff read orders with their session client through RLS. Nobody writes the order tables directly in 009. The cart is client state in `localStorage` (P1).
@@ -70,5 +70,4 @@ Actors: anonymous, owner, branch_manager, cashier, online_staff, inactive user.
 - `e2e/orders.spec.ts` (task 7) was kept.
 
 ## Needs the owner
-- Approval of 009 and a hand check on staging.
 - The bank account details (Q27); placeholders until then.
