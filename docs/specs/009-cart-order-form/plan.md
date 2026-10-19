@@ -63,6 +63,7 @@ Actors: anonymous, owner, branch_manager, cashier, online_staff, inactive user.
 - `catalog_cart` returns **only active products in active categories** and has no `available` column (owner OK'd, 2026-10-19): inactive products stay invisible to the public, as in 006. An id missing from the result is "no longer available"; `in_stock` false means out of stock. More than 30 ids raises `order:too_many_lines`.
 - `place_order` returns `(order_id, order_number, order_total_paisa)` (names that cannot clash with table columns inside the function). The refusal codes are `bad_request`, `bad_name`, `bad_phone`, `bad_email`, `bad_note`, `bad_payment`, `bad_fulfilment`, `bad_shop`, `bad_address`, `empty_cart`, `too_many_lines`, `bad_line`, `duplicate_product`, `product_unavailable` and `out_of_stock` (the last two with the product id in DETAIL), all as `order:<code>` with 23514.
 - `order_counters` has no select grant for `authenticated` either (not only no policy).
+- `src/lib/orders/order.ts` (task 3): the cart can go to checkout only when **every** line can be ordered; an unavailable or out-of-stock line must be removed first (the cart page says which). The header count is the number of units. The cart travels to the server action as JSON in a hidden `cart` field (`readCartField`), cleaned the same way as browser storage. `cart-store.ts` is a small store built for `useSyncExternalStore`; when the browser refuses to save, the cart still works in the open tab until reload.
 
 ## Needs the owner
 - Approval of this spec, plan and tasks, including P1-P10.
