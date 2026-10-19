@@ -45,3 +45,11 @@ export const orderStatus = pgEnum("order_status", [
 export const orderFulfilment = pgEnum("order_fulfilment", ["pickup", "delivery"]);
 
 export const paymentMethod = pgEnum("payment_method", ["cod", "bank_transfer"]);
+
+// Bank-transfer slip review flag on a Pending order (010 adds the column and the
+// Confirm check; 011 adds the upload and the review). Not an order status.
+export const paymentProofStatus = pgEnum("payment_proof_status", [
+  "submitted",
+  "approved",
+  "rejected",
+]);

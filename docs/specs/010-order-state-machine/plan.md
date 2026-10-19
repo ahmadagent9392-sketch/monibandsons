@@ -58,6 +58,11 @@ Actors: anonymous, owner, branch_manager (own and other shop), online_staff, cas
 ## Files touched
 `src/db/schema/{enums,orders}.ts`, `supabase/migrations/*` (generated + `order_transitions`), `src/lib/orders/*` (+ tests), `src/app/(admin)/admin/(app)/orders/**`, `tests/rls/order-transitions.rls.test.ts`, `tests/rls/helpers.ts`, `e2e/*`, `docs/*`.
 
+## As built (differences from the plan above)
+- `change_order_status` returns `(changed_order_id, new_status)`, not `(order_id, status)`: those names would clash with table columns inside the function (same reason as `place_order` in 009).
+- Out-of-stock at Confirm is raised by catching the `check_violation` of `private.lock_and_check_stock` in a sub-block and re-raising `order:out_of_stock` with the product id in DETAIL.
+- The role refusals (42501) come before the order lookup for a null role or cashier; for the other roles an unreadable or missing order is `order:not_found`.
+
 ## Needs the owner
 - Approval of the spec and P1-P9.
 - A "yes" before the first `supabase db push` of the session (task 1), after a dry run; only against `STAGING_PROJECT_REF`.
