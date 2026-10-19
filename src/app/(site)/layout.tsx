@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CartLink } from "@/components/site/cart-link";
 import { SearchForm } from "@/components/site/search-form";
 import { DIVISIONS, SITE, WHATSAPP } from "@/content/site";
 import { getSiteUrl } from "@/lib/catalog/public";
@@ -37,7 +38,10 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
               </Link>
             ))}
           </nav>
-          <SearchForm action="/products" className="ml-auto w-full sm:w-72" />
+          <div className="ml-auto flex w-full items-center gap-4 sm:w-auto">
+            <SearchForm action="/products" className="w-full sm:w-72" />
+            <CartLink />
+          </div>
         </div>
       </header>
       <div className="flex-1">{children}</div>
