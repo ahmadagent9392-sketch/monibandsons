@@ -13,7 +13,11 @@ import {
   mapPlacedOrder,
   normaliseCart,
   ORDER_LIMITS,
+  ORDER_PAGE_SIZE,
+  orderPageRange,
   orderRefusal,
+  parseOrderPage,
+  totalOrderPages,
   parseQuantity,
   paymentLabel,
   readCartField,
@@ -503,6 +507,31 @@ const listRow = {
   total_paisa: 3750,
   branches: { name: "Main shop" },
 };
+
+describe("admin list paging", () => {
+  it.each([
+    [undefined, 1],
+    ["", 1],
+    ["3", 3],
+    [["4", "9"], 4],
+    ["0", 1],
+    ["-2", 1],
+    ["abc", 1],
+    ["1.5", 1],
+    ["99999", 2000],
+  ] as const)("page %j is %d", (raw, page) => {
+    expect(parseOrderPage(raw as string | string[] | undefined)).toBe(page);
+  });
+
+  it("gives 50 rows a page", () => {
+    expect(ORDER_PAGE_SIZE).toBe(50);
+    expect(orderPageRange(1)).toEqual({ from: 0, to: 49 });
+    expect(orderPageRange(3)).toEqual({ from: 100, to: 149 });
+    expect(totalOrderPages(0)).toBe(1);
+    expect(totalOrderPages(50)).toBe(1);
+    expect(totalOrderPages(51)).toBe(2);
+  });
+});
 
 describe("admin mappers", () => {
   it("maps list rows, with the shop name or null for delivery", () => {

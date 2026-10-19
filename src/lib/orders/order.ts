@@ -419,6 +419,31 @@ export type CheckoutFormState =
 // ---------------------------------------------------------------------------
 // Admin (read only in 009, D3).
 
+export const ORDER_PAGE_SIZE = 50;
+const MAX_ORDER_PAGE = 2000;
+
+/** `?page=` from the address bar; junk falls back to page 1. */
+export function parseOrderPage(raw: string | string[] | undefined): number {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  const parsed = value && /^\d{1,5}$/.test(value) ? Number(value) : 1;
+  return Math.min(Math.max(parsed, 1), MAX_ORDER_PAGE);
+}
+
+/** Inclusive row range for Supabase `.range()`. */
+export function orderPageRange(page: number): { from: number; to: number } {
+  const from = (page - 1) * ORDER_PAGE_SIZE;
+  return { from, to: from + ORDER_PAGE_SIZE - 1 };
+}
+
+export function totalOrderPages(total: number): number {
+  return Math.max(1, Math.ceil(total / ORDER_PAGE_SIZE));
+}
+
+/** The columns the admin list and detail page read (with the shop name embedded). */
+export const ADMIN_ORDER_COLUMNS =
+  "id, number, created_at, status, fulfilment, payment_method, customer_name, customer_phone, total_paisa, branches(name)";
+export const ADMIN_ORDER_DETAIL_COLUMNS = `${ADMIN_ORDER_COLUMNS}, customer_email, delivery_address, note, order_items(product_id, product_name, unit, unit_price_paisa, quantity, line_total_paisa), order_status_history(from_status, to_status, reason, created_at)`;
+
 export type AdminOrderRow = {
   id: string;
   number: string;
