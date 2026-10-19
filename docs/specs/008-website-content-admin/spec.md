@@ -1,6 +1,6 @@
 # 008 spec: Website content admin (bonus)
 
-Status: **review (spec, plan and tasks approved by owner 2026-10-17, including P1-P8; all 8 tasks built, waiting for the owner's approval and hand check)**. **Bonus** item: not promised in Plan 3 and can be cut if time runs short (`docs/roadmap.md`). Third feature of Milestone 2; builds on the home page from 007, the catalogue functions from 006 and the image upload from 002.
+Status: **done (approved by owner 2026-10-19 after their hand check on staging)**. Spec, plan and tasks were approved by the owner on 2026-10-17, including P1-P8. **Bonus** item: not promised in Plan 3 and can be cut if time runs short (`docs/roadmap.md`). Third feature of Milestone 2; builds on the home page from 007, the catalogue functions from 006 and the image upload from 002.
 
 ## Why
 The owner wants to change what the home page shows without a developer: promotion banners with a picture, and a hand-picked row of featured products.
@@ -37,7 +37,7 @@ The owner wants to change what the home page shows without a developer: promotio
 - [x] `/admin/site` is in the nav for the owner only; other roles get the "not allowed" page; anonymous goes to the login page. (Browser, task 4; e2e for anonymous, task 7.)
 - [x] Banner links render only as a site path or an `https://` address; a banner title or subtitle with HTML shows as text. (Database check, form check and the public row mapper, all tested; a title with `<b>` shown as text in the admin list in the browser. On the home page it is rendered as React text, which was not checked with HTML input in the browser.)
 - [x] RLS integration tests cover every new table, function and the bucket as anonymous, each staff role and an inactive user. (`tests/rls/site_content.rls.test.ts`, 95 tests.)
-- [ ] Hand check by the owner on staging.
+- [x] Hand check by the owner on staging. (Owner confirmed with the approval, 2026-10-19; no findings reported.)
 
 ## Out of scope
 - Banners or featured products on pages other than home (D2). Scheduling banners by date. Auto-rotating carousel. Image cropping or resizing in the browser. Editing the website text in `src/content/site.ts` from the admin (Q24 stays a file edit). Several images per product. Per-branch content. Urdu.
