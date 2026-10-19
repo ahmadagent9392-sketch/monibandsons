@@ -1,6 +1,6 @@
 # 008 plan: Website content admin (bonus)
 
-Status: **building (spec, plan and tasks approved by owner 2026-10-17, including P1-P8)**. Design changes during the build: stop and propose an edit here.
+Status: **review (spec, plan and tasks approved by owner 2026-10-17, including P1-P8; built as below, with the differences listed under "As built")**.
 
 ## Approach
 Same split as 006/007. The owner writes two small tables through RLS with the session Supabase client (single-table writes, so no RPC is needed). Anonymous visitors get **no new table access**: the home page reads through two read-only `SECURITY DEFINER` functions. Banner images use a new public bucket with owner-only write policies, copied from `product-images` (002).
@@ -48,7 +48,16 @@ Actors: anonymous, owner, branch_manager, cashier, online_staff, inactive user.
 ## Files touched
 `src/db/schema/{site,index}.ts`, `supabase/migrations/*` (generated + `site_content`), `src/lib/catalog/images{,.test}.ts` (bucket parameter), `src/lib/site/{content,public-data}.ts` (+ tests), `src/app/(site)/page.tsx` and a shared product card component, `src/app/(admin)/admin/(app)/site/**`, `src/lib/auth/permissions{,.test}.ts`, `tests/rls/site_content.rls.test.ts`, optionally `e2e/*` (task 7), `docs/*`.
 
+## As built (differences from the plan above)
+- Link check: a backslash is refused too, because browsers read `/\host` as `//host` (owner OK'd). The database pattern is `^/([^/[:space:]][^[:space:]]*)?$` or `^https://[^/[:space:]][^[:space:]]*$`, plus no `chr(92)`, so a site path or address with a space is refused as well.
+- `src/lib/catalog/images.ts` gained `imageExtension` and `publicImageUrl(url, bucket, path)` instead of a bucket parameter on the old functions; the product functions use them and behave as before.
+- The featured-row mapper is `mapFeaturedRows` in `src/lib/catalog/public.ts` (it reuses the catalogue's private card mapper), not in `content.ts`. `content.ts` also has `isBannerImagePath` (a form can only point at its own banner's folder) and the admin-list helpers `mapFeaturedAdminRows` and `shownFeaturedIds`.
+- The banner id is made with `crypto.randomUUID()` when the "new banner" page opens and is part of the form, so the image can be uploaded to `banners/<id>/` before the row exists.
+- The browser uploads the file with the session client, then the action saves the path. If the save fails, the form removes the file it just uploaded.
+- `getHomeContent()` became two cached reads, `getHomeBanners()` and `getFeaturedProducts()`, both tagged `site-content`, so one failing does not hide the other. A save calls `updateTag("site-content")` and `revalidatePath("/admin/site")`.
+- The product card already was a shared component (`ProductCard`), so nothing was extracted. The banner row is `src/components/site/banner-row.tsx`. `next.config.ts` got a `site-images` entry in `images.remotePatterns`.
+- `e2e/site-content.spec.ts` (task 7) was kept.
+
 ## Needs the owner
-- Approval of this spec, plan and tasks, including P1-P8.
-- An explicit "yes" this session before the `supabase db push` (task 1).
+- Approval of 008 and a hand check on staging.
 - Banner pictures and text for the demo (Q26).
