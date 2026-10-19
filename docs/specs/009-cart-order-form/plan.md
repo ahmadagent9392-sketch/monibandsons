@@ -1,6 +1,6 @@
 # 009 plan: Cart and order form
 
-Status: **building (spec, plan and tasks approved by owner 2026-10-19, including P1-P10)**. Design changes during the build: stop and propose an edit here.
+Status: **review (spec, plan and tasks approved by owner 2026-10-19, including P1-P10; built as below, with the differences listed under "As built")**.
 
 ## Approach
 Same split as 006-008. Anonymous visitors get **no table access**. The website reads the pickup shops and the cart products through read-only `SECURITY DEFINER` functions and writes an order only through one `SECURITY DEFINER` function, `place_order`, which validates everything, reads prices and stock itself and writes the order, its lines, its first status-history row and its number in one transaction. Staff read orders with their session client through RLS. Nobody writes the order tables directly in 009. The cart is client state in `localStorage` (P1).
@@ -65,8 +65,10 @@ Actors: anonymous, owner, branch_manager, cashier, online_staff, inactive user.
 - `order_counters` has no select grant for `authenticated` either (not only no policy).
 - `src/lib/orders/order.ts` (task 3): the cart can go to checkout only when **every** line can be ordered; an unavailable or out-of-stock line must be removed first (the cart page says which). The header count is the number of units. The cart travels to the server action as JSON in a hidden `cart` field (`readCartField`), cleaned the same way as browser storage. `cart-store.ts` is a small store built for `useSyncExternalStore`; when the browser refuses to save, the cart still works in the open tab until reload.
 - The cart page (task 4) reads `catalog_cart` **from the browser** with the anonymous public client (`createPublicClient`, no session), not through a server action as planned: the Next.js 16 docs say server actions are for mutations and are dispatched one at a time. The function is already granted to `anon` and returns public fields only, so nothing new is exposed. `/cart` is a static page shell; its content is rendered in the browser.
+- Checkout (task 5): the cart + catalogue read is a shared hook, `src/components/site/use-cart.ts`, used by `/cart` and `/checkout`. The pickup / delivery and shop checks in `checkoutSchema` are `refine` with `when`, so they are reported together with the other field errors (Zod skips them otherwise). The pickup / delivery radios are uncontrolled, because React's form reset after a failed submit unticks controlled ones. The confirmation lists the products and quantities as they were in the cart and the total from the database, but no line prices (a price may have changed). A filled trap field returns a confirmation without a number. `/checkout` is a static shell; the pickup shops are read through `getPickupShops()` in `src/lib/site/public-data.ts`, cached for 5 minutes like the contact page's shop list.
+- Admin (task 6): the list and detail column lists are constants in `order.ts` (`ADMIN_ORDER_COLUMNS`, `ADMIN_ORDER_DETAIL_COLUMNS`), with the shop name embedded through `branches(name)`. A hidden or malformed order id gives the standard "not found" page.
+- `e2e/orders.spec.ts` (task 7) was kept.
 
 ## Needs the owner
-- Approval of this spec, plan and tasks, including P1-P10.
-- An explicit "yes" this session before the `supabase db push` (task 1).
+- Approval of 009 and a hand check on staging.
 - The bank account details (Q27); placeholders until then.

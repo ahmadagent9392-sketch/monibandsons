@@ -1,6 +1,6 @@
 # 009 spec: Cart and order form
 
-Status: **building (spec, plan and tasks approved by owner 2026-10-19, including P1-P10)**. Covers Plan 3 coverage items 10 (cart and order form, pickup / delivery) and the COD and bank-transfer choice of item 11 (the slip upload is 011), and starts item 12: orders arrive as **Pending** and are visible to staff (`docs/roadmap.md`). Last feature of Milestone 2; builds on the public catalogue (006) and the website (007).
+Status: **review (spec, plan and tasks approved by owner 2026-10-19, including P1-P10; all 8 tasks built, waiting for the owner's approval and hand check)**. Covers Plan 3 coverage items 10 (cart and order form, pickup / delivery) and the COD and bank-transfer choice of item 11 (the slip upload is 011), and starts item 12: orders arrive as **Pending** and are visible to staff (`docs/roadmap.md`). Last feature of Milestone 2; builds on the public catalogue (006) and the website (007).
 
 ## Why
 Customers want to order from the website without an account: put products in a cart, say whether they collect or want delivery, choose cash on delivery or bank transfer, and get an order number. Staff must see these orders. Processing them (confirm, cancel, stock) comes in Milestone 3 (010-013).
@@ -29,14 +29,14 @@ Customers want to order from the website without an account: put products in a c
 - As staff (owner, branch_manager, online_staff) I see new Pending orders with the customer, pickup or delivery, payment method, lines and total.
 
 ## Acceptance criteria
-- [ ] An in-stock product can be added to the cart from its page; an out-of-stock product has no "Add to cart" button. The cart keeps its items after a page reload and shows current names, prices and a total; quantities can be changed (1 to 999) and items removed.
-- [ ] A visitor can place a COD pickup order and a bank-transfer delivery order (and the other two combinations); each gets a `WEB-<YYYY>-<NNNNNN>` number, is saved as Pending with one status-history entry, and the confirmation shows the number, lines and total (and the bank details for a bank transfer). The cart is then empty.
-- [ ] The database, not the browser, decides prices and totals; a changed price in the request has no effect.
-- [ ] An order is refused with a message and saves nothing (and uses no number) when: the cart is empty, a product is inactive, in an inactive category, out of stock or unknown, a quantity is outside 1 to 999, there are more than 30 lines, a product appears twice, name or phone is missing or bad, a delivery order has no address, a pickup order has no shop or names a godown or an inactive shop.
-- [ ] Anonymous visitors get nothing from any order table; they write orders only through one function, and the shop list for pickup comes from a read-only function with public fields only.
-- [ ] Owner and online_staff see every order in `/admin/orders`; branch_manager sees only the pickup orders of their branches and the delivery orders with no branch; cashier gets the "not allowed" page; anonymous goes to the login page. Nobody can change an order in 009.
-- [ ] Customer text (name, address, note) shows as text in the admin, never as HTML.
-- [ ] RLS integration tests cover every new table and function as anonymous, each staff role and an inactive user.
+- [x] An in-stock product can be added to the cart from its page; an out-of-stock product has no "Add to cart" button. The cart keeps its items after a page reload and shows current names, prices and a total; quantities can be changed (1 to 999) and items removed. (Browser, task 4.)
+- [x] A visitor can place a COD pickup order and a bank-transfer delivery order (and the other two combinations); each gets a `WEB-<YYYY>-<NNNNNN>` number, is saved as Pending with one status-history entry, and the confirmation shows the number, lines and total (and the bank details for a bank transfer). The cart is then empty. (Browser, task 5; e2e, task 7. The other two combinations, COD delivery and bank-transfer pickup: RLS tests and action unit tests, not in a browser.)
+- [x] The database, not the browser, decides prices and totals; a changed price in the request has no effect. (RLS tests: price, total and status fields in the request are ignored.)
+- [x] An order is refused with a message and saves nothing (and uses no number) when: the cart is empty, a product is inactive, in an inactive category, out of stock or unknown, a quantity is outside 1 to 999, there are more than 30 lines, a product appears twice, name or phone is missing or bad, a delivery order has no address, a pickup order has no shop or names a godown or an inactive shop. (RLS tests for every case, including "no number used"; the message for each code: unit tests; in a browser: the empty form, pickup without a shop and a product that went out of stock while the form was open.)
+- [x] Anonymous visitors get nothing from any order table; they write orders only through one function, and the shop list for pickup comes from a read-only function with public fields only. (RLS tests.)
+- [x] Owner and online_staff see every order in `/admin/orders`; branch_manager sees only the pickup orders of their branches and the delivery orders with no branch; cashier gets the "not allowed" page; anonymous goes to the login page. Nobody can change an order in 009. (RLS tests and browser, task 6.)
+- [x] Customer text (name, address, note) shows as text in the admin, never as HTML. (Browser, task 6: `<b>`, `<i>` and `<script>` shown as text, no such elements in the page.)
+- [x] RLS integration tests cover every new table and function as anonymous, each staff role and an inactive user. (`tests/rls/orders.rls.test.ts`, 89 tests.)
 - [ ] Hand check by the owner on staging.
 
 ## Out of scope
