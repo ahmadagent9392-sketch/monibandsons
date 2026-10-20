@@ -56,7 +56,10 @@ function ActionForm({
   }
 
   return (
-    <form action={formAction} className="w-full space-y-3 rounded-lg border p-3 sm:w-auto sm:min-w-80">
+    <form
+      action={formAction}
+      className={needsPanel ? "w-full space-y-3 rounded-lg border p-3 sm:w-auto sm:min-w-80" : "space-y-2"}
+    >
       <input type="hidden" name="orderId" value={orderId} />
       <input type="hidden" name="to" value={action.to} />
 
