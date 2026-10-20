@@ -17,7 +17,7 @@ export const ORDER_LIMITS = {
   reason: 500,
 } as const;
 
-const PHONE_PATTERN = /^[0-9+ -]{7,20}$/;
+export const PHONE_PATTERN = /^[0-9+ -]{7,20}$/;
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const FULFILMENTS = [
