@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { z } from "zod";
+import { getSiteUrl } from "@/lib/catalog/public";
 import {
   checkoutSchema,
   mapCartRows,
@@ -13,6 +15,7 @@ import {
   type CheckoutFormState,
 } from "@/lib/orders/order";
 import { getPublicEnv } from "@/lib/env";
+import { sendOrderAlert } from "@/lib/notify/order-email";
 import { isHoneypotFilled } from "@/lib/site/inquiry";
 import { getPickupShops } from "@/lib/site/public-data";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -83,16 +86,36 @@ export async function placeOrder(_prev: CheckoutFormState, formData: FormData): 
     };
   }
 
-  return {
-    order: {
-      ...order,
-      phone: parsed.data.phone,
-      fulfilment: parsed.data.fulfilment,
-      paymentMethod: parsed.data.paymentMethod,
-      shopName: parsed.data.branchId ? await shopName(parsed.data.branchId) : null,
-      deliveryAddress: parsed.data.deliveryAddress,
-    },
+  const placed = {
+    ...order,
+    phone: parsed.data.phone,
+    fulfilment: parsed.data.fulfilment,
+    paymentMethod: parsed.data.paymentMethod,
+    shopName: parsed.data.branchId ? await shopName(parsed.data.branchId) : null,
+    deliveryAddress: parsed.data.deliveryAddress,
   };
+
+  // New-order email (012 D1): after the response, so the customer does not wait,
+  // and only for an order that was really saved. sendOrderAlert never throws.
+  const placedAt = new Date().toISOString();
+  after(() =>
+    sendOrderAlert(
+      {
+        id: order.id,
+        number: order.number,
+        totalPaisa: order.totalPaisa,
+        customerName: parsed.data.name,
+        customerPhone: parsed.data.phone,
+        fulfilment: placed.fulfilment,
+        paymentMethod: placed.paymentMethod,
+        shopName: placed.shopName,
+        placedAt,
+      },
+      getSiteUrl(),
+    ),
+  );
+
+  return { order: placed };
 }
 
 /** Names of the cart products the catalogue still shows, to name the one that was refused. */
