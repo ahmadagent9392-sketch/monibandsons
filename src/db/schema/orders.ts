@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { branches } from "./branches";
 import { products } from "./catalog";
-import { orderFulfilment, orderStatus, paymentMethod } from "./enums";
+import { orderFulfilment, orderStatus, paymentMethod, paymentProofStatus } from "./enums";
 
 // Money is integer paisa (bigint), as in sales.ts. Rows are written only by the
 // place_order function (hand-written SQL), never directly by the app (009).
@@ -32,6 +32,8 @@ export const orders = pgTable(
     status: orderStatus("status").notNull().default("pending"),
     fulfilment: orderFulfilment("fulfilment").notNull(),
     paymentMethod: paymentMethod("payment_method").notNull(),
+    // Slip review flag (010 D3); null for COD. Set by 011, read by change_order_status.
+    paymentProofStatus: paymentProofStatus("payment_proof_status"),
     branchId: uuid("branch_id").references(() => branches.id, { onDelete: "restrict" }),
     customerName: text("customer_name").notNull(),
     customerPhone: text("customer_phone").notNull(),
@@ -61,6 +63,10 @@ export const orders = pgTable(
     ),
     check("orders_note_length", sql`${t.note} is null or char_length(${t.note}) between 1 and 500`),
     check("orders_total_non_negative", sql`${t.totalPaisa} >= 0`),
+    check(
+      "orders_proof_only_bank_transfer",
+      sql`${t.paymentMethod} = 'bank_transfer' or ${t.paymentProofStatus} is null`,
+    ),
     check(
       "orders_fulfilment_fields",
       sql`(${t.fulfilment} = 'pickup' and ${t.branchId} is not null and ${t.deliveryAddress} is null)

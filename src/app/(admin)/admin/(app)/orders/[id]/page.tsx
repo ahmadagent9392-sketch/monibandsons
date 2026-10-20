@@ -8,18 +8,22 @@ import {
   ADMIN_ORDER_DETAIL_COLUMNS,
   fulfilmentLabel,
   mapAdminOrderDetail,
+  mapBranchChoices,
+  nextActions,
   paymentLabel,
   statusLabel,
+  type BranchChoice,
 } from "@/lib/orders/order";
 import { formatReceived } from "@/lib/site/inquiries-admin";
 import { telLink } from "@/lib/site/links";
 import { createClient } from "@/lib/supabase/server";
+import { OrderActions } from "./order-actions";
 
-// One online order, read only (009 D3). Session client: an order this person
-// may not see (009 P8) is simply not found. Customer text is shown as plain
-// text only.
+// One online order with its status buttons (010). Session client: an order this
+// person may not see (009 P8) is simply not found. Customer text is shown as
+// plain text only.
 export default async function OrderPage({ params }: PageProps<"/admin/orders/[id]">) {
-  await requireSection("orders");
+  const staff = await requireSection("orders");
 
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -31,6 +35,19 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   if (!order) notFound();
 
   const tel = telLink(order.customerPhone);
+
+  // Buttons are a convenience; change_order_status decides (010 P2). The branch
+  // list is read only when a delivery Confirm needs it.
+  const actions = nextActions(order, staff.role, staff.branchIds);
+  let branches: BranchChoice[] = [];
+  if (actions.some((action) => action.needsBranch)) {
+    const { data: branchRows, error: branchError } = await supabase
+      .from("branches")
+      .select("id, name, is_active")
+      .eq("is_active", true);
+    if (branchError) throw new Error("Could not load the branches");
+    branches = mapBranchChoices(branchRows, staff.role, staff.branchIds);
+  }
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10">
@@ -75,7 +92,9 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
             ? (order.shopName ?? "Unknown shop")
             : (order.deliveryAddress ?? "")}
           {order.fulfilment === "delivery" && (
-            <span className="mt-1 block text-xs text-zinc-500">No branch assigned yet.</span>
+            <span className="mt-1 block text-xs text-zinc-500">
+              {order.shopName ? `Fulfilled from ${order.shopName}.` : "No branch assigned yet."}
+            </span>
           )}
         </dd>
         <dt className="text-zinc-500">Payment</dt>
@@ -87,6 +106,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           </>
         )}
       </dl>
+
+      <OrderActions orderId={order.id} status={order.status} actions={actions} branches={branches} />
 
       <h2 className="mt-8 mb-3 font-semibold">Products</h2>
       <div className="overflow-x-auto">

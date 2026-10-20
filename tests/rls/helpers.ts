@@ -137,6 +137,8 @@ export async function cleanupTestProducts(prefix: string): Promise<void> {
       .in("product_id", ids);
     const orderIds = [...new Set((orderLines ?? []).map((l) => l.order_id))];
     if (orderIds.length > 0) {
+      // Status changes (010) write audit rows keyed by the order id.
+      await admin.from("audit_log").delete().in("entity_id", orderIds);
       await admin.from("orders").delete().in("id", orderIds);
     }
     await admin.from("stock_movements").delete().in("product_id", ids);
@@ -149,7 +151,12 @@ export async function cleanupTestProducts(prefix: string): Promise<void> {
 
 /** Remove test orders by customer-name prefix (lines and history go with them). */
 export async function cleanupTestOrders(prefix: string): Promise<void> {
-  await adminClient().from("orders").delete().like("customer_name", `${prefix}%`);
+  const admin = adminClient();
+  const { data } = await admin.from("orders").select("id").like("customer_name", `${prefix}%`);
+  const ids = (data ?? []).map((o) => o.id);
+  // Status changes (010) write audit rows keyed by the order id.
+  if (ids.length > 0) await admin.from("audit_log").delete().in("entity_id", ids);
+  await admin.from("orders").delete().like("customer_name", `${prefix}%`);
 }
 
 export async function signedInClients(
