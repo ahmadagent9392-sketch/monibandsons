@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 const sendMail = vi.fn();
-const createTransport = vi.fn((_options: unknown) => ({ sendMail }));
+const createTransport = vi.fn((options: unknown) => (options, { sendMail }));
 vi.mock("nodemailer", () => ({ default: { createTransport: (options: unknown) => createTransport(options) } }));
 
 import { buildOrderAlertEmail, sendOrderAlert, type OrderAlert } from "./order-email";
