@@ -122,6 +122,43 @@ export const orderStatusHistory = pgTable(
   (t) => [index("order_status_history_order_idx").on(t.orderId, t.createdAt)],
 ).enableRLS();
 
+// Every bank-transfer slip and its decision (011). Written only by the
+// submit_payment_proof and review_payment_proof functions (hand-written SQL);
+// orders.payment_proof_status mirrors the newest row. Slips are never deleted (P9).
+export const paymentProofs = pgTable(
+  "payment_proofs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "restrict" }),
+    // <orderId>/<uuid>.<ext> in the private payment-slips bucket.
+    storagePath: text("storage_path").notNull().unique(),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    status: paymentProofStatus("status").notNull().default("submitted"),
+    reviewReason: text("review_reason"),
+    // auth.uid() of the reviewer; null until reviewed.
+    reviewedBy: uuid("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("payment_proofs_order_idx").on(t.orderId, t.createdAt),
+    check(
+      "payment_proofs_content_type",
+      sql`${t.contentType} in ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')`,
+    ),
+    check("payment_proofs_size_range", sql`${t.sizeBytes} between 1 and 5242880`),
+    check(
+      "payment_proofs_reason_length",
+      sql`${t.reviewReason} is null or char_length(${t.reviewReason}) between 1 and 500`,
+    ),
+  ],
+).enableRLS();
+
 // Last used order sequence per year. Only place_order touches it.
 export const orderCounters = pgTable("order_counters", {
   year: integer("year").primaryKey(),
