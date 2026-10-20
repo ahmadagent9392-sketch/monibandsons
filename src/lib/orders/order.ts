@@ -17,7 +17,7 @@ export const ORDER_LIMITS = {
   reason: 500,
 } as const;
 
-const PHONE_PATTERN = /^[0-9+ -]{7,20}$/;
+export const PHONE_PATTERN = /^[0-9+ -]{7,20}$/;
 const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const FULFILMENTS = [
@@ -406,6 +406,8 @@ export type CheckoutFormState =
   | {
       /** Set when the order was placed. */
       order?: PlacedOrder & {
+        /** As typed by the customer; fills the slip upload box (011). */
+        phone: string;
         fulfilment: Fulfilment;
         paymentMethod: PaymentMethod;
         shopName: string | null;

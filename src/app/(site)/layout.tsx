@@ -71,6 +71,11 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
                   Contact and shops
                 </Link>
               </li>
+              <li>
+                <Link href="/payment-slip" className="hover:underline">
+                  Upload payment slip
+                </Link>
+              </li>
               {whatsapp && (
                 <li>
                   <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="hover:underline">

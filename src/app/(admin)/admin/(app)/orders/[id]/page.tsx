@@ -17,7 +17,9 @@ import {
 import { formatReceived } from "@/lib/site/inquiries-admin";
 import { telLink } from "@/lib/site/links";
 import { createClient } from "@/lib/supabase/server";
+import { mapPaymentProofs, PAYMENT_PROOF_COLUMNS, slipPermissions } from "@/lib/orders/slip";
 import { OrderActions } from "./order-actions";
+import { SlipReview, type ProofView } from "./slip-review";
 
 // One online order with its status buttons (010). Session client: an order this
 // person may not see (009 P8) is simply not found. Customer text is shown as
@@ -47,6 +49,32 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
       .eq("is_active", true);
     if (branchError) throw new Error("Could not load the branches");
     branches = mapBranchChoices(branchRows, staff.role, staff.branchIds);
+  }
+
+  // Payment slips of a bank-transfer order (011). Rows and files are read with the
+  // viewer's own session, so RLS and the storage policy decide; links last 5 minutes.
+  const slip = slipPermissions(order, staff.role, staff.branchIds);
+  let proofViews: ProofView[] = [];
+  if (slip.canView) {
+    const { data: proofRows, error: proofError } = await supabase
+      .from("payment_proofs")
+      .select(PAYMENT_PROOF_COLUMNS)
+      .eq("order_id", order.id);
+    if (proofError) throw new Error("Could not load the payment slips");
+    const proofs = mapPaymentProofs(proofRows);
+    const urls = new Map<string, string>();
+    if (proofs.length > 0) {
+      const { data: signed } = await supabase.storage
+        .from("payment-slips")
+        .createSignedUrls(proofs.map((proof) => proof.storagePath), 300);
+      for (const item of signed ?? []) if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+    }
+    proofViews = proofs.map((proof) => ({
+      ...proof,
+      url: urls.get(proof.storagePath) ?? null,
+      receivedAt: formatReceived(proof.createdAt),
+      decidedAt: proof.reviewedAt ? formatReceived(proof.reviewedAt) : null,
+    }));
   }
 
   return (
@@ -106,6 +134,15 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
           </>
         )}
       </dl>
+
+      {slip.canView && (
+        <SlipReview
+          orderId={order.id}
+          proofs={proofViews}
+          canReview={slip.canReview}
+          awaiting={order.status === "pending"}
+        />
+      )}
 
       <OrderActions orderId={order.id} status={order.status} actions={actions} branches={branches} />
 

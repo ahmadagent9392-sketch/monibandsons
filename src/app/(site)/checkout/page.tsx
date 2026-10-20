@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getPickupShops } from "@/lib/site/public-data";
 import type { PickupShop } from "@/lib/orders/order";
+import { uploadPaymentSlip } from "../payment-slip/actions";
 import { placeOrder } from "./actions";
 import { CheckoutForm } from "./checkout-form";
 
@@ -20,7 +21,7 @@ async function CheckoutWithShops() {
     // Delivery still works; the form says pickup is not available right now.
     shops = null;
   }
-  return <CheckoutForm action={placeOrder} shops={shops} />;
+  return <CheckoutForm action={placeOrder} slipAction={uploadPaymentSlip} shops={shops} />;
 }
 
 export default function CheckoutPage() {

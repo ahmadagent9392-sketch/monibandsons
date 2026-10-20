@@ -17,10 +17,14 @@ import {
   type CheckoutFormState,
   type PickupShop,
 } from "@/lib/orders/order";
+import { SlipUploadForm } from "@/components/site/slip-upload-form";
 import { HONEYPOT_FIELD } from "@/lib/site/inquiry";
+import type { SlipUploadState } from "@/lib/orders/slip";
 
 type Props = {
   action: (prev: CheckoutFormState, formData: FormData) => Promise<CheckoutFormState>;
+  /** Saves a bank-transfer slip (011); used on the confirmation. */
+  slipAction: (prev: SlipUploadState, formData: FormData) => Promise<SlipUploadState>;
   /** Null when the shop list could not be loaded; pickup is then not offered. */
   shops: PickupShop[] | null;
 };
@@ -30,7 +34,7 @@ type SummaryLine = { name: string; quantity: number };
 const textareaClass =
   "w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive";
 
-export function CheckoutForm({ action, shops }: Props) {
+export function CheckoutForm({ action, slipAction, shops }: Props) {
   const { hydrated, cart, products } = useCart();
   // What was in the cart when the order was sent, for the confirmation: the
   // cart itself is emptied once the order is placed.
@@ -49,7 +53,7 @@ export function CheckoutForm({ action, shops }: Props) {
     if (placed) cartStore.clear();
   }, [placed]);
 
-  if (placed) return <Confirmation order={placed} lines={summary} />;
+  if (placed) return <Confirmation order={placed} lines={summary} slipAction={slipAction} />;
 
   if (!hydrated || products.status === "loading") {
     return <p className="text-sm text-muted-foreground">Loading your cart…</p>;
@@ -297,9 +301,11 @@ export function CheckoutForm({ action, shops }: Props) {
 function Confirmation({
   order,
   lines,
+  slipAction,
 }: {
   order: NonNullable<NonNullable<CheckoutFormState>["order"]>;
   lines: SummaryLine[];
+  slipAction: Props["slipAction"];
 }) {
   return (
     <div role="status" className="space-y-5 rounded-lg border p-5">
@@ -338,13 +344,21 @@ function Confirmation({
           <p>Account title: {BANK.accountTitle}</p>
           <p>Account number: {BANK.accountNumber}</p>
           <p className="pt-2">
-            Use your order number as the reference. Our staff will contact you about the payment slip.
+            Use your order number as the reference. After you pay, upload your payment slip below, or later from
+            the &ldquo;Upload payment slip&rdquo; page. We will check it and call you.
           </p>
         </div>
       ) : (
         <p className="text-sm">
           You pay in cash {order.fulfilment === "pickup" ? "when you collect the order" : "on delivery"}.
         </p>
+      )}
+
+      {order.paymentMethod === "bank_transfer" && order.number && (
+        <div className="space-y-2">
+          <p className="font-medium">Upload your payment slip</p>
+          <SlipUploadForm action={slipAction} initialNumber={order.number} initialPhone={order.phone} />
+        </div>
       )}
 
       <Link href="/products" className="text-sm font-medium underline">

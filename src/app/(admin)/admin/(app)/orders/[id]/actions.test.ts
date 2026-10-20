@@ -13,7 +13,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { changeOrderStatus } from "./actions";
+import { changeOrderStatus, reviewPaymentSlip } from "./actions";
 
 const ORDER = "6f1f8b6e-6c5c-4d1c-9a4e-2b1f3c4d5e6f";
 const SHOP = "44444444-4444-4444-8444-444444444444";
@@ -157,5 +157,79 @@ describe("changeOrderStatus: database refusals", () => {
     const result = await changeOrderStatus(undefined, form(valid));
     expect(result).toEqual({ error: "We could not change the order. Please try again." });
     expect(revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+const review = { orderId: ORDER, decision: "approved", reason: "" };
+
+describe("reviewPaymentSlip: who may call it", () => {
+  it.each(["cashier", "online_staff"])("rejects %s before any database call", async (role) => {
+    const { rpcCalls } = fakeSupabase(role);
+    await expect(reviewPaymentSlip(undefined, form(review))).rejects.toThrow("REDIRECT:/admin/not-allowed");
+    expect(rpcCalls).toEqual([]);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("sends a signed-out visitor to the login page and a user with no profile to no-access", async () => {
+    const anon = fakeSupabase("anon");
+    await expect(reviewPaymentSlip(undefined, form(review))).rejects.toThrow("REDIRECT:/admin/login");
+    expect(anon.rpcCalls).toEqual([]);
+    const none = fakeSupabase(null);
+    await expect(reviewPaymentSlip(undefined, form(review))).rejects.toThrow("REDIRECT:/admin/login?reason=no-access");
+    expect(none.rpcCalls).toEqual([]);
+  });
+});
+
+describe.each(["owner", "branch_manager"])("reviewPaymentSlip as %s", (role) => {
+  it("calls review_payment_proof with the cleaned values and refreshes both pages", async () => {
+    const { rpcCalls } = fakeSupabase(role);
+    const result = await reviewPaymentSlip(undefined, form({ ...review, decision: "rejected", reason: "  Blurry " }));
+    expect(result).toEqual({ done: "rejected" });
+    expect(rpcCalls).toEqual([
+      { fn: "review_payment_proof", args: { p_order_id: ORDER, p_decision: "rejected", p_reason: "Blurry" } },
+    ]);
+    expect(revalidatePath).toHaveBeenCalledWith(`/admin/orders/${ORDER}`);
+    expect(revalidatePath).toHaveBeenCalledWith("/admin/orders");
+  });
+
+  it("sends an empty reason as null", async () => {
+    const { rpcCalls } = fakeSupabase(role);
+    await reviewPaymentSlip(undefined, form(review));
+    expect(rpcCalls[0].args).toEqual({ p_order_id: ORDER, p_decision: "approved", p_reason: null });
+  });
+});
+
+describe("reviewPaymentSlip: bad input and refusals", () => {
+  it.each([
+    ["a bad order id", { orderId: "nope" }],
+    ["submitted as a decision", { decision: "submitted" }],
+    ["no decision", { decision: "" }],
+    ["a reason over 500 characters", { reason: "x".repeat(501) }],
+  ])("refuses %s without calling the database", async (_label, change) => {
+    const { rpcCalls } = fakeSupabase("owner");
+    const result = await reviewPaymentSlip(undefined, form({ ...review, ...change }));
+    expect(result?.error).toBeTruthy();
+    expect(result?.done).toBeUndefined();
+    expect(rpcCalls).toEqual([]);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("points a long reason at the reason box", async () => {
+    fakeSupabase("owner");
+    expect((await reviewPaymentSlip(undefined, form({ ...review, reason: "x".repeat(501) })))?.field).toBe("reason");
+  });
+
+  it("turns a stale review into plain text and refreshes nothing", async () => {
+    fakeSupabase("owner", { code: "23514", message: "order:bad_transition" });
+    const result = await reviewPaymentSlip(undefined, form(review));
+    expect(result?.error).toMatch(/already been reviewed/);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("turns a role refusal into plain text and never shows database text", async () => {
+    fakeSupabase("branch_manager", { code: "42501", message: "permission denied for function review_payment_proof" });
+    const result = await reviewPaymentSlip(undefined, form(review));
+    expect(result?.error).toMatch(/not allowed/);
+    expect(result?.error).not.toMatch(/permission denied/);
   });
 });

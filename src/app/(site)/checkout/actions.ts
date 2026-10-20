@@ -33,6 +33,7 @@ export async function placeOrder(_prev: CheckoutFormState, formData: FormData): 
         id: "",
         number: "",
         totalPaisa: 0,
+        phone: "",
         fulfilment: values.fulfilment === "pickup" ? "pickup" : "delivery",
         paymentMethod: values.paymentMethod === "bank_transfer" ? "bank_transfer" : "cod",
         shopName: null,
@@ -85,6 +86,7 @@ export async function placeOrder(_prev: CheckoutFormState, formData: FormData): 
   return {
     order: {
       ...order,
+      phone: parsed.data.phone,
       fulfilment: parsed.data.fulfilment,
       paymentMethod: parsed.data.paymentMethod,
       shopName: parsed.data.branchId ? await shopName(parsed.data.branchId) : null,
