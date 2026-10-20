@@ -1,6 +1,6 @@
 # 011 plan: Bank-transfer slip upload and review
 
-Status: **draft, waiting for owner approval.**
+Status: **built, waiting for the owner's approval (see "As built" at the end).**
 
 ## Approach
 Same split as 009/010. The database decides; the pages are a convenience.
@@ -47,7 +47,20 @@ Actors: anonymous, owner, branch_manager (own and other shop), online_staff, cas
 `src/db/schema/orders.ts`, `supabase/migrations/*` (generated + `payment_proofs`), `src/lib/orders/slip.ts` (+ tests), `src/app/(site)/payment-slip/**`, `src/app/(site)/checkout/checkout-form.tsx`, `src/app/(admin)/admin/(app)/orders/[id]/**`, `next.config.*`, `tests/rls/payment-proofs.rls.test.ts`, `tests/rls/helpers.ts`, `e2e/*`, `docs/*`.
 
 ## Needs the owner
-- N1: the upload uses the **secret-key client** (`src/lib/supabase/admin.ts`) from a public action, only to put the file into `payment-slips` after `payment_slip_target` said yes. Today that file's comment limits it to Auth admin work, so the comment would change. The alternative (an anonymous storage insert policy) would let anyone upload into the bucket, which is worse. OK?
-- N2: raise the server-action body limit to about 6 MB for the 5 MB file (D4).
-- N3: a "Upload payment slip" link in the site footer as well as on the confirmation screen? (Proposed: yes, footer link.)
+- N1 (approved): the upload uses the **secret-key client** (`src/lib/supabase/admin.ts`) from a public action, only to put the file into `payment-slips` after `payment_slip_target` said yes. Today that file's comment limits it to Auth admin work, so the comment would change. The alternative (an anonymous storage insert policy) would let anyone upload into the bucket, which is worse. OK?
+- N2 (approved): raise the server-action body limit to about 6 MB for the 5 MB file (D4).
+- N3 (approved): a "Upload payment slip" link in the site footer as well as on the confirmation screen? (Proposed: yes, footer link.)
 - The push of task 1 needs the owner's yes, dry run first, `STAGING_PROJECT_REF` only.
+
+## As built (differences from the plan above)
+- The Drizzle migration is `20261020154928_romantic_donald_blake.sql` and the hand-written one `20261020155000_payment_proofs.sql`; both are on staging.
+- `review_payment_proof` returns `(changed_order_id, new_proof_status)`, not `(order_id, ...)`: the same clash with table columns as in 009 and 010.
+- `submit_payment_proof` returns the new proof id. It checks the stored file's size from `storage.objects.metadata`.
+- `payment_slip_target` and `submit_payment_proof` are executable by anonymous and authenticated; `review_payment_proof` by authenticated only.
+- `src/lib/orders/slip.ts` also holds `slipPermissions` (who sees the section and the buttons), `proofStatusLabel` and the file sniffing. `PHONE_PATTERN` in `order.ts` is now exported. The checkout result carries the typed phone so the confirmation box can be filled in.
+- The upload form is one shared client component, `src/components/site/slip-upload-form.tsx`; the checkout page passes the server action in as a prop. The body limit is set in `next.config.ts` as `experimental.serverActions.bodySizeLimit: "6mb"`.
+- Staff: `orders/[id]/slip-review.tsx` plus the proofs read and signed links in `page.tsx`; `reviewPaymentSlip` is in the existing `actions.ts`.
+- Tests: 49 RLS tests (`tests/rls/payment-proofs.rls.test.ts`), unit tests for the library and both actions, `e2e/payment-slip.spec.ts`.
+
+## Not verified
+- A real phone photo or bank-app PDF; a ~5 MB upload through the server action on staging or Vercel (Vercel's own request-size limit is not checked); a PDF slip in the staff view; a manager linked to several shops; narrow-screen layout of the new screens; the Supabase advisors (no permission on staging); the owner's hand check. The `Date.now()` admin dev warning is still there.

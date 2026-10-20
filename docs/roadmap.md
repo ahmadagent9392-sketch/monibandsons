@@ -46,7 +46,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 008 | Website content admin (**bonus**) | 2 | done |
 | 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | done |
 | 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | done |
-| 011 | Bank-transfer slip upload + review | 3 | spec |
+| 011 | Bank-transfer slip upload + review | 3 | review |
 | 012 | Staff order board + new-order alerts | 3 | todo |
 | 013 | Customer order tracking page | 3 | todo |
 | 014 | Hardening: backups, rate limits, monitoring, performance | 3 | todo |
@@ -150,7 +150,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - There is no reservation step.
 - Every status change goes into the audit log.
 
-**011: Bank-transfer slip upload and review** (spec, waiting for owner approval; spec, plan and tasks in `docs/specs/011-slip-upload/`)
+**011: Bank-transfer slip upload and review** (built 2026-10-20, status `review`, waiting for the owner's approval; spec, plan and tasks in `docs/specs/011-slip-upload/`)
 - Owner decisions (2026-10-20): upload on the confirmation screen and on a public page (order number + phone); re-upload after a rejection; owner, branch_manager and online_staff see the slip; JPEG/PNG/WebP/PDF up to 5 MB.
 - The customer uploads a slip to Supabase Storage.
 - `payment_proof_status` on the Pending order: `submitted` → `approved` / `rejected`.

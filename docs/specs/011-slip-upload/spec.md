@@ -1,6 +1,6 @@
 # 011 spec: Bank-transfer slip upload and review
 
-Status: **spec, waiting for owner approval (D1-D4 decided 2026-10-20; P1-P10 to approve)**. Covers the rest of Plan 3 coverage item 11 (COD and bank-transfer slip upload; `docs/roadmap.md`). Builds on the orders from 009 and the `payment_proof_status` flag and Confirm gate from 010. The order board and alerts are 012, tracking 013, rate limits 014.
+Status: **built, waiting for the owner's approval (D1-D4 decided and P1-P10, N1-N3 approved 2026-10-20)**. Covers the rest of Plan 3 coverage item 11 (COD and bank-transfer slip upload; `docs/roadmap.md`). Builds on the orders from 009 and the `payment_proof_status` flag and Confirm gate from 010. The order board and alerts are 012, tracking 013, rate limits 014.
 
 ## Why
 Since 010, a bank-transfer order can only be confirmed when `payment_proof_status = approved`, but nothing sets that flag, so bank-transfer orders can only be cancelled. The customer must be able to send the bank slip from the website, and the owner or a branch manager must be able to look at it and approve or reject it. Then staff confirm the order as usual.
@@ -31,15 +31,15 @@ Since 010, a bank-transfer order can only be confirmed when `payment_proof_statu
 - As online_staff I can see whether a slip has come in and look at it, but I wait for a manager to approve it.
 
 ## Acceptance criteria
-- [ ] A customer can upload a JPEG, PNG, WebP or PDF slip up to 5 MB from the confirmation screen and from the slip page; the order's flag becomes `submitted`. (Browser; RLS tests for the functions.)
-- [ ] Wrong number, wrong phone, a COD order, a non-Pending order, or a slip already `submitted` / `approved` is refused with the same message and stores nothing (no file left in storage, no row). (RLS tests; action tests.)
-- [ ] A file over 5 MB, of another type, or renamed to look like an image is refused. (Unit and action tests.)
-- [ ] After a rejection the customer can upload again; both slips stay. (RLS tests; browser.)
-- [ ] Owner, branch_manager and online_staff can view the slip of an order they can read; cashier, an inactive user and anonymous cannot read the file or the rows. (RLS tests incl. storage.)
-- [ ] Owner and branch_manager (own branch, or a delivery order with no branch) can approve or reject; online_staff, cashier, inactive, anonymous and a manager of another branch cannot. (RLS tests; browser for the buttons.)
-- [ ] After Approve the order can be confirmed; with `submitted` or `rejected` it still cannot. (RLS tests; browser.)
-- [ ] Every upload and every decision writes one audit-log row; nobody can insert or change slip rows, the flag or the files directly. (RLS tests.)
-- [ ] RLS integration tests cover the new table, functions and bucket as anonymous, each staff role and an inactive user.
+- [x] A customer can upload a JPEG, PNG, WebP or PDF slip up to 5 MB from the confirmation screen and from the slip page; the order's flag becomes `submitted`. (Browser; RLS tests for the functions.)
+- [x] Wrong number, wrong phone, a COD order, a non-Pending order, or a slip already `submitted` / `approved` is refused with the same message and stores nothing (no file left in storage, no row). (RLS tests; action tests.)
+- [x] A file over 5 MB, of another type, or renamed to look like an image is refused. (Unit and action tests.)
+- [x] After a rejection the customer can upload again; both slips stay. (RLS tests; browser.)
+- [x] Owner, branch_manager and online_staff can view the slip of an order they can read; cashier, an inactive user and anonymous cannot read the file or the rows. (RLS tests incl. storage.)
+- [x] Owner and branch_manager (own branch, or a delivery order with no branch) can approve or reject; online_staff, cashier, inactive, anonymous and a manager of another branch cannot. (RLS tests; browser for the buttons.)
+- [x] After Approve the order can be confirmed; with `submitted` or `rejected` it still cannot. (RLS tests; browser.)
+- [x] Every upload and every decision writes one audit-log row; nobody can insert or change slip rows, the flag or the files directly. (RLS tests.)
+- [x] RLS integration tests cover the new table, functions and bucket as anonymous, each staff role and an inactive user.
 - [ ] Hand check by the owner on staging.
 
 ## Out of scope
