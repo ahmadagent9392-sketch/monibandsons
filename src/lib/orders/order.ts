@@ -445,8 +445,8 @@ export function totalOrderPages(total: number): number {
 
 /** The columns the admin list and detail page read (with the shop name embedded). */
 export const ADMIN_ORDER_COLUMNS =
-  "id, number, created_at, status, fulfilment, payment_method, customer_name, customer_phone, total_paisa, branches(name)";
-export const ADMIN_ORDER_DETAIL_COLUMNS = `${ADMIN_ORDER_COLUMNS}, branch_id, payment_proof_status, customer_email, delivery_address, note, order_items(product_id, product_name, unit, unit_price_paisa, quantity, line_total_paisa), order_status_history(from_status, to_status, reason, created_at)`;
+  "id, number, created_at, status, fulfilment, payment_method, customer_name, customer_phone, total_paisa, branch_id, payment_proof_status, branches(name)";
+export const ADMIN_ORDER_DETAIL_COLUMNS = `${ADMIN_ORDER_COLUMNS}, customer_email, delivery_address, note, order_items(product_id, product_name, unit, unit_price_paisa, quantity, line_total_paisa), order_status_history(from_status, to_status, reason, created_at)`;
 
 export type AdminOrderRow = {
   id: string;
@@ -459,6 +459,10 @@ export type AdminOrderRow = {
   customerName: string;
   customerPhone: string;
   totalPaisa: number;
+  /** The order's branch: the picked shop for pickup, set at Confirm for delivery, else null. */
+  branchId: string | null;
+  /** Bank-transfer slip flag (010 D3); always null for cash on delivery. */
+  paymentProofStatus: PaymentProofStatus | null;
 };
 
 const statusEnum = z.enum(ORDER_STATUSES.map((s) => s.value) as [OrderStatus, ...OrderStatus[]]);
@@ -473,6 +477,8 @@ const adminOrderRow = z.object({
   customer_name: z.string(),
   customer_phone: z.string(),
   total_paisa: z.coerce.number().int().nonnegative(),
+  branch_id: z.uuid().nullable(),
+  payment_proof_status: z.enum(["submitted", "approved", "rejected"]).nullable(),
   // Embedded `branches(name)`: null for delivery orders.
   branches: z.object({ name: z.string() }).nullable(),
 });
@@ -493,16 +499,14 @@ export function mapAdminOrderRows(rows: unknown): AdminOrderRow[] {
       customerName: row.customer_name,
       customerPhone: row.customer_phone,
       totalPaisa: row.total_paisa,
+      branchId: row.branch_id?.toLowerCase() ?? null,
+      paymentProofStatus: row.payment_proof_status,
     }));
 }
 
 export type PaymentProofStatus = "submitted" | "approved" | "rejected";
 
 export type AdminOrderDetail = AdminOrderRow & {
-  /** The order's branch: the picked shop for pickup, set at Confirm for delivery, else null. */
-  branchId: string | null;
-  /** Bank-transfer slip flag (010 D3); always null for cash on delivery. */
-  paymentProofStatus: PaymentProofStatus | null;
   customerEmail: string | null;
   deliveryAddress: string | null;
   note: string | null;
@@ -518,8 +522,6 @@ export type AdminOrderDetail = AdminOrderRow & {
 };
 
 const adminOrderDetailRow = adminOrderRow.extend({
-  branch_id: z.uuid().nullable(),
-  payment_proof_status: z.enum(["submitted", "approved", "rejected"]).nullable(),
   customer_email: z.string().nullable(),
   delivery_address: z.string().nullable(),
   note: z.string().nullable(),
@@ -553,8 +555,6 @@ export function mapAdminOrderDetail(row: unknown): AdminOrderDetail | null {
   const [base] = mapAdminOrderRows([parsed]);
   return {
     ...base,
-    branchId: parsed.branch_id?.toLowerCase() ?? null,
-    paymentProofStatus: parsed.payment_proof_status,
     customerEmail: parsed.customer_email,
     deliveryAddress: parsed.delivery_address,
     note: parsed.note,

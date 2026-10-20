@@ -512,6 +512,8 @@ const listRow = {
   customer_name: "<b>Ali</b>",
   customer_phone: "0300 1234567",
   total_paisa: 3750,
+  branch_id: SHOP,
+  payment_proof_status: null,
   branches: { name: "Main shop" },
 };
 
@@ -542,7 +544,7 @@ describe("admin list paging", () => {
 
 describe("admin mappers", () => {
   it("maps list rows, with the shop name or null for delivery", () => {
-    expect(mapAdminOrderRows([listRow, { ...listRow, id: B, fulfilment: "delivery", branches: null }])).toEqual([
+    expect(mapAdminOrderRows([listRow, { ...listRow, id: B, fulfilment: "delivery", branch_id: null, branches: null }])).toEqual([
       {
         id: A,
         number: "WEB-2026-000029",
@@ -554,8 +556,10 @@ describe("admin mappers", () => {
         customerName: "<b>Ali</b>",
         customerPhone: "0300 1234567",
         totalPaisa: 3750,
+        branchId: SHOP,
+        paymentProofStatus: null,
       },
-      expect.objectContaining({ id: B, fulfilment: "delivery", shopName: null }),
+      expect.objectContaining({ id: B, fulfilment: "delivery", shopName: null, branchId: null }),
     ]);
     expect(() => mapAdminOrderRows([{ ...listRow, status: "lost" }])).toThrow();
   });
