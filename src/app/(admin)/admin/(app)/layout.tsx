@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
-import { sectionsFor } from "@/lib/auth/permissions";
+import { canAccess, sectionsFor } from "@/lib/auth/permissions";
 import { requireStaff } from "@/lib/auth/staff";
+import { formatBadge } from "@/lib/orders/board";
+import { countPendingOrders, ordersNavLabel } from "@/lib/orders/new-orders";
+import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
 // Guarded staff shell. The login page lives outside this route group.
@@ -17,6 +20,9 @@ export default function StaffLayout({ children }: LayoutProps<"/admin">) {
 
 async function StaffShell({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff();
+  // New-order badge (012 D2, P6): Pending orders this person can see, counted
+  // with their own session. Only for roles that have the orders section.
+  const pending = canAccess(staff.role, "orders") ? await countPendingOrders(await createClient()) : null;
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
@@ -39,8 +45,22 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
         className="flex gap-4 border-b px-4 py-2 text-sm print:hidden"
       >
         {sectionsFor(staff.role).map((section) => (
-          <Link key={section.key} href={section.href} className="hover:underline">
+          <Link
+            key={section.key}
+            href={section.href}
+            aria-label={section.key === "orders" ? ordersNavLabel(section.label, pending) : undefined}
+            className="hover:underline"
+          >
             {section.label}
+            {section.key === "orders" && pending !== null && formatBadge(pending) && (
+              <span
+                aria-hidden="true"
+                data-testid="orders-badge"
+                className="ml-1.5 inline-block min-w-5 rounded-full bg-red-600 px-1.5 text-center text-xs font-medium text-white tabular-nums"
+              >
+                {formatBadge(pending)}
+              </span>
+            )}
           </Link>
         ))}
       </nav>

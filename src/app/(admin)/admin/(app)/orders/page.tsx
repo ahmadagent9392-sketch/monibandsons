@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AutoRefresh } from "@/components/admin/auto-refresh";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
 import { formatPaisa } from "@/lib/money";
@@ -83,6 +84,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10">
+      <AutoRefresh />
       <h1 className="text-2xl font-semibold">Online orders</h1>
       <p className="mt-1 text-sm text-zinc-500">
         Orders placed on the website, newest first. Open an order to confirm or cancel it; the button on a row moves it
