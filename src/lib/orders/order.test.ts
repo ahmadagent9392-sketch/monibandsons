@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import type { StaffRole } from "@/lib/auth/permissions";
 import {
   addToCart,
   buildCartView,
   cartItemCount,
+  changeOrderStatusSchema,
   checkoutSchema,
   fulfilmentLabel,
+  mapBranchChoices,
+  nextActions,
+  statusRefusal,
+  toChangeOrderStatusArgs,
+  type OrderStatus,
   mapAdminOrderDetail,
   mapAdminOrderRows,
   mapCartRows,
@@ -556,6 +563,8 @@ describe("admin mappers", () => {
   it("maps a detail row with sorted lines and history, or null", () => {
     const detail = mapAdminOrderDetail({
       ...listRow,
+      branch_id: SHOP.toUpperCase(),
+      payment_proof_status: "approved",
       customer_email: null,
       delivery_address: null,
       note: "call first",
@@ -569,9 +578,258 @@ describe("admin mappers", () => {
       ],
     });
     expect(detail?.note).toBe("call first");
+    expect(detail?.branchId).toBe(SHOP);
+    expect(detail?.paymentProofStatus).toBe("approved");
     expect(detail?.items.map((i) => i.productName)).toEqual(["Brass", "Zinc"]);
     expect(detail?.history.map((h) => h.toStatus)).toEqual(["pending", "confirmed"]);
     expect(mapAdminOrderDetail(null)).toBeNull();
     expect(() => mapAdminOrderDetail({ ...listRow })).toThrow();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Status changes (010)
+
+const ROLES: StaffRole[] = ["owner", "branch_manager", "cashier", "online_staff"];
+const OTHER_SHOP = "55555555-5555-4555-8555-555555555555";
+
+type ActionOrder = Parameters<typeof nextActions>[0];
+const orderAt = (
+  status: OrderStatus,
+  fulfilment: "pickup" | "delivery" = "pickup",
+  extra: Partial<ActionOrder> = {},
+): ActionOrder => ({
+  status,
+  fulfilment,
+  paymentMethod: "cod",
+  branchId: fulfilment === "pickup" ? SHOP : null,
+  paymentProofStatus: null,
+  ...extra,
+});
+const targets = (order: ActionOrder, role: StaffRole, branchIds: string[] = [SHOP]) =>
+  nextActions(order, role, branchIds).map((a) => a.to);
+
+describe("nextActions: moves (010 P1)", () => {
+  it.each([
+    ["pending", "pickup", ["confirmed", "cancelled"]],
+    ["pending", "delivery", ["confirmed", "cancelled"]],
+    ["confirmed", "pickup", ["processing", "cancelled"]],
+    ["processing", "delivery", ["ready", "cancelled"]],
+    ["ready", "pickup", ["completed", "cancelled"]],
+    ["ready", "delivery", ["dispatched", "cancelled"]],
+    ["dispatched", "delivery", ["completed", "cancelled"]],
+  ] as const)("owner at %s (%s) can go to %j", (status, fulfilment, expected) => {
+    expect(targets(orderAt(status, fulfilment), "owner")).toEqual(expected);
+  });
+
+  it("never offers a move out of Completed or Cancelled", () => {
+    for (const role of ROLES) {
+      expect(targets(orderAt("completed"), role)).toEqual([]);
+      expect(targets(orderAt("cancelled", "delivery"), role)).toEqual([]);
+    }
+  });
+
+  it("never offers Dispatched for pickup or Completed straight from Ready for delivery", () => {
+    expect(targets(orderAt("ready", "pickup"), "owner")).not.toContain("dispatched");
+    expect(targets(orderAt("ready", "delivery"), "owner")).not.toContain("completed");
+  });
+
+  it("never offers a backwards move or a skipped step", () => {
+    expect(targets(orderAt("pending"), "owner")).not.toContain("processing");
+    expect(targets(orderAt("confirmed"), "owner")).not.toContain("ready");
+    expect(targets(orderAt("confirmed"), "owner")).not.toContain("confirmed");
+  });
+});
+
+describe("nextActions: roles (010 P2)", () => {
+  it("gives a cashier nothing", () => {
+    for (const status of ["pending", "confirmed", "processing", "ready", "dispatched"] as const) {
+      expect(targets(orderAt(status, "delivery"), "cashier")).toEqual([]);
+    }
+  });
+
+  it("lets online_staff move forward and cancel only a Pending order", () => {
+    expect(targets(orderAt("pending"), "online_staff")).toEqual(["confirmed", "cancelled"]);
+    expect(targets(orderAt("confirmed"), "online_staff")).toEqual(["processing"]);
+    expect(targets(orderAt("processing"), "online_staff")).toEqual(["ready"]);
+    expect(targets(orderAt("ready", "delivery"), "online_staff")).toEqual(["dispatched"]);
+    expect(targets(orderAt("dispatched", "delivery"), "online_staff")).toEqual(["completed"]);
+  });
+
+  it("lets a branch_manager act on the orders of their own shops, cancel included", () => {
+    expect(targets(orderAt("confirmed"), "branch_manager")).toEqual(["processing", "cancelled"]);
+    expect(targets(orderAt("dispatched", "delivery", { branchId: SHOP }), "branch_manager")).toEqual([
+      "completed",
+      "cancelled",
+    ]);
+  });
+
+  it("shows a branch_manager nothing for another shop order", () => {
+    expect(targets(orderAt("pending", "pickup", { branchId: OTHER_SHOP }), "branch_manager")).toEqual([]);
+    expect(targets(orderAt("confirmed", "delivery", { branchId: OTHER_SHOP }), "branch_manager")).toEqual([]);
+    expect(targets(orderAt("pending"), "branch_manager", [])).toEqual([]);
+  });
+
+  it("shows any branch_manager a Pending delivery order that has no branch yet", () => {
+    expect(targets(orderAt("pending", "delivery"), "branch_manager", [OTHER_SHOP])).toEqual(["confirmed", "cancelled"]);
+  });
+
+  it("does not limit the owner or online_staff by branch", () => {
+    const elsewhere = orderAt("confirmed", "pickup", { branchId: OTHER_SHOP });
+    expect(targets(elsewhere, "owner", [])).toEqual(["processing", "cancelled"]);
+    expect(targets(elsewhere, "online_staff", [])).toEqual(["processing"]);
+  });
+});
+
+describe("nextActions: buttons (010 P5, P7, P9)", () => {
+  const find = (order: ActionOrder, to: string) => nextActions(order, "owner", []).find((a) => a.to === to);
+
+  it("asks for a branch only when confirming a delivery order", () => {
+    expect(find(orderAt("pending", "delivery"), "confirmed")?.needsBranch).toBe(true);
+    expect(find(orderAt("pending", "pickup"), "confirmed")?.needsBranch).toBe(false);
+    expect(find(orderAt("confirmed", "delivery", { branchId: SHOP }), "processing")?.needsBranch).toBe(false);
+  });
+
+  it("requires a reason only to cancel a Dispatched order", () => {
+    expect(find(orderAt("dispatched", "delivery"), "cancelled")?.reasonRequired).toBe(true);
+    for (const status of ["pending", "confirmed", "processing", "ready"] as const) {
+      expect(find(orderAt(status, "delivery"), "cancelled")?.reasonRequired).toBe(false);
+    }
+    expect(find(orderAt("dispatched", "delivery"), "completed")?.reasonRequired).toBe(false);
+  });
+
+  it("blocks Confirm for a bank transfer unless the slip is approved, but leaves Cancel", () => {
+    for (const flag of [null, "submitted", "rejected"] as const) {
+      const order = orderAt("pending", "pickup", { paymentMethod: "bank_transfer", paymentProofStatus: flag });
+      expect(find(order, "confirmed")?.blocked).toBe("Payment slip not approved yet");
+      expect(find(order, "cancelled")?.blocked).toBeUndefined();
+    }
+    const approved = orderAt("pending", "pickup", { paymentMethod: "bank_transfer", paymentProofStatus: "approved" });
+    expect(find(approved, "confirmed")?.blocked).toBeUndefined();
+    expect(find(orderAt("pending"), "confirmed")?.blocked).toBeUndefined();
+  });
+
+  it("labels the buttons", () => {
+    expect(find(orderAt("pending"), "confirmed")?.label).toBe("Confirm order");
+    expect(find(orderAt("pending"), "cancelled")).toMatchObject({ label: "Cancel order", kind: "cancel" });
+    expect(find(orderAt("ready", "delivery"), "dispatched")?.kind).toBe("forward");
+  });
+});
+
+describe("changeOrderStatusSchema", () => {
+  const input = { orderId: A.toUpperCase(), to: "confirmed", reason: "", branchId: "" };
+
+  it("turns empty text into null and lower-cases the branch id", () => {
+    const parsed = changeOrderStatusSchema.parse({ ...input, branchId: ` ${SHOP.toUpperCase()} `, reason: "  call back  " });
+    expect(parsed).toEqual({ orderId: A.toUpperCase(), to: "confirmed", reason: "call back", branchId: SHOP });
+    expect(changeOrderStatusSchema.parse({ ...input, reason: "   " }).reason).toBeNull();
+    expect(changeOrderStatusSchema.parse(input).branchId).toBeNull();
+  });
+
+  it("accepts a reason of 500 characters and refuses 501", () => {
+    expect(changeOrderStatusSchema.safeParse({ ...input, reason: "x".repeat(500) }).success).toBe(true);
+    expect(changeOrderStatusSchema.safeParse({ ...input, reason: "x".repeat(501) }).success).toBe(false);
+  });
+
+  it.each([
+    ["a bad order id", { orderId: "nope" }],
+    ["pending as a target", { to: "pending" }],
+    ["an unknown status", { to: "lost" }],
+    ["a bad branch id", { branchId: "main" }],
+    ["a missing reason field", { reason: undefined }],
+  ])("refuses %s", (_label, change) => {
+    expect(changeOrderStatusSchema.safeParse({ ...input, ...change }).success).toBe(false);
+  });
+
+  it("builds the rpc arguments", () => {
+    const parsed = changeOrderStatusSchema.parse({ ...input, to: "cancelled", reason: "no answer", branchId: SHOP });
+    expect(toChangeOrderStatusArgs(parsed)).toEqual({
+      p_order_id: A.toUpperCase(),
+      p_to: "cancelled",
+      p_reason: "no answer",
+      p_branch_id: SHOP,
+    });
+  });
+});
+
+describe("statusRefusal", () => {
+  const refusal = (message: string, details: string | null = null) =>
+    statusRefusal({ code: "23514", message, details }, new Map([[A, "Steel pipe"]]));
+
+  it("maps role refusals (42501)", () => {
+    expect(statusRefusal({ code: "42501", message: "permission denied for function change_order_status" })).toEqual({
+      error: "You are not allowed to make this change.",
+    });
+  });
+
+  it.each([
+    ["order:not_found", "This order could not be found."],
+    ["order:bad_transition", "This order has changed. Reload the page to see its current status."],
+    ["order:slip_not_approved", "Payment slip not approved yet."],
+  ])("explains %s", (message, text) => {
+    expect(refusal(message)).toEqual({ error: text });
+  });
+
+  it("points reason and branch problems at their fields", () => {
+    expect(refusal("order:bad_reason")).toEqual({ error: "Use at most 500 characters.", field: "reason" });
+    expect(refusal("order:reason_required")).toEqual({
+      error: "Give a reason to cancel a dispatched order.",
+      field: "reason",
+    });
+    expect(refusal("order:bad_branch")).toEqual({
+      error: "Choose an active branch you may use for this order.",
+      field: "branchId",
+    });
+  });
+
+  it("names the product that is short, or says one of the products", () => {
+    expect(refusal("order:out_of_stock", A.toUpperCase())).toEqual({
+      error: '"Steel pipe" does not have enough stock at this branch.',
+      field: "branchId",
+      productId: A,
+    });
+    expect(refusal("order:out_of_stock", B).error).toBe(
+      "One of the products does not have enough stock at this branch.",
+    );
+    expect(refusal("order:out_of_stock").productId).toBeUndefined();
+  });
+
+  it.each([
+    ["an unknown order code", { code: "23514", message: "order:something_new" }],
+    ["a table check", { code: "23514", message: 'new row violates check constraint "orders_proof_only_bank_transfer"' }],
+    ["another error", { code: "XX000", message: "boom" }],
+    ["a network failure", { message: "fetch failed" }],
+    ["no error object", null],
+  ])("gives a general message for %s and never database text", (_label, error) => {
+    expect(statusRefusal(error)).toEqual({ error: "We could not change the order. Please try again." });
+  });
+});
+
+describe("mapBranchChoices", () => {
+  const rows = [
+    { id: SHOP, name: "Main shop", is_active: true },
+    { id: OTHER_SHOP, name: "Annex", is_active: true },
+    { id: C, name: "Old godown", is_active: false },
+    { id: B, name: "Godown", is_active: true },
+  ];
+
+  it("gives owner and online_staff every active branch, sorted by name", () => {
+    for (const role of ["owner", "online_staff"] as const) {
+      expect(mapBranchChoices(rows, role, []).map((b) => b.name)).toEqual(["Annex", "Godown", "Main shop"]);
+    }
+  });
+
+  it("gives a branch_manager only their own active branches", () => {
+    expect(mapBranchChoices(rows, "branch_manager", [SHOP, C])).toEqual([{ id: SHOP, name: "Main shop" }]);
+    expect(mapBranchChoices(rows, "branch_manager", [])).toEqual([]);
+  });
+
+  it("gives a cashier nothing and treats missing rows as none", () => {
+    expect(mapBranchChoices(rows, "cashier", [SHOP])).toEqual([]);
+    expect(mapBranchChoices(null, "owner", [])).toEqual([]);
+  });
+
+  it("throws on an unexpected shape", () => {
+    expect(() => mapBranchChoices([{ id: "x", name: "y", is_active: true }], "owner", [])).toThrow();
   });
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { StaffRole } from "@/lib/auth/permissions";
 import { productImageUrl } from "@/lib/catalog/images";
 
 // Cart and order rules (009). Pure, no I/O. They mirror place_order and the
@@ -13,6 +14,7 @@ export const ORDER_LIMITS = {
   note: 500,
   quantity: 999,
   lines: 30,
+  reason: 500,
 } as const;
 
 const PHONE_PATTERN = /^[0-9+ -]{7,20}$/;
@@ -442,7 +444,7 @@ export function totalOrderPages(total: number): number {
 /** The columns the admin list and detail page read (with the shop name embedded). */
 export const ADMIN_ORDER_COLUMNS =
   "id, number, created_at, status, fulfilment, payment_method, customer_name, customer_phone, total_paisa, branches(name)";
-export const ADMIN_ORDER_DETAIL_COLUMNS = `${ADMIN_ORDER_COLUMNS}, customer_email, delivery_address, note, order_items(product_id, product_name, unit, unit_price_paisa, quantity, line_total_paisa), order_status_history(from_status, to_status, reason, created_at)`;
+export const ADMIN_ORDER_DETAIL_COLUMNS = `${ADMIN_ORDER_COLUMNS}, branch_id, payment_proof_status, customer_email, delivery_address, note, order_items(product_id, product_name, unit, unit_price_paisa, quantity, line_total_paisa), order_status_history(from_status, to_status, reason, created_at)`;
 
 export type AdminOrderRow = {
   id: string;
@@ -492,7 +494,13 @@ export function mapAdminOrderRows(rows: unknown): AdminOrderRow[] {
     }));
 }
 
+export type PaymentProofStatus = "submitted" | "approved" | "rejected";
+
 export type AdminOrderDetail = AdminOrderRow & {
+  /** The order's branch: the picked shop for pickup, set at Confirm for delivery, else null. */
+  branchId: string | null;
+  /** Bank-transfer slip flag (010 D3); always null for cash on delivery. */
+  paymentProofStatus: PaymentProofStatus | null;
   customerEmail: string | null;
   deliveryAddress: string | null;
   note: string | null;
@@ -508,6 +516,8 @@ export type AdminOrderDetail = AdminOrderRow & {
 };
 
 const adminOrderDetailRow = adminOrderRow.extend({
+  branch_id: z.uuid().nullable(),
+  payment_proof_status: z.enum(["submitted", "approved", "rejected"]).nullable(),
   customer_email: z.string().nullable(),
   delivery_address: z.string().nullable(),
   note: z.string().nullable(),
@@ -541,6 +551,8 @@ export function mapAdminOrderDetail(row: unknown): AdminOrderDetail | null {
   const [base] = mapAdminOrderRows([parsed]);
   return {
     ...base,
+    branchId: parsed.branch_id?.toLowerCase() ?? null,
+    paymentProofStatus: parsed.payment_proof_status,
     customerEmail: parsed.customer_email,
     deliveryAddress: parsed.delivery_address,
     note: parsed.note,
@@ -563,4 +575,179 @@ export function mapAdminOrderDetail(row: unknown): AdminOrderDetail | null {
       }))
       .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt)),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Status changes (010). Presentation only: change_order_status re-checks every
+// move, role and branch, so a hidden or shown button never decides anything.
+
+export type OrderAction = {
+  to: Exclude<OrderStatus, "pending">;
+  label: string;
+  kind: "forward" | "cancel";
+  /** A reason must be typed (cancelling a Dispatched order, 010 P5). */
+  reasonRequired: boolean;
+  /** A branch must be picked (confirming a delivery order, 010 D2). */
+  needsBranch: boolean;
+  /** Shown instead of a working button, e.g. a bank-transfer slip not approved yet. */
+  blocked?: string;
+};
+
+type ActionOrder = Pick<AdminOrderDetail, "status" | "fulfilment" | "paymentMethod" | "branchId" | "paymentProofStatus">;
+type ForwardStatus = Exclude<OrderStatus, "pending" | "cancelled">;
+
+const FORWARD_LABELS: Record<ForwardStatus, string> = {
+  confirmed: "Confirm order",
+  processing: "Start processing",
+  ready: "Mark ready",
+  dispatched: "Mark dispatched",
+  completed: "Mark completed",
+};
+
+export const SLIP_NOT_APPROVED = "Payment slip not approved yet";
+
+function forwardTarget(order: ActionOrder): ForwardStatus | null {
+  switch (order.status) {
+    case "pending":
+      return "confirmed";
+    case "confirmed":
+      return "processing";
+    case "processing":
+      return "ready";
+    case "ready":
+      return order.fulfilment === "pickup" ? "completed" : "dispatched";
+    case "dispatched":
+      return "completed";
+    default:
+      return null;
+  }
+}
+
+/**
+ * The buttons to show for an order (010 P1, P2, P9): the next step forward and
+ * Cancel, limited by role. A branch_manager sees buttons only for orders of
+ * their own shops (a Pending delivery order with no branch yet is open to any
+ * manager). Completed and Cancelled orders have none.
+ */
+export function nextActions(order: ActionOrder, role: StaffRole, branchIds: readonly string[]): OrderAction[] {
+  if (role === "cashier") return [];
+  if (order.status === "completed" || order.status === "cancelled") return [];
+  if (role === "branch_manager" && order.branchId !== null && !branchIds.includes(order.branchId)) return [];
+
+  const actions: OrderAction[] = [];
+  const next = forwardTarget(order);
+  if (next) {
+    const confirming = next === "confirmed";
+    const slipMissing = confirming && order.paymentMethod === "bank_transfer" && order.paymentProofStatus !== "approved";
+    actions.push({
+      to: next,
+      label: FORWARD_LABELS[next],
+      kind: "forward",
+      reasonRequired: false,
+      needsBranch: confirming && order.fulfilment === "delivery",
+      ...(slipMissing ? { blocked: SLIP_NOT_APPROVED } : {}),
+    });
+  }
+  // online_staff may cancel only before Confirm (010 P2).
+  if (order.status === "pending" || role === "owner" || role === "branch_manager") {
+    actions.push({
+      to: "cancelled",
+      label: "Cancel order",
+      kind: "cancel",
+      reasonRequired: order.status === "dispatched",
+      needsBranch: false,
+    });
+  }
+  return actions;
+}
+
+/** The form behind the buttons. An empty reason or branch becomes null. */
+export const changeOrderStatusSchema = z.object({
+  orderId: z.uuid(),
+  to: z.enum(["confirmed", "processing", "ready", "dispatched", "completed", "cancelled"]),
+  reason: z
+    .string()
+    .trim()
+    .max(ORDER_LIMITS.reason, `Use at most ${ORDER_LIMITS.reason} characters`)
+    .transform((v) => (v === "" ? null : v)),
+  branchId: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || z.uuid().safeParse(v).success, "Choose a branch")
+    .transform((v) => (v === "" ? null : v.toLowerCase())),
+});
+
+export type ChangeOrderStatusInput = z.infer<typeof changeOrderStatusSchema>;
+
+/** The arguments of change_order_status. */
+export function toChangeOrderStatusArgs(input: ChangeOrderStatusInput) {
+  return { p_order_id: input.orderId, p_to: input.to, p_reason: input.reason, p_branch_id: input.branchId };
+}
+
+export type StatusRefusal = {
+  error: string;
+  /** The form control to show the message next to, when there is one. */
+  field?: "reason" | "branchId";
+  /** The product that is short (out_of_stock). */
+  productId?: string;
+};
+
+const STATUS_GENERIC = "We could not change the order. Please try again.";
+
+/**
+ * Turn a change_order_status error into plain text. Role refusals are 42501;
+ * the other refusals are 23514 with message `order:<code>`. Database text is
+ * never shown.
+ */
+export function statusRefusal(
+  error: { code?: string; message?: string; details?: string | null } | null | undefined,
+  productNames: ReadonlyMap<string, string> = new Map(),
+): StatusRefusal {
+  if (!error) return { error: STATUS_GENERIC };
+  if (error.code === "42501") return { error: "You are not allowed to make this change." };
+  if (error.code !== "23514" || !error.message?.startsWith("order:")) return { error: STATUS_GENERIC };
+
+  const productId = error.details?.toLowerCase() || undefined;
+  const name = productId ? productNames.get(productId) : undefined;
+  switch (error.message.slice("order:".length)) {
+    case "not_found":
+      return { error: "This order could not be found." };
+    case "bad_transition":
+      return { error: "This order has changed. Reload the page to see its current status." };
+    case "bad_reason":
+      return { error: `Use at most ${ORDER_LIMITS.reason} characters.`, field: "reason" };
+    case "reason_required":
+      return { error: "Give a reason to cancel a dispatched order.", field: "reason" };
+    case "bad_branch":
+      return { error: "Choose an active branch you may use for this order.", field: "branchId" };
+    case "slip_not_approved":
+      return { error: `${SLIP_NOT_APPROVED}.` };
+    case "out_of_stock":
+      return {
+        error: `${name ? `"${name}"` : "One of the products"} does not have enough stock at this branch.`,
+        field: "branchId",
+        productId,
+      };
+    default:
+      return { error: STATUS_GENERIC };
+  }
+}
+
+export type BranchChoice = { id: string; name: string };
+
+const branchChoiceRow = z.object({ id: z.uuid(), name: z.string(), is_active: z.boolean() });
+
+/**
+ * The branches a person may pick when confirming a delivery order (010 P2):
+ * active shops and godowns. Owner and online_staff see all, a branch_manager
+ * only their own, cashier none. Sorted by name. Throws on an unexpected shape.
+ */
+export function mapBranchChoices(rows: unknown, role: StaffRole, branchIds: readonly string[]): BranchChoice[] {
+  if (role === "cashier") return [];
+  return z
+    .array(branchChoiceRow)
+    .parse(rows ?? [])
+    .filter((row) => row.is_active && (role !== "branch_manager" || branchIds.includes(row.id)))
+    .map((row) => ({ id: row.id, name: row.name }))
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
