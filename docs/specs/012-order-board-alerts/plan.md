@@ -1,6 +1,6 @@
 # 012 plan: Staff order board and new-order alerts
 
-Status: **built (see "As built" at the end); waiting for the owner's review.**
+Status: **built, approved 2026-10-20 (see "As built" at the end).**
 
 ## Approach
 No database change (P1). Everything is app code on top of 009-011.

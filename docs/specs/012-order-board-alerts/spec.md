@@ -1,6 +1,6 @@
 # 012 spec: Staff order board and new-order alerts
 
-Status: **review (built 2026-10-20; spec approved incl. P1-P7 and N1-N4; the real email and the owner's hand check are still open)**. Covers Plan 3 coverage items 12 (order management, with 010) and 14 (new-order alerts) (`docs/roadmap.md`). Builds on the orders from 009, the status machine from 010 and the slips from 011. Tracking is 013, rate limits 014.
+Status: **done (approved by the owner 2026-10-20; the real email was not sent and no hand check was recorded with the approval)**. Covers Plan 3 coverage items 12 (order management, with 010) and 14 (new-order alerts) (`docs/roadmap.md`). Builds on the orders from 009, the status machine from 010 and the slips from 011. Tracking is 013, rate limits 014.
 
 ## Why
 Since 010 staff can move an order through every status, but only one at a time from its own page. `/admin/orders` is a plain newest-first list with no filter, no search and no actions. Nothing tells staff that a new order has come in unless they reload the list, and there is no quick way to message the customer. The Milestone 3 demo needs "New-order alert by email and on the dashboard".
