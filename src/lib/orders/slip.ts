@@ -47,6 +47,9 @@ export function checkSlipFile(size: number, head: Uint8Array): SlipFileCheck {
   return { ok: true, contentType, ext: type.ext, size };
 }
 
+export const proofStatusLabel = (status: PaymentProofStatus) =>
+  status === "submitted" ? "Waiting for review" : status === "approved" ? "Approved" : "Rejected";
+
 export const isPdf = (contentType: string) => contentType === "application/pdf";
 
 // ---------------------------------------------------------------------------

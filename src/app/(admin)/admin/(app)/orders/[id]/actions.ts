@@ -9,6 +9,13 @@ import {
   toChangeOrderStatusArgs,
   type StatusFormState,
 } from "@/lib/orders/order";
+import {
+  readReviewValues,
+  reviewPaymentSchema,
+  reviewRefusal,
+  toReviewArgs,
+  type ReviewFormState,
+} from "@/lib/orders/slip";
 import { createClient } from "@/lib/supabase/server";
 
 // Status changes (010). The role is checked here before any database call, but
@@ -43,4 +50,25 @@ export async function changeOrderStatus(_prev: StatusFormState, formData: FormDa
   revalidatePath(`/admin/orders/${parsed.data.orderId}`);
   revalidatePath("/admin/orders");
   return { done: parsed.data.to };
+}
+
+// Slip review (011). Only owner and branch_manager; review_payment_proof re-checks
+// role, branch, that the slip is the newest and still waiting, and that the order
+// is Pending. This action only passes the user's session through. No Drizzle.
+export async function reviewPaymentSlip(_prev: ReviewFormState, formData: FormData): Promise<ReviewFormState> {
+  await requireRole("owner", "branch_manager");
+
+  const parsed = reviewPaymentSchema.safeParse(readReviewValues(formData));
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { error: issue?.message ?? "Please check the form.", field: issue?.path[0] === "reason" ? "reason" : undefined };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("review_payment_proof", toReviewArgs(parsed.data));
+  if (error) return reviewRefusal(error);
+
+  revalidatePath(`/admin/orders/${parsed.data.orderId}`);
+  revalidatePath("/admin/orders");
+  return { done: parsed.data.decision };
 }

@@ -4,6 +4,7 @@ import {
   checkSlipFile,
   isPdf,
   mapPaymentProofs,
+  proofStatusLabel,
   readReviewValues,
   readSlipValues,
   reviewPaymentSchema,
@@ -68,6 +69,14 @@ describe("checkSlipFile", () => {
   it("refuses a renamed file: a text or HTML file called slip.png", () => {
     const html = new TextEncoder().encode("<!doctype html><html></html>");
     expect(checkSlipFile(html.length, html)).toEqual({ ok: false, error: "Please upload a JPEG, PNG, WebP or PDF file." });
+  });
+});
+
+describe("proofStatusLabel", () => {
+  it("labels the three states", () => {
+    expect(proofStatusLabel("submitted")).toBe("Waiting for review");
+    expect(proofStatusLabel("approved")).toBe("Approved");
+    expect(proofStatusLabel("rejected")).toBe("Rejected");
   });
 });
 
