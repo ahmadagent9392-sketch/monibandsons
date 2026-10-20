@@ -1,6 +1,6 @@
 # 010 plan: Order RPCs and the 7-status state machine
 
-Status: **drafted 2026-10-19, waiting for owner approval together with the spec.**
+Status: **built, in review (see "As built" at the end).**
 
 ## Approach
 Same split as 003/004/009. One `SECURITY DEFINER` function, `change_order_status`, does every move in one transaction: it checks the caller's role and branch, validates the move, writes stock movements, updates the order, and writes the status history and the audit log. Nobody updates `orders` directly (grants are already revoked in 009). The detail page calls the function through a server action with the user's session client; the function, not the page, decides.
@@ -62,6 +62,11 @@ Actors: anonymous, owner, branch_manager (own and other shop), online_staff, cas
 - `change_order_status` returns `(changed_order_id, new_status)`, not `(order_id, status)`: those names would clash with table columns inside the function (same reason as `place_order` in 009).
 - Out-of-stock at Confirm is raised by catching the `check_violation` of `private.lock_and_check_stock` in a sub-block and re-raising `order:out_of_stock` with the product id in DETAIL.
 - The role refusals (42501) come before the order lookup for a null role or cashier; for the other roles an unreadable or missing order is `order:not_found`.
+
+- App code: `nextActions`, `changeOrderStatusSchema`, `statusRefusal` (separate from the checkout `orderRefusal`) and `mapBranchChoices` are in `src/lib/orders/order.ts`. The detail columns now include `branch_id` and `payment_proof_status`. The server action rejects a cashier through `requireRole("owner", "branch_manager", "online_staff")`, and on an out-of-stock refusal reads the short product's name from the order's own lines.
+- `order-actions.tsx` keeps the reason and branch in state, because a form resets itself after a server action and a refused submit would otherwise lose what was typed.
+- The delivery branch list is read through the session client (`branches` is readable by any active staff) and only when a delivery Confirm needs it.
+- The e2e (`e2e/order-status.spec.ts`) places its orders through `place_order`, not through the website form.
 
 ## Needs the owner
 - Approval of the spec and P1-P9.

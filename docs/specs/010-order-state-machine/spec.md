@@ -1,6 +1,6 @@
 # 010 spec: Order RPCs and the 7-status state machine
 
-Status: **spec (drafted 2026-10-19, waiting for owner approval incl. P1-P9)**. Covers the core of Plan 3 coverage item 12 (order management with 7 statuses, stock deducted on Confirmed and returned on Cancelled; `docs/roadmap.md`). First feature of Milestone 3; builds on the orders from 009 and the stock ledger from 003. The slip upload and review are 011, the order board and alerts 012, tracking 013.
+Status: **review (built 2026-10-19/20, waiting for the owner's approval; hand check pending)**. Covers the core of Plan 3 coverage item 12 (order management with 7 statuses, stock deducted on Confirmed and returned on Cancelled; `docs/roadmap.md`). First feature of Milestone 3; builds on the orders from 009 and the stock ledger from 003. The slip upload and review are 011, the order board and alerts 012, tracking 013.
 
 ## Why
 Since 009, website orders arrive as **Pending** and staff can only read them. Staff must now confirm, prepare, hand over or dispatch, complete and cancel orders, and the stock must follow: deducted when an order is Confirmed, returned when a confirmed order is Cancelled. Every change must be safe (one transaction, role checked in the database) and traceable (status history and audit log).
@@ -42,16 +42,16 @@ Since 009, website orders arrive as **Pending** and staff can only read them. St
 - As the owner I can see later who changed each order's status and why (history and audit log).
 
 ## Acceptance criteria
-- [ ] Every move in P1 works for the roles in P2, and every other move or role is refused with a message and changes nothing (no status, history, audit or stock row). (RLS tests.)
-- [ ] Confirm writes one `online_order` movement per line at the right branch; stock on hand drops by the ordered quantities. A delivery order gets the chosen branch. (RLS tests; browser.)
-- [ ] Confirm with too little stock for any line is refused with the product's name and writes nothing. (RLS tests; browser.)
-- [ ] Cancel after Confirm writes one `return` movement per line and stock on hand is back where it was; cancelling a Pending order writes no movement. (RLS tests; browser.)
-- [ ] Cancelling a Dispatched order without a reason is refused; with a reason it succeeds and the reason is in the history and the audit log. (RLS tests; browser.)
-- [ ] A bank-transfer order cannot be confirmed unless `payment_proof_status = approved` (flag set by the service role in the tests). (RLS tests.)
-- [ ] A branch_manager cannot act on another branch's order, nor confirm a delivery order at a branch they do not manage; online_staff cannot cancel a confirmed order; cashier, inactive and anonymous can do nothing. (RLS tests; browser for the buttons shown per role.)
-- [ ] Nobody can change `status`, `branch_id` or `payment_proof_status` directly; only the function does. (RLS tests.)
-- [ ] The detail page shows only the allowed buttons per role and status, and the history shows each move with its reason. (Browser; e2e.)
-- [ ] RLS integration tests cover the new function and column as anonymous, each staff role and an inactive user.
+- [x] Every move in P1 works for the roles in P2, and every other move or role is refused with a message and changes nothing (no status, history, audit or stock row). (RLS tests.)
+- [x] Confirm writes one `online_order` movement per line at the right branch; stock on hand drops by the ordered quantities. A delivery order gets the chosen branch. (RLS tests; browser.)
+- [x] Confirm with too little stock for any line is refused with the product's name and writes nothing. (RLS tests; browser.)
+- [x] Cancel after Confirm writes one `return` movement per line and stock on hand is back where it was; cancelling a Pending order writes no movement. (RLS tests; browser.)
+- [x] Cancelling a Dispatched order without a reason is refused; with a reason it succeeds and the reason is in the history and the audit log. (RLS tests; browser.)
+- [x] A bank-transfer order cannot be confirmed unless `payment_proof_status = approved` (flag set by the service role in the tests). (RLS tests.)
+- [x] A branch_manager cannot act on another branch's order, nor confirm a delivery order at a branch they do not manage; online_staff cannot cancel a confirmed order; cashier, inactive and anonymous can do nothing. (RLS tests; browser for the buttons shown per role.)
+- [x] Nobody can change `status`, `branch_id` or `payment_proof_status` directly; only the function does. (RLS tests.)
+- [x] The detail page shows only the allowed buttons per role and status, and the history shows each move with its reason. (Browser; e2e.)
+- [x] RLS integration tests cover the new function and column as anonymous, each staff role and an inactive user.
 - [ ] Hand check by the owner on staging.
 
 ## Out of scope

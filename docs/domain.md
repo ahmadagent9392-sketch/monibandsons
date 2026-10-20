@@ -93,7 +93,7 @@ Online-order permissions are decided (see the tables below). Other per-role perm
 - Anonymous visitors still get **nothing from any table**. The website places an order only through `place_order`, and reads the pickup shops through `site_pickup_shops` and fresh cart data through `catalog_cart`. All three are `SECURITY DEFINER`, executable by `anon` and `authenticated`.
 - `place_order(customer, lines)` is the only way an order gets in. It trims the text, checks every field, requires 1 to 30 lines with whole quantities 1 to 999 and no product twice, a pickup shop that is an **active shop** (not a godown), a delivery address for delivery, and every product **active, in an active category and in stock** (009 D4). It reads names, units and prices from `products` (the request carries none), writes the order as **Pending** with its lines, the first status-history entry and the next number, all in one transaction, and returns the id, number and total. Every refusal raises `check_violation` (23514) with a message `order:<code>` that the app turns into plain text; nothing is saved and no number is used. Nothing is reserved: stock moves only on Confirmed (010).
 - Who reads orders (009 P8; read only in 009): **owner and online_staff** read every order; **branch_manager** reads the pickup orders of their own branches and every delivery order that has no branch yet; cashier, an inactive user and anonymous read none. Lines and history follow their order. `order_counters` is not readable by anyone through the API.
-- Nobody inserts, updates or deletes `orders`, `order_items`, `order_status_history` or `order_counters` directly (grants revoked). Status changes come with 010.
+- Nobody inserts, updates or deletes `orders`, `order_items`, `order_status_history` or `order_counters` directly (grants revoked). Status changes go through `change_order_status` (010).
 - `site_pickup_shops()` returns `id`, `name` and `address` of active shops, by name. `catalog_cart(ids)` takes up to 30 product ids and returns the catalogue card fields and `in_stock` of those that are active in an active category (never a quantity); an id that is missing from the result is "no longer available".
 - The admin pages `/admin/orders` and `/admin/orders/<id>` are open to owner, branch_manager and online_staff ("Online orders" in the nav); cashier gets the "not allowed" page and anonymous goes to the login page. An order a person may not see is "not found".
 - The cart and checkout pages are not cached; the pickup shop list is cached for about 5 minutes. Spam: a hidden trap field and the checks above; rate limits come with 014.
@@ -143,11 +143,19 @@ Online-order permissions are decided (see the tables below). Other per-role perm
   - Home page `/`: a row of up to 5 banners the visitor scrolls or swipes (CSS scroll-snap, no auto-rotation) above the intro, and up to 8 featured products (the catalogue card) after it. With nothing to show, a section is left out. Staff route `/admin/site` (owner only): banners (add, edit, switch on/off, delete without a confirm step) and featured products (add from the active products, change order, remove, a note for hidden ones and for those past the first 8).
 - **Implemented (009):**
   - Enums `order_status` (all 7 statuses), `order_fulfilment` (pickup, delivery) and `payment_method` (cod, bank_transfer).
-  - `orders`: `number` `WEB-<YYYY>-<NNNNNN>` (unique; `year` and `seq` unique together; counting up by one per calendar year in Asia/Karachi, never reused, a refused order uses none), `status` (always `pending` in 009), `fulfilment`, `payment_method`, `branch_id` (the pickup shop; null for delivery until staff assign one), customer name (1 to 100), phone (7 to 20 of digits, spaces, `+`, `-`), optional email (up to 200), `delivery_address` (delivery only, 1 to 500), optional `note` (up to 500), `total_paisa` (sum of the lines; no fee, discount or tax), `created_at`, `updated_at`. A check keeps pickup = shop and no address, delivery = address. `payment_proof_status` comes with 011.
+  - `orders`: `number` `WEB-<YYYY>-<NNNNNN>` (unique; `year` and `seq` unique together; counting up by one per calendar year in Asia/Karachi, never reused, a refused order uses none), `status` (always `pending` in 009), `fulfilment`, `payment_method`, `branch_id` (the pickup shop; null for delivery until staff assign one), customer name (1 to 100), phone (7 to 20 of digits, spaces, `+`, `-`), optional email (up to 200), `delivery_address` (delivery only, 1 to 500), optional `note` (up to 500), `total_paisa` (sum of the lines; no fee, discount or tax), `created_at`, `updated_at`. A check keeps pickup = shop and no address, delivery = address. `payment_proof_status` was added in 010 (below).
   - `order_items` (immutable): order, product, snapshots of the product name, unit and unit price, `quantity` a whole number 1 to 999, `line_total_paisa` = price x quantity (a check); a product once per order.
   - `order_status_history` (insert-only): from status (null for the first entry), to status, reason, `changed_by` (null = the customer), `created_at`. `place_order` writes the first entry (→ Pending); 010 adds the rest.
   - `order_counters` (last used sequence per year). Only `place_order` touches it; nobody reads it through the API.
   - Functions `place_order`, `catalog_cart` and `site_pickup_shops`, and the private `can_read_order` (see the access rules above).
+- **Implemented (010):**
+  - Enum `payment_proof_status` (submitted, approved, rejected) and the nullable column `orders.payment_proof_status`. A check keeps it empty for cash on delivery. Nothing in the app sets it until 011 (slip upload and review); the tests set it with the service role.
+  - `change_order_status(order, to, reason, branch)` is the only way a status changes (nobody can update `status`, `branch_id` or `payment_proof_status` directly). One transaction: it checks the role (cashier, an inactive user and anonymous are refused with 42501), locks the order, checks the move against the table below and the person's branch, writes the stock movements, updates the status, and writes one status-history row and one `audit_log` row (action `order_status_change`, with from, to, branch, reason and number). It returns `(changed_order_id, new_status)`.
+  - Refusals are `check_violation` (23514) with message `order:<code>`: `not_found` (missing or not readable, so existence is not revealed), `bad_transition` (also a stale page: the order has already moved), `bad_reason` (over 500 characters), `reason_required` (cancelling a Dispatched order), `bad_branch`, `slip_not_approved`, `out_of_stock` (DETAIL = product id; nothing is saved). Role refusals are 42501.
+  - **Confirm:** a pickup order uses the shop the customer picked; a delivery order needs a branch chosen at Confirm (any active shop or godown for owner and online_staff, only their own branches for a branch_manager) and keeps it from then on. One `online_order` movement per line at that branch; one short line refuses the whole Confirm. A product made inactive after the order was placed can still be confirmed. A branch may be given only at Confirm.
+  - **Cancel** from Confirmed, Processing, Ready or Dispatched writes one `return` movement per line at the same branch; from Pending, none. The reason is trimmed (blank = none).
+  - A branch_manager acts only on orders of their own branches; a Pending delivery order with no branch yet is open to any manager.
+  - App: status buttons on `/admin/orders/<id>` (Confirm with a branch choice for delivery, Cancel with an inline confirm step and a reason box). The buttons are only a convenience; the function decides. A bank-transfer order shows a disabled Confirm "Payment slip not approved yet" until 011 lets a slip be approved.
   - Public routes `/cart` and `/checkout` (not indexed, not in the sitemap); "Add to cart" on product pages for in-stock products; a "Cart" link with the number of items in the site header. The cart is kept in the visitor's browser (product ids and quantities only), up to 30 products. Staff routes `/admin/orders` (newest first, 50 per page) and `/admin/orders/<id>` (read only).
   - The bank account details shown after a bank-transfer order are **placeholders** in `src/content/site.ts` until open question 27 is answered.
 - **Planned:**
@@ -184,8 +192,8 @@ Exactly 7 statuses, all visible to the customer: **Pending, Confirmed, Processin
 
 | From → To | Stock effect | Allowed roles |
 |---|---|---|
-| Pending → Confirmed (COD) | deduct (`online_order`) | **TBC** (see open questions) |
-| Pending → Confirmed (bank transfer, only after slip approved) | deduct (`online_order`) | **TBC** (see open questions) |
+| Pending → Confirmed (COD) | deduct (`online_order`) | owner, branch_manager, online_staff (decided, 010 D1) |
+| Pending → Confirmed (bank transfer, only after slip approved) | deduct (`online_order`) | owner, branch_manager, online_staff (decided, 010 D1) |
 | Pending → Cancelled | none | owner, branch_manager, online_staff |
 | Confirmed → Processing | none | owner, branch_manager, online_staff |
 | Processing → Ready | none | owner, branch_manager, online_staff |
@@ -256,7 +264,7 @@ Ownership:
 7. Does COD have an order-value limit?
 8. ~~Is negative stock ever allowed?~~ Decided: no (003 D2).
 9. How will existing data be imported (product list, opening stock per branch)?
-10. Who may confirm a Pending order (Pending → Confirmed)? Is online_staff allowed, or only owner/branch_manager?
+10. ~~Who may confirm a Pending order (Pending → Confirmed)? Is online_staff allowed, or only owner/branch_manager?~~ Decided (010 D1, owner 2026-10-19): owner, branch_manager (own branches) and online_staff.
 11. Who is the `online_staff` in practice (a dedicated person, or managers doing both)?
 12. How long are payment slips kept before deletion?
 13. Which email address(es) should receive new-order alerts? (Interim: the owner's email.)
