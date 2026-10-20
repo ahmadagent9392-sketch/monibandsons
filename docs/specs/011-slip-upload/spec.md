@@ -1,6 +1,6 @@
 # 011 spec: Bank-transfer slip upload and review
 
-Status: **built, waiting for the owner's approval (D1-D4 decided and P1-P10, N1-N3 approved 2026-10-20)**. Covers the rest of Plan 3 coverage item 11 (COD and bank-transfer slip upload; `docs/roadmap.md`). Builds on the orders from 009 and the `payment_proof_status` flag and Confirm gate from 010. The order board and alerts are 012, tracking 013, rate limits 014.
+Status: **done (approved by the owner 2026-10-20; no hand check recorded with the approval)**. Covers the rest of Plan 3 coverage item 11 (COD and bank-transfer slip upload; `docs/roadmap.md`). Builds on the orders from 009 and the `payment_proof_status` flag and Confirm gate from 010. The order board and alerts are 012, tracking 013, rate limits 014.
 
 ## Why
 Since 010, a bank-transfer order can only be confirmed when `payment_proof_status = approved`, but nothing sets that flag, so bank-transfer orders can only be cancelled. The customer must be able to send the bank slip from the website, and the owner or a branch manager must be able to look at it and approve or reject it. Then staff confirm the order as usual.

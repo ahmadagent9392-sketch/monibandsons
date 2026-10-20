@@ -1,6 +1,6 @@
 # 011 plan: Bank-transfer slip upload and review
 
-Status: **built, waiting for the owner's approval (see "As built" at the end).**
+Status: **built, approved 2026-10-20 (see "As built" at the end).**
 
 ## Approach
 Same split as 009/010. The database decides; the pages are a convenience.
