@@ -110,6 +110,24 @@ export async function createTestProduct(
   return product.id;
 }
 
+/** Slip rows and files of these orders (011); proofs are RESTRICT, so before the orders. */
+export async function cleanupOrderSlips(orderIds: string[]): Promise<void> {
+  if (orderIds.length === 0) return;
+  const admin = adminClient();
+  const { data: proofs } = await admin
+    .from("payment_proofs")
+    .select("storage_path")
+    .in("order_id", orderIds);
+  // Rows first, then any file in the order folders (also files a refused upload left).
+  await admin.from("payment_proofs").delete().in("order_id", orderIds);
+  const paths = new Set((proofs ?? []).map((p) => p.storage_path as string));
+  for (const id of orderIds) {
+    const { data: files } = await admin.storage.from("payment-slips").list(id);
+    for (const f of files ?? []) paths.add(`${id}/${f.name}`);
+  }
+  if (paths.size > 0) await admin.storage.from("payment-slips").remove([...paths]);
+}
+
 /** Remove everything a stock test created, children first (all FKs are RESTRICT). */
 export async function cleanupTestProducts(prefix: string): Promise<void> {
   const admin = adminClient();
@@ -138,6 +156,7 @@ export async function cleanupTestProducts(prefix: string): Promise<void> {
     const orderIds = [...new Set((orderLines ?? []).map((l) => l.order_id))];
     if (orderIds.length > 0) {
       // Status changes (010) write audit rows keyed by the order id.
+      await cleanupOrderSlips(orderIds);
       await admin.from("audit_log").delete().in("entity_id", orderIds);
       await admin.from("orders").delete().in("id", orderIds);
     }
@@ -155,6 +174,7 @@ export async function cleanupTestOrders(prefix: string): Promise<void> {
   const { data } = await admin.from("orders").select("id").like("customer_name", `${prefix}%`);
   const ids = (data ?? []).map((o) => o.id);
   // Status changes (010) write audit rows keyed by the order id.
+  await cleanupOrderSlips(ids);
   if (ids.length > 0) await admin.from("audit_log").delete().in("entity_id", ids);
   await admin.from("orders").delete().like("customer_name", `${prefix}%`);
 }
