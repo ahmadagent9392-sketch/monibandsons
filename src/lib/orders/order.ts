@@ -684,6 +684,31 @@ export function toChangeOrderStatusArgs(input: ChangeOrderStatusInput) {
   return { p_order_id: input.orderId, p_to: input.to, p_reason: input.reason, p_branch_id: input.branchId };
 }
 
+export type StatusFormValues = Record<"orderId" | "to" | "reason" | "branchId", string>;
+
+/** The fields as plain strings (missing = empty). Textarea line breaks (CRLF) become a single newline. */
+export function readStatusValues(formData: FormData): StatusFormValues {
+  const text = (key: keyof StatusFormValues) => {
+    const value = formData.get(key);
+    return typeof value === "string" ? value : "";
+  };
+  return {
+    orderId: text("orderId"),
+    to: text("to"),
+    reason: text("reason").replace(/\r\n?/g, "\n"),
+    branchId: text("branchId"),
+  };
+}
+
+export type StatusFormState =
+  | {
+      /** Set when the move succeeded. */
+      done?: OrderStatus;
+      error?: string;
+      field?: "reason" | "branchId";
+    }
+  | undefined;
+
 export type StatusRefusal = {
   error: string;
   /** The form control to show the message next to, when there is one. */
