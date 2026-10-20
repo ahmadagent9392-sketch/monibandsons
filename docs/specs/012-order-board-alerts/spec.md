@@ -1,6 +1,6 @@
 # 012 spec: Staff order board and new-order alerts
 
-Status: **spec (drafted 2026-10-20, waiting for owner approval incl. P1-P7 and N1-N3 in plan.md)**. Covers Plan 3 coverage items 12 (order management, with 010) and 14 (new-order alerts) (`docs/roadmap.md`). Builds on the orders from 009, the status machine from 010 and the slips from 011. Tracking is 013, rate limits 014.
+Status: **review (built 2026-10-20; spec approved incl. P1-P7 and N1-N4; the real email and the owner's hand check are still open)**. Covers Plan 3 coverage items 12 (order management, with 010) and 14 (new-order alerts) (`docs/roadmap.md`). Builds on the orders from 009, the status machine from 010 and the slips from 011. Tracking is 013, rate limits 014.
 
 ## Why
 Since 010 staff can move an order through every status, but only one at a time from its own page. `/admin/orders` is a plain newest-first list with no filter, no search and no actions. Nothing tells staff that a new order has come in unless they reload the list, and there is no quick way to message the customer. The Milestone 3 demo needs "New-order alert by email and on the dashboard".
@@ -28,12 +28,12 @@ Since 010 staff can move an order through every status, but only one at a time f
 - As staff I find an order by typing its number or the customer's phone.
 
 ## Acceptance criteria
-- [ ] The board has tabs Pending, Confirmed, Processing, Ready, Dispatched, Completed, Cancelled and All, each with the count the viewer can see; a branch filter (the viewer's branches) and a search by order number or phone; filters survive paging. (Unit tests; browser.)
-- [ ] Each row shows one button for the next simple move when the viewer may make it; Confirm and Cancel are only on the order page. A stale row gets the "has changed" message. (Unit tests; browser per role.)
-- [ ] owner, branch_manager (own shops, plus delivery orders with no branch) and online_staff see only their orders on the board, in the counts and in the badge; cashier is sent away. (Browser per role; existing orders RLS tests.)
-- [ ] The dashboard shows a "New orders" card for owner, branch_manager and online_staff; the card and the badge pick up a new order within about 60 seconds without a reload. (Browser.)
-- [ ] A WhatsApp link opens `wa.me/92…` with the order number and status for `03…`, `92…` and `+92 …` numbers; other numbers show no link. (Unit tests; browser.)
-- [ ] Placing an order on the website sends one email to the alert address with the details in P3; with mail settings missing or a failing send, the order is still placed and the customer sees the normal confirmation. (Unit tests with a fake mail transport; one real email on staging, checked by the owner.)
+- [x] The board has tabs Pending, Confirmed, Processing, Ready, Dispatched, Completed, Cancelled and All, each with the count the viewer can see; a branch filter (the viewer's branches) and a search by order number or phone; filters survive paging. (Unit tests; browser.)
+- [x] Each row shows one button for the next simple move when the viewer may make it; Confirm and Cancel are only on the order page. A stale row gets the "has changed" message. (Unit tests; browser per role.)
+- [x] owner, branch_manager (own shops, plus delivery orders with no branch) and online_staff see only their orders on the board, in the counts and in the badge; cashier is sent away. (Browser per role; existing orders RLS tests.)
+- [x] The dashboard shows a "New orders" card for owner, branch_manager and online_staff; the card and the badge pick up a new order within about 60 seconds without a reload. (Browser.)
+- [x] A WhatsApp link opens `wa.me/92…` with the order number and status for `03…`, `92…` and `+92 …` numbers; other numbers show no link. (Unit tests; browser.)
+- [ ] Placing an order on the website sends one email to the alert address with the details in P3; with mail settings missing or a failing send, the order is still placed and the customer sees the normal confirmation. (Unit tests with a fake mail transport: done. One real email on staging, checked by the owner: **not done**, the SMTP settings are not in `.env.local` yet.)
 - [ ] Hand check by the owner on staging.
 
 ## Out of scope

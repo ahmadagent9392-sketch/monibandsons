@@ -1,6 +1,6 @@
 # 012 plan: Staff order board and new-order alerts
 
-Status: **draft, waiting for owner approval.**
+Status: **built (see "As built" at the end); waiting for the owner's review.**
 
 ## Approach
 No database change (P1). Everything is app code on top of 009-011.
@@ -47,3 +47,16 @@ No database change (P1). Everything is app code on top of 009-011.
 - N2: five new server-only settings `SMTP_HOST` (`smtp.gmail.com`), `SMTP_PORT` (`465`), `SMTP_USER` (the Gmail address), `SMTP_PASS` (a Gmail **app password**, needs 2-step verification on that account), `ORDER_ALERT_EMAIL`. The owner puts them in `.env.local` and later in Vercel; Claude never prints them. OK?
 - N3: in task 4 one real test order on staging sends a real email to `ORDER_ALERT_EMAIL`. OK?
 - N4: the board opens on the **Pending** tab (proposed) rather than All. OK?
+
+## As built (differences from the plan above)
+- No migration, table or function, as planned. `nodemailer` 10.1.7 and `@types/nodemailer` were added.
+- `src/lib/orders/board.ts` holds `parseBoardParams`, `boardSearch`, `boardHref`, `quickNextAction`, `whatsappLink`, `formatBadge`. A phone search puts a wildcard between the typed digits (the number is stored as typed, with spaces or dashes), so a short query can also match digits that merely appear in that order. `AdminOrderRow` now carries `branchId` and `paymentProofStatus`; `AdminOrderDetail` inherits them.
+- `src/lib/orders/new-orders.ts` (counts with the viewer's session, wording) is new; the menu badge is read in `(admin)/admin/(app)/layout.tsx` and the card is in `page.tsx`. `AutoRefresh` is `src/components/admin/auto-refresh.tsx`.
+- The board is `orders/page.tsx`; the row button is `orders/quick-action.tsx` (it posts to the existing `changeOrderStatus`).
+- `getMailEnv()` returns null unless all five settings are present and valid. `sendOrderAlert(order, siteUrl)` in `src/lib/notify/order-email.ts` never throws. `placeOrder` schedules it with `after()` only after a saved order. The site URL comes from `getSiteUrl()`.
+- Tests: 125 new unit tests over `board`, `new-orders`, `order-email` and `placeOrder`; `e2e/order-board.spec.ts` (the order is placed through `place_order`, so no real email is sent).
+
+## Not verified
+- **A real email.** The five SMTP settings are not in `.env.local`, so only the "settings missing" path ran in a browser (order placed, warning logged). Delivery to the owner's inbox, Gmail app-password login and the look of the email in a mail client are untested.
+- The board's own auto-refresh showing a new order without a reload failed in 3 of 11 browser runs (it stayed unchanged for 90 seconds) and passed in 8; the cause was not found. A separate run showed the refresh request at 60 s and the new row. The dashboard card and badge updated in every run.
+- The "Slip to review" hint was seen once (in the task 3 run); a manager of several shops; more than 50 orders (the pager); narrow-screen layout of the tabs, table and badge; dark mode; `after()` behaviour on Vercel; the Supabase advisors (no permission on staging); the owner's hand check. The `Date.now()` admin dev warning is unchanged. The whole `pnpm test:e2e` and `pnpm test:rls` were not rerun (no migration changed; only `e2e/order-board.spec.ts` was run).
