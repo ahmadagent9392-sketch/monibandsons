@@ -1,6 +1,6 @@
 # 010 spec: Order RPCs and the 7-status state machine
 
-Status: **review (built 2026-10-19/20, waiting for the owner's approval; hand check pending)**. Covers the core of Plan 3 coverage item 12 (order management with 7 statuses, stock deducted on Confirmed and returned on Cancelled; `docs/roadmap.md`). First feature of Milestone 3; builds on the orders from 009 and the stock ledger from 003. The slip upload and review are 011, the order board and alerts 012, tracking 013.
+Status: **done (approved by the owner 2026-10-20; no hand check recorded with the approval)**. Covers the core of Plan 3 coverage item 12 (order management with 7 statuses, stock deducted on Confirmed and returned on Cancelled; `docs/roadmap.md`). First feature of Milestone 3; builds on the orders from 009 and the stock ledger from 003. The slip upload and review are 011, the order board and alerts 012, tracking 013.
 
 ## Why
 Since 009, website orders arrive as **Pending** and staff can only read them. Staff must now confirm, prepare, hand over or dispatch, complete and cancel orders, and the stock must follow: deducted when an order is Confirmed, returned when a confirmed order is Cancelled. Every change must be safe (one transaction, role checked in the database) and traceable (status history and audit log).

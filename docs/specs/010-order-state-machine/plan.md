@@ -1,6 +1,6 @@
 # 010 plan: Order RPCs and the 7-status state machine
 
-Status: **built, in review (see "As built" at the end).**
+Status: **built, approved 2026-10-20 (see "As built" at the end).**
 
 ## Approach
 Same split as 003/004/009. One `SECURITY DEFINER` function, `change_order_status`, does every move in one transaction: it checks the caller's role and branch, validates the move, writes stock movements, updates the order, and writes the status history and the audit log. Nobody updates `orders` directly (grants are already revoked in 009). The detail page calls the function through a server action with the user's session client; the function, not the page, decides.
