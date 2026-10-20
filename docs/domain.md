@@ -244,7 +244,7 @@ Ownership:
 - English only (Urdu is out of scope).
 - No udhaar/credit ledgers (out of scope).
 - Order rules: pickup skips Dispatched; Dispatched may be cancelled with a reason; bank-transfer orders need an approved slip before Confirmed; status permissions as in the table above.
-- New-order email alerts use a small transactional email service (e.g. Resend). They go to the owner's email until the client names a recipient.
+- New-order email alerts go to the owner's email until the client names a recipient. Owner 2026-10-20 (012 D1): sent over SMTP with a Gmail app password (no provider HTTP API); spec in `docs/specs/012-order-board-alerts/`.
 - CI runs unit tests only. RLS tests are run by the developer against staging.
 - Products and categories are written by the owner only. One retail price everywhere (not per branch) (002, D1/D2).
 - `audit_log` exists from 002; price changes are logged by a database trigger (002, D3).

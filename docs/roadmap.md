@@ -47,7 +47,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | done |
 | 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | done |
 | 011 | Bank-transfer slip upload + review | 3 | done |
-| 012 | Staff order board + new-order alerts | 3 | todo |
+| 012 | Staff order board + new-order alerts | 3 | spec |
 | 013 | Customer order tracking page | 3 | todo |
 | 014 | Hardening: backups, rate limits, monitoring, performance | 3 | todo |
 | 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
