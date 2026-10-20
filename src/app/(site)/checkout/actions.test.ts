@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("@/lib/notify/order-email", () => ({ sendOrderAlert: vi.fn() }));
 vi.mock("@/lib/supabase/public", () => ({ createPublicClient: vi.fn() }));
 vi.mock("@/lib/site/public-data", () => ({ getPickupShops: vi.fn() }));
 
+import { after } from "next/server";
+import { sendOrderAlert } from "@/lib/notify/order-email";
 import { HONEYPOT_FIELD } from "@/lib/site/inquiry";
 import { getPickupShops } from "@/lib/site/public-data";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -210,5 +214,58 @@ describe("placeOrder", () => {
     const state = await placeOrder(undefined, form(delivery));
     expect(state?.order).toBeUndefined();
     expect(state?.error).toContain("Please call us before ordering again");
+  });
+});
+
+describe("placeOrder new-order email (012)", () => {
+  let scheduled: (() => unknown)[];
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    scheduled = [];
+    vi.mocked(after).mockImplementation((work) => {
+      scheduled.push(work as () => unknown);
+    });
+    vi.mocked(getPickupShops).mockResolvedValue([{ id: SHOP, name: "Main shop", address: "Mall Road" }]);
+  });
+
+  it("schedules one email after the order is saved, without sending it in the request", async () => {
+    fakeClient({ place_order: placed });
+    await placeOrder(undefined, form({ ...delivery, fulfilment: "pickup", branchId: SHOP, paymentMethod: "bank_transfer" }));
+    expect(scheduled).toHaveLength(1);
+    expect(sendOrderAlert).not.toHaveBeenCalled();
+
+    scheduled[0]();
+    expect(sendOrderAlert).toHaveBeenCalledTimes(1);
+    const [alert, siteUrl] = vi.mocked(sendOrderAlert).mock.calls[0];
+    expect(alert).toMatchObject({
+      id: ORDER,
+      number: "WEB-2026-000029",
+      totalPaisa: 3750,
+      customerName: "Ali Khan",
+      customerPhone: "0300 1234567",
+      fulfilment: "pickup",
+      paymentMethod: "bank_transfer",
+      shopName: "Main shop",
+    });
+    expect(Number.isNaN(Date.parse(alert.placedAt))).toBe(false);
+    expect(typeof siteUrl).toBe("string");
+  });
+
+  it("sends nothing for a bot, an empty cart, bad input or a refused order", async () => {
+    const rpc = fakeClient({ place_order: { error: { code: "23514", message: "order:cart_empty" } } });
+    await placeOrder(undefined, form({ ...delivery, [HONEYPOT_FIELD]: "http://spam" }));
+    await placeOrder(undefined, form({ ...delivery, cart: "[]" }));
+    await placeOrder(undefined, form({ ...delivery, name: "" }));
+    await placeOrder(undefined, form(delivery));
+    expect(rpc.mock.calls.filter(([name]) => name === "place_order")).toHaveLength(1);
+    expect(scheduled).toHaveLength(0);
+  });
+
+  it("still places the order when the email step is unavailable", async () => {
+    fakeClient({ place_order: placed });
+    vi.mocked(sendOrderAlert).mockRejectedValue(new Error("smtp down"));
+    const state = await placeOrder(undefined, form(delivery));
+    expect(state?.order?.number).toBe("WEB-2026-000029");
   });
 });

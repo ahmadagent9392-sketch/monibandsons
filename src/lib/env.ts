@@ -13,9 +13,20 @@ const serverSchema = adminSchema.extend({
   DATABASE_URL: z.string().min(1),
 });
 
+// New-order email (012 D1): SMTP settings plus the alert address. All five are
+// optional at start-up; without them no email is sent (012 P4).
+const mailSchema = z.object({
+  SMTP_HOST: z.string().trim().min(1),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535),
+  SMTP_USER: z.string().trim().min(1),
+  SMTP_PASS: z.string().min(1),
+  ORDER_ALERT_EMAIL: z.email(),
+});
+
 export type PublicEnv = z.infer<typeof publicSchema>;
 export type AdminEnv = z.infer<typeof adminSchema>;
 export type ServerEnv = z.infer<typeof serverSchema>;
+export type MailEnv = z.infer<typeof mailSchema>;
 
 // NEXT_PUBLIC_* must be referenced literally so Next.js can inline them.
 export function getPublicEnv(): PublicEnv {
@@ -41,4 +52,17 @@ export function getServerEnv(): ServerEnv {
     SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
     DATABASE_URL: process.env.DATABASE_URL,
   });
+}
+
+// Server-only: the mail settings, or null when any is missing or malformed, so a
+// missing setting never breaks an order or a page.
+export function getMailEnv(): MailEnv | null {
+  const parsed = mailSchema.safeParse({
+    SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_PORT: process.env.SMTP_PORT,
+    SMTP_USER: process.env.SMTP_USER,
+    SMTP_PASS: process.env.SMTP_PASS,
+    ORDER_ALERT_EMAIL: process.env.ORDER_ALERT_EMAIL,
+  });
+  return parsed.success ? parsed.data : null;
 }

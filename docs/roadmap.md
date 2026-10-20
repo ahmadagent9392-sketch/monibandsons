@@ -47,7 +47,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 009 | Cart + order form (pickup/delivery, COD/bank transfer) | 2 | done |
 | 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | done |
 | 011 | Bank-transfer slip upload + review | 3 | done |
-| 012 | Staff order board + new-order alerts | 3 | todo |
+| 012 | Staff order board + new-order alerts | 3 | done |
 | 013 | Customer order tracking page | 3 | todo |
 | 014 | Hardening: backups, rate limits, monitoring, performance | 3 | todo |
 | 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
@@ -157,7 +157,8 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - This is a flag on the order, not an extra status.
 - Staff review screen. Only owner and branch_manager may approve or reject a slip.
 
-**012: Staff order board and new-order alerts**
+**012: Staff order board and new-order alerts** (built 2026-10-20, status `done`, approved by the owner 2026-10-20 with the real email still unsent and no hand check recorded; spec, plan and tasks in `docs/specs/012-order-board-alerts/`)
+- Owner decisions (2026-10-20): email over SMTP with a Gmail app password; dashboard card + menu badge + 60 s auto-refresh; filtered board with a next-step button per row; WhatsApp link 03xx -> 923xx. No database change. **The real email has not been sent yet:** the SMTP settings are not in `.env.local`.
 - Order list per branch with status actions. Roles per action follow the table in `docs/domain.md`.
 - New-order alerts:
   - alert on the admin dashboard
