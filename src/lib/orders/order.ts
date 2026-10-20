@@ -406,6 +406,8 @@ export type CheckoutFormState =
   | {
       /** Set when the order was placed. */
       order?: PlacedOrder & {
+        /** As typed by the customer; fills the slip upload box (011). */
+        phone: string;
         fulfilment: Fulfilment;
         paymentMethod: PaymentMethod;
         shopName: string | null;

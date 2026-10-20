@@ -28,6 +28,11 @@ const nextConfig: NextConfig = {
         ]
       : [],
   },
+  // The payment-slip upload (011 D4) takes a file up to 5 MB; the default
+  // server-action body limit is 1 MB. The extra covers the multipart overhead.
+  experimental: {
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   cacheComponents: true,
   partialPrefetching: true,
   // The A4 invoice route reads the client's logo from disk (public/brand/logo.png);

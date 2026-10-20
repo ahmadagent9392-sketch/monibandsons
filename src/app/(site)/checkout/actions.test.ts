@@ -85,6 +85,7 @@ describe("placeOrder", () => {
         id: ORDER,
         number: "WEB-2026-000029",
         totalPaisa: 3750,
+        phone: "0300 1234567",
         fulfilment: "delivery",
         paymentMethod: "cod",
         shopName: null,
