@@ -1,0 +1,96 @@
+# UI-01 plan: Admin redesign
+
+Spec: `spec.md`. No database work: no Drizzle schema, migration, RPC, RLS policy or RLS test. Branch `feat/ui-01-admin-redesign`.
+
+## Before writing code
+- Read the relevant guides in `node_modules/next/dist/docs/` (layouts, `loading.tsx`, Suspense streaming, `usePathname`), as `AGENTS.md` says.
+- Read the `@base-ui/react` `drawer` (or `dialog`) component, which is already installed (`node_modules/@base-ui/react/drawer`). No new runtime package is added.
+
+## Theme (P9, P10)
+- `src/app/globals.css`:
+  - Add an `.admin-theme` block (and `.dark .admin-theme`) that overrides the shadcn tokens:
+    - indigo `--primary`, `--ring` and `--sidebar-primary` (about `oklch(0.51 0.23 277)`)
+    - slate `--background`, `--muted`, `--border` and `--sidebar`
+    - `--chart-1..5`: indigo, teal, amber, rose, slate. Checked for contrast against the card and told apart by position and label, not by colour alone.
+  - New tokens `--success`, `--warning` and `--info`, with `-foreground` pairs, registered in `@theme inline` so `bg-success` and the others exist.
+  - P10 if approved: `--font-sans: var(--font-geist-sans)`.
+- `src/components/ui/button.tsx` (P10 if approved): the `buttonVariants` result goes through `cn()`, so the variant border wins over the base `border-transparent`. The `Button` call sites keep working.
+
+## Shell (P2)
+- `src/app/(admin)/admin/(app)/layout.tsx`:
+  - The root gets `admin-theme`.
+  - Grid layout: `lg:grid-cols-[16rem_1fr]`.
+  - `<aside>` sidebar: `hidden lg:flex`, sticky, full height.
+  - `<header>` top bar: `lg:hidden`, with a menu button and the brand.
+  - Main area: `min-w-0`, so wide tables never stretch the page.
+  - The Suspense fallback becomes a skeleton of the shell.
+- New `src/components/admin/shell/`:
+  - `nav-items.ts`: pure. Maps `sectionsFor(role)` to groups (Overview: dashboard · Sales: pos, reports · Online: orders, inquiries, site · Stock: stock · Catalogue: products, categories · Admin: branches, staff) and to lucide icon names. Unit test: every `SectionKey` is in exactly one group.
+  - `nav-link.tsx` (client): `usePathname()`. Active when the path is the section `href` or starts with `href + "/"`, except `/admin`, which matches only itself. It sets `aria-current="page"`.
+  - `sidebar.tsx` (server): the nav list, then the user block and the Sign out form (`signOut` from `../login/actions`).
+  - `mobile-nav.tsx` (client): a base-ui Drawer holding the same nav list, which closes on a link click and on Escape.
+- Orders badge: the same `formatBadge`/`ordersNavLabel` calls and the same `data-testid="orders-badge"`. It is rendered in both the sidebar and the drawer. The e2e checks the visible one.
+- Login page (`login/page.tsx`): `admin-theme` class and a centred card. The form is unchanged.
+
+## Shared components (P5): `src/components/admin/`
+- `page-header.tsx`: `{ title, description?, actions? }`, with an `h1` so e2e heading selectors still work.
+- `data-table.tsx`: `<div class="overflow-x-auto rounded-lg border">` around the existing `<table>` markup, plus header and row classes. It is a wrapper, not a data grid, so each page keeps its own rows.
+- `status-badge.tsx`: order status, using `statusLabel` from `src/lib/orders/order.ts` and a colour per status. It also covers the slip status.
+- `stat-card.tsx`: label, value, optional `change` (`{ text, direction }`) and icon.
+- `empty-state.tsx` and `skeleton.tsx`.
+
+## Charts (D3): server components, no client JS
+- `src/lib/charts/scale.ts`: `linearScale`, `niceTicks(max, count)`, `areaPath(points)`, `barRects(values, width, height, gap)` and `donutArcs(values, r, inner)`. All pure and unit-tested in `scale.test.ts`, including all-zero data and a single point.
+- `src/components/admin/charts/area-chart.tsx`, `bar-chart.tsx` and `donut-chart.tsx`:
+  - `<figure>` with an `<svg viewBox>` and `preserveAspectRatio`, at width 100%.
+  - `role="img"` with an `aria-label` sentence (total, best day).
+  - A `<title>` per point for hover text.
+  - An `sr-only` `<table>` with the numbers.
+  - Values come in as integer paisa, and axis and hover labels use `formatPaisa`. Floats are used only for pixel positions, never for money.
+
+## Dashboard (P3, P4): `src/app/(admin)/admin/(app)/page.tsx`
+- `src/lib/reports/dashboard.ts` (pure, unit-tested):
+  - `averageBillPaisa(total, count)`: half-up integer, `null` when count is 0.
+  - `monthToDateRanges(today)`: this month and the same span of last month, cut at the end of last month if it is shorter.
+  - `percentChange(current, previous)`: `null` when previous is 0.
+  - `last30Days(today)`: from/to, using `eachDay` from `period.ts`.
+- Data calls, all with the session client:
+  - `fetchSalesSummary` with `grain:"total"` for today, `grain:"day"` over the last 30 days, and `grain:"total"` for this and last month-to-date.
+  - `fetchLowStock` (`LOW_LIMIT` unchanged) and `fetchNewOrderCounts`.
+  - New `countOrdersByStatus(supabase)` in `src/lib/orders/new-orders.ts`: one head-count query per status, the same pattern as the board tab counts. It returns `null` on any error.
+- Each block is an async server component inside its own `<Suspense fallback={<Skeleton/>}>`. `connection()` and `<AutoRefresh />` are kept.
+- Role layout:
+  - owner and branch_manager: the KPI row (4 sales + Pending), 30-day area chart, shop bar chart (more than one shop), orders donut, new-orders card, low stock and quick actions.
+  - cashier: the 4 sales KPIs, the 30-day chart for their shop, low stock (limit 50) and quick actions. No orders block, as today.
+  - online_staff: Pending KPI, slips KPI, orders donut, new-orders card and quick actions.
+- Error and empty states keep today's wording ("Could not load …", "Nothing is low.", "You are not linked to a shop yet…").
+
+## Other pages (P5, P7)
+The same mechanical change on every page under `src/app/(admin)/admin/(app)/`:
+- The `<main className="mx-auto … max-w-4xl px-4 py-10">` + `<h1>` + `<p>` block becomes `<main className="mx-auto w-full max-w-6xl p-4 lg:p-8">` with a `<PageHeader …>`.
+- Tables are wrapped in `<DataTable>`, and status text becomes `<StatusBadge>`.
+- No query, action, label or URL changes.
+- `reports/report-frame.tsx`: uses `PageHeader` visually, keeps `@page` and the `print:` classes.
+
+Representative files: `orders/page.tsx`, `orders/[id]/page.tsx`, `stock/page.tsx`, `pos/page.tsx`, `products/page.tsx`, `reports/report-frame.tsx`.
+
+## Wording changes
+None planned. If one turns out to be needed, it is listed here and the e2e selector is updated in the same commit.
+
+## Tests
+- Unit: `scale.test.ts`, `dashboard.test.ts`, `nav-items.test.ts`, and `countOrdersByStatus` with a fake client.
+- E2E: new `e2e/admin-responsive.spec.ts`, which for each of the 4 roles at 390 px checks:
+  - `/admin` has `scrollWidth <= innerWidth`
+  - the menu button opens the drawer, which lists the role's sections
+  - at 1440 px the sidebar is visible
+  - the owner's orders badge is present when there are Pending orders
+  The existing 9 specs must still pass.
+- No RLS tests, because there is no new table or RPC.
+
+## Risks
+- base-ui Drawer API details: read the installed package before use.
+- Rendering the badge twice (sidebar and drawer) could make `getByTestId("orders-badge")` match two elements in the existing e2e. Either the drawer content mounts only when open (base-ui default), or the selector is scoped. Check in T3.
+- Dashboard: 5 to 12 small queries per load, all in parallel and streamed. Measure the page time against the audit's 1.6 to 2.5 s.
+
+## As built
+(Filled in during the build.)

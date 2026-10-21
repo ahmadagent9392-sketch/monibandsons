@@ -1,0 +1,20 @@
+# UI-01 tasks
+
+One task per session. Tick a task when its "done when" line is met and `pnpm check` passes. There is no database work, so there is no `db push` in this track.
+
+- [ ] **1. Spec, plan, tasks, audit, roadmap Design track.** (The audit was run 2026-10-21 on a production build against staging: 4 roles, 36 page views, see spec "Audit".)
+  Done when: the owner approves the spec, including P1 to P10.
+- [ ] **2. Theme.** `.admin-theme` tokens, status tokens, and the P10 font and outline-button fixes.
+  Done when: `pnpm check` passes, and in a browser the admin is indigo/slate in Geist while the website keeps its colours (and gains only the P10 fixes, if approved).
+- [ ] **3. Shell.** Sidebar, mobile drawer, active link, badge, skeleton fallback, login page look. Unit test for `nav-items`.
+  Done when: no sideways scroll at 390 px for the owner, the drawer opens and closes, the badge shows, and the existing e2e `order-board` passes.
+- [ ] **4. Shared components.** `page-header`, `data-table`, `status-badge`, `stat-card`, `empty-state`, `skeleton`.
+  Done when: they are used on the dashboard and on one other page, and `pnpm check` passes.
+- [ ] **5. Charts.** `src/lib/charts/scale.ts` with unit tests, and the area, bar and donut server components.
+  Done when: the unit tests cover zero, single-point and normal data, and a test page or the dashboard renders all three in a browser.
+- [ ] **6. Dashboard.** `src/lib/reports/dashboard.ts` with unit tests, `countOrdersByStatus`, and the P3 blocks per role with Suspense skeletons.
+  Done when: each role sees the P3 blocks (browser), the figures match the daily and monthly reports for the same dates, and `pnpm check` passes.
+- [ ] **7. Other pages.** `PageHeader`, `DataTable` and `StatusBadge` applied to every admin page, and the `ReportFrame` header.
+  Done when: every admin page renders in the new look without sideways scroll at 390 px, report print preview is clean, and the existing e2e specs pass.
+- [ ] **8. Tests and close-out.** `e2e/admin-responsive.spec.ts`, full `pnpm test:e2e`, `pnpm build`, Lighthouse on `/admin`, a browser check of every role at 3 widths, spec ticks, plan "As built" and "Not verified", roadmap Design track = `review`.
+  Done when: `pnpm check` passes, and the report lists what was run and what was not verified.
