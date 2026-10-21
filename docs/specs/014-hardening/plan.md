@@ -43,3 +43,10 @@ Read first: `20261019051625_order_functions.sql`, `20261017145100_site_inquiries
 - Approve P1 to P7 and the numbers in P2.
 - The migration push needs the owner's yes (dry run first, `STAGING_PROJECT_REF` only).
 - A Sentry project and DSN (to verify monitoring end to end), and a value for `RATE_LIMIT_SECRET` in `.env.local` and later Vercel.
+
+## As built
+- Task 2: the generated migration and `rate_limits.sql` were re-stamped to `20261021130000` and `20261021130100`, because the first stamps sorted before the applied `track_order` and `db push` would have refused them.
+- Task 4: Playwright starts its server with `RATE_LIMIT_SECRET=""`, so the limits are off in e2e; an empty value is not overridden by `.env.local`.
+- Task 5: `@sentry/nextjs` 11.4.0 (pinned, about three weeks old). No `withSentryConfig`: no source maps, tunnel or build plugin; the app builds on Next 16.4.1 with it. Sentry 11 has no `sendDefaultPii`; its `dataCollection` option collects almost everything by default, so `DATA_COLLECTION` in `options.ts` switches every item off, and `scrubEvent` is the second line of defence. Errors with a `digest` were thrown on the server and reported by `onRequestError`; the error pages report only errors without one.
+- Task 5: Next 16.4.1 has no `unstable_retry` (the prop is `retry`), so the "Try again" button of `(site)/error.tsx` would have thrown; fixed together with the new error pages.
+- Task 5 limit: a phone-like number in an error message is masked, a name written into a message is not.
