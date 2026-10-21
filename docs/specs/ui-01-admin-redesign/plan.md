@@ -93,4 +93,4 @@ None planned. If one turns out to be needed, it is listed here and the e2e selec
 - Dashboard: 5 to 12 small queries per load, all in parallel and streamed. Measure the page time against the audit's 1.6 to 2.5 s.
 
 ## As built
-(Filled in during the build.)
+- Task 4: `data-table` has no sticky header (it cannot stick inside an `overflow-x-auto` box); it has a header band, dividers and zebra rows. `status-badge.tsx` also exports a generic `Badge`, used for the "Slip to review" marker so the board's wording is unchanged. Status tone lives in `src/lib/orders/status-tone.ts` so it can be unit-tested.

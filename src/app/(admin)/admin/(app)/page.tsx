@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { Receipt, ShoppingBag, Wallet } from "lucide-react";
 import { AutoRefresh } from "@/components/admin/auto-refresh";
+import { DataTable } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
+import { PageHeader } from "@/components/admin/page-header";
+import { StatCard } from "@/components/admin/stat-card";
 import { buttonVariants } from "@/components/ui/button";
 import { canAccess, sectionsFor, type StaffRole } from "@/lib/auth/permissions";
 import { requireStaff } from "@/lib/auth/staff";
@@ -33,11 +38,11 @@ export default async function AdminHome() {
   const links = sectionsFor(staff.role).filter((s) => s.key !== "dashboard");
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        Signed in as {staff.fullName} ({staff.role.replace("_", " ")}).
-      </p>
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+      <PageHeader
+        title="Dashboard"
+        description={`Signed in as ${staff.fullName} (${staff.role.replace("_", " ")}).`}
+      />
 
       <AutoRefresh />
 
@@ -77,12 +82,12 @@ async function NewOrders() {
         </p>
       )}
       {counts && (
-        <div className="rounded-lg border p-4">
-          <p className={counts.pending > 0 ? "text-xl font-semibold" : "text-zinc-600 dark:text-zinc-400"}>
+        <div className="rounded-xl border bg-card p-4">
+          <p className={counts.pending > 0 ? "text-xl font-semibold" : "text-muted-foreground"}>
             {pendingSummary(counts.pending)}
           </p>
           {slipSummary(counts.slips) && (
-            <p className="mt-1 text-sm font-medium text-amber-700 dark:text-amber-500">{slipSummary(counts.slips)}</p>
+            <p className="mt-1 text-sm font-medium text-warning-foreground">{slipSummary(counts.slips)}</p>
           )}
           <p className="mt-3">
             <Link href="/admin/orders" className={buttonVariants({ variant: "outline" })}>
@@ -117,7 +122,7 @@ async function Figures({
     <>
       <section aria-labelledby="sales-heading" className="mt-8">
         <h2 id="sales-heading" className="mb-3 text-lg font-medium">
-          Today&apos;s sales <span className="text-sm font-normal text-zinc-500">({today})</span>
+          Today&apos;s sales <span className="text-sm font-normal text-muted-foreground">({today})</span>
         </h2>
         {!sales && (
           <p role="alert" className="text-sm text-red-600">
@@ -125,37 +130,44 @@ async function Figures({
           </p>
         )}
         {sales && shops.length === 0 && (
-          <p className="text-zinc-600 dark:text-zinc-400">
-            You are not linked to a shop yet. Ask the owner to assign one.
-          </p>
+          <EmptyState
+            icon={ShoppingBag}
+            title="You are not linked to a shop yet"
+            description="Ask the owner to assign one."
+          />
         )}
         {sales && shops.length > 0 && (
           <>
-            <p className="mb-3">
-              <span className="text-3xl font-semibold tabular-nums">Rs {formatPaisa(sales.totalPaisa)}</span>{" "}
-              <span className="text-sm text-zinc-500">
-                from {sales.invoiceCount} {sales.invoiceCount === 1 ? "invoice" : "invoices"}
-              </span>
-            </p>
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+              <StatCard label="Sales" value={`Rs ${formatPaisa(sales.totalPaisa)}`} icon={Wallet} />
+              <StatCard
+                label="Invoices"
+                value={sales.invoiceCount}
+                icon={Receipt}
+                hint={sales.invoiceCount === 1 ? "invoice today" : "invoices today"}
+              />
+            </div>
             {shops.length > 1 && (
-              <table className="w-full text-left text-sm">
-                <thead className="border-b text-zinc-500">
+              <DataTable>
+              <table>
+                <thead>
                   <tr>
-                    <th className="py-2 pr-4 font-medium">Shop</th>
-                    <th className="py-2 pr-4 text-right font-medium">Invoices</th>
-                    <th className="py-2 text-right font-medium">Sales (Rs)</th>
+                    <th>Shop</th>
+                    <th className="text-right">Invoices</th>
+                    <th className="text-right">Sales (Rs)</th>
                   </tr>
                 </thead>
                 <tbody>
                   {sales.lines.map((line) => (
-                    <tr key={line.branchId} className="border-b">
-                      <td className="py-2 pr-4">{line.name}</td>
-                      <td className="py-2 pr-4 text-right tabular-nums">{line.invoiceCount}</td>
-                      <td className="py-2 text-right tabular-nums">{formatPaisa(line.totalPaisa)}</td>
+                    <tr key={line.branchId}>
+                      <td>{line.name}</td>
+                      <td className="text-right tabular-nums">{line.invoiceCount}</td>
+                      <td className="text-right tabular-nums">{formatPaisa(line.totalPaisa)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </DataTable>
             )}
           </>
         )}
@@ -171,35 +183,37 @@ async function Figures({
           </p>
         )}
         {low && low.total === 0 && (
-          <p className="text-zinc-600 dark:text-zinc-400">Nothing is low.</p>
+          <EmptyState title="Nothing is low" description="Every product is above its minimum." />
         )}
         {low && low.items.length > 0 && (
           <>
-            <table className="w-full text-left text-sm">
-              <thead className="border-b text-zinc-500">
-                <tr>
-                  <th className="py-2 pr-4 font-medium">Product</th>
-                  <th className="py-2 pr-4 font-medium">Branch</th>
-                  <th className="py-2 pr-4 text-right font-medium">On hand</th>
-                  <th className="py-2 text-right font-medium">Minimum</th>
-                </tr>
-              </thead>
-              <tbody>
-                {low.items.map((item) => (
-                  <tr key={`${item.branchId}-${item.productName}`} className="border-b">
-                    <td className="py-2 pr-4">{item.productName}</td>
-                    <td className="py-2 pr-4">{item.branchName}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">
-                      {formatQuantity(item.onHand)} {item.unit}
-                    </td>
-                    <td className="py-2 text-right tabular-nums">
-                      {item.minQuantity === null ? "—" : formatQuantity(item.minQuantity)}
-                    </td>
+            <DataTable>
+              <table className="min-w-[480px]">
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th>Branch</th>
+                    <th className="text-right">On hand</th>
+                    <th className="text-right">Minimum</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="mt-3 text-sm text-zinc-500">
+                </thead>
+                <tbody>
+                  {low.items.map((item) => (
+                    <tr key={`${item.branchId}-${item.productName}`}>
+                      <td>{item.productName}</td>
+                      <td>{item.branchName}</td>
+                      <td className="text-right tabular-nums">
+                        {formatQuantity(item.onHand)} {item.unit}
+                      </td>
+                      <td className="text-right tabular-nums">
+                        {item.minQuantity === null ? "—" : formatQuantity(item.minQuantity)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </DataTable>
+            <p className="mt-3 text-sm text-muted-foreground">
               {low.total > low.items.length
                 ? `Showing ${low.items.length} of ${low.total} low items. `
                 : ""}

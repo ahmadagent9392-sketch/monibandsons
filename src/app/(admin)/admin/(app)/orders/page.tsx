@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AutoRefresh } from "@/components/admin/auto-refresh";
+import { DataTable } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
+import { PageHeader } from "@/components/admin/page-header";
+import { Badge, OrderStatusBadge } from "@/components/admin/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
 import { getSiteUrl } from "@/lib/catalog/public";
@@ -20,7 +24,6 @@ import {
   ORDER_PAGE_SIZE,
   orderPageRange,
   paymentLabel,
-  statusLabel,
   totalOrderPages,
 } from "@/lib/orders/order";
 import { formatReceived } from "@/lib/site/inquiries-admin";
@@ -85,15 +88,14 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const tabLabel = BOARD_TABS.find((tab) => tab.value === params.status)?.label ?? "";
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10">
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
       <AutoRefresh />
-      <h1 className="text-2xl font-semibold">Online orders</h1>
-      <p className="mt-1 text-sm text-zinc-500">
-        Orders placed on the website, newest first. Open an order to confirm or cancel it; the button on a row moves it
-        one step on.
-      </p>
+      <PageHeader
+        title="Online orders"
+        description="Orders placed on the website, newest first. Open an order to confirm or cancel it; the button on a row moves it one step on."
+      />
 
-      <nav aria-label="Order status" className="mt-6 flex flex-wrap gap-2">
+      <nav aria-label="Order status" className="flex flex-wrap gap-2">
         {BOARD_TABS.map((tab) => {
           const active = tab.value === params.status;
           // Counts follow the branch and search filters; "All" is the first count.
@@ -115,7 +117,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       <form action="/admin/orders" method="get" className="mt-4 flex flex-wrap items-end gap-3">
         {params.status !== "pending" && <input type="hidden" name="status" value={params.status} />}
         <div className="space-y-1">
-          <label htmlFor="board-branch" className="block text-sm text-zinc-500">
+          <label htmlFor="board-branch" className="block text-sm text-muted-foreground">
             Branch
           </label>
           <select
@@ -133,7 +135,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
           </select>
         </div>
         <div className="space-y-1">
-          <label htmlFor="board-q" className="block text-sm text-zinc-500">
+          <label htmlFor="board-q" className="block text-sm text-muted-foreground">
             Order number or phone
           </label>
           <input
@@ -156,7 +158,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
         )}
       </form>
       {params.q && !search && (
-        <p className="mt-2 text-sm text-zinc-500">
+        <p className="mt-2 text-sm text-muted-foreground">
           Type an order number (WEB-2026-000123) or at least 4 digits of a phone number to search.
         </p>
       )}
@@ -168,43 +170,44 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       )}
 
       {!failed && total === 0 && (
-        <p className="mt-6 text-zinc-600 dark:text-zinc-400">
-          {params.status === "all" ? "No orders" : `No ${tabLabel} orders`}
-          {params.branch || search ? " match these filters." : " yet."}
-        </p>
+        <div className="mt-6">
+          <EmptyState
+            title={`${params.status === "all" ? "No orders" : `No ${tabLabel} orders`}${params.branch || search ? " match these filters." : " yet."}`}
+          />
+        </div>
       )}
 
       {!failed && orders.length > 0 && (
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[820px] text-left text-sm">
-            <thead className="border-b text-zinc-500">
+        <DataTable className="mt-6">
+          <table className="min-w-[860px]">
+            <thead>
               <tr>
-                <th scope="col" className="py-2 pr-3 font-medium">Order</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Placed</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Customer</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Pickup / delivery</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Payment</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Total (Rs)</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Status</th>
-                <th scope="col" className="py-2 font-medium">Next step</th>
+                <th scope="col">Order</th>
+                <th scope="col">Placed</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Pickup / delivery</th>
+                <th scope="col">Payment</th>
+                <th scope="col" className="text-right">Total (Rs)</th>
+                <th scope="col">Status</th>
+                <th scope="col">Next step</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody>
               {orders.map((order) => {
                 const quick = quickNextAction(order, staff.role, staff.branchIds);
                 const whatsapp = whatsappLink(order.customerPhone, order.number, order.status, trackUrl);
                 return (
                   <tr key={order.id}>
-                    <td className="py-2 pr-3">
+                    <td>
                       <Link href={`/admin/orders/${order.id}`} className="font-mono font-medium hover:underline">
                         {order.number}
                       </Link>
                     </td>
-                    <td className="py-2 pr-3 whitespace-nowrap">{formatReceived(order.createdAt)}</td>
-                    <td className="py-2 pr-3">
+                    <td className="whitespace-nowrap">{formatReceived(order.createdAt)}</td>
+                    <td>
                       <span className="break-words">{order.customerName}</span>
                       <br />
-                      <span className="text-zinc-500">{order.customerPhone}</span>
+                      <span className="text-muted-foreground">{order.customerPhone}</span>
                       {whatsapp && (
                         <>
                           {" "}
@@ -214,18 +217,22 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
                         </>
                       )}
                     </td>
-                    <td className="py-2 pr-3">
+                    <td>
                       {order.fulfilment === "pickup" ? `Pickup: ${order.shopName ?? "unknown shop"}` : "Delivery"}
                     </td>
-                    <td className="py-2 pr-3">
+                    <td>
                       {paymentLabel(order.paymentMethod)}
                       {order.status === "pending" && order.paymentProofStatus === "submitted" && (
-                        <span className="block text-xs font-medium text-amber-700 dark:text-amber-500">Slip to review</span>
+                        <Badge tone="warning" className="mt-1 block w-fit">
+                          Slip to review
+                        </Badge>
                       )}
                     </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatPaisa(order.totalPaisa)}</td>
-                    <td className="py-2 pr-3">{statusLabel(order.status)}</td>
-                    <td className="py-2">
+                    <td className="text-right tabular-nums">{formatPaisa(order.totalPaisa)}</td>
+                    <td>
+                      <OrderStatusBadge status={order.status} />
+                    </td>
+                    <td>
                       {quick ? <QuickAction orderId={order.id} to={quick.to} label={quick.label} /> : null}
                     </td>
                   </tr>
@@ -233,11 +240,11 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
               })}
             </tbody>
           </table>
-        </div>
+        </DataTable>
       )}
 
       {!failed && total > 0 && orders.length === 0 && (
-        <p className="mt-6 text-zinc-600 dark:text-zinc-400">Nothing on this page.</p>
+        <p className="mt-6 text-muted-foreground">Nothing on this page.</p>
       )}
 
       {pages > 1 && (
@@ -249,7 +256,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
           ) : (
             <span />
           )}
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-muted-foreground">
             Page {params.page} of {pages} · {ORDER_PAGE_SIZE} per page
           </p>
           {params.page < pages ? (
