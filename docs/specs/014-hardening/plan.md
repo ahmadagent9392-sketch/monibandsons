@@ -1,6 +1,6 @@
 # 014 plan: Hardening
 
-Status: **built 2026-10-21; waiting for the owner's approval (roadmap `review`).**
+Status: **approved and built; feature done (owner approved 2026-10-21).**
 
 ## Approach
 The database enforces the limits, so nothing can skip them by calling the REST endpoint.

@@ -1,6 +1,6 @@
 # 014 spec: Hardening (rate limits, monitoring, backups, performance)
 
-Status: **built 2026-10-21, status `review`: waiting for the owner's approval. Spec approved 2026-10-21 with the limit numbers in P2.** Covers Plan 3 coverage item 15 in part (setup, backup; `docs/roadmap.md`) and closes the "rate limits come with 014" gaps left by 007, 009, 011 and 013. Handover (accounts, training) is 015.
+Status: **done (approved by the owner 2026-10-21; no hand check was recorded with the approval)**. Spec approved 2026-10-21 with the limit numbers in P2. Covers Plan 3 coverage item 15 in part (setup, backup; `docs/roadmap.md`) and closes the "rate limits come with 014" gaps left by 007, 009, 011 and 013. Handover (accounts, training) is 015.
 
 ## Why
 - The public forms (checkout, contact, slip upload, tracking) have only a hidden trap field. Someone who knows an order number can try many phone numbers (013 P7).

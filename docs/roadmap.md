@@ -49,7 +49,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 011 | Bank-transfer slip upload + review | 3 | done |
 | 012 | Staff order board + new-order alerts | 3 | done |
 | 013 | Customer order tracking page | 3 | done |
-| 014 | Hardening: backups, rate limits, monitoring, performance | 3 | review |
+| 014 | Hardening: backups, rate limits, monitoring, performance | 3 | done |
 | 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
 
 ### Feature details
@@ -170,7 +170,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - The customer enters the order number and phone number; no login.
 - Shows the current status and its history.
 
-**014: Hardening** (built 2026-10-21, status `review`, waiting for the owner's approval; spec, plan and tasks in `docs/specs/014-hardening/`)
+**014: Hardening** (built 2026-10-21, status `done`, approved by the owner 2026-10-21 with the official Supabase advisors not run, the real Sentry project not created and no hand check recorded; spec, plan and tasks in `docs/specs/014-hardening/`)
 - Owner decisions (2026-10-21): rate limits in the database with the five public functions made server-only; recommend Supabase Pro plus a backup/restore runbook (no scheduled job); Sentry free plan; performance = advisors + Lighthouse + known warning + error pages.
 - As built: `rate_limit_hits` + `check_rate_limit`; the five public write and lookup functions are server-only and the four public actions limit by visitor address (and by typed order number for tracking and slips); Sentry (browser part loaded only with a DSN) with scrubbing; error pages; `Date.now()` warning fixed; backup and restore runbook in `docs/operations.md` (Pro plan recommended; nothing scheduled). **Not done or not verified:** the official Supabase advisors, checkout and slip limits in a browser, a real Sentry project, any restore, anything on production (see the 014 plan).
 - Open for the client: production plan and who pays (Q28), Sentry alert recipient (Q29), who makes the weekly off-site copy (Q30).
