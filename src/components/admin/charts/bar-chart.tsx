@@ -57,7 +57,8 @@ export function BarChart({
           ))}
         </g>
       </svg>
-      <table className="sr-only">
+      <div className="sr-only">
+      <table>
         <caption>{summary}</caption>
         <thead>
           <tr>
@@ -74,6 +75,7 @@ export function BarChart({
           ))}
         </tbody>
       </table>
+      </div>
     </figure>
   );
 }

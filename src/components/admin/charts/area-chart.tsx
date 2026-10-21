@@ -61,7 +61,8 @@ export function AreaChart({
           ))}
         </g>
       </svg>
-      <table className="sr-only">
+      <div className="sr-only">
+      <table>
         <caption>{summary}</caption>
         <thead>
           <tr>
@@ -78,6 +79,7 @@ export function AreaChart({
           ))}
         </tbody>
       </table>
+      </div>
     </figure>
   );
 }
