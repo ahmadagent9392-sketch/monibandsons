@@ -49,7 +49,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 011 | Bank-transfer slip upload + review | 3 | done |
 | 012 | Staff order board + new-order alerts | 3 | done |
 | 013 | Customer order tracking page | 3 | done |
-| 014 | Hardening: backups, rate limits, monitoring, performance | 3 | todo |
+| 014 | Hardening: backups, rate limits, monitoring, performance | 3 | spec |
 | 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
 
 ### Feature details
@@ -170,7 +170,8 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - The customer enters the order number and phone number; no login.
 - Shows the current status and its history.
 
-**014: Hardening**
+**014: Hardening** (spec drafted 2026-10-21; spec, plan and tasks in `docs/specs/014-hardening/`)
+- Owner decisions (2026-10-21): rate limits in the database with the five public functions made server-only; recommend Supabase Pro plus a backup/restore runbook (no scheduled job); Sentry free plan; performance = advisors + Lighthouse + known warning + error pages.
 - Backups, rate limits on public endpoints, error monitoring and a performance pass.
 
 **015: Handover**

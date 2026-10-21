@@ -1,0 +1,45 @@
+# 014 plan: Hardening
+
+Status: **draft, waiting for the owner's approval of the spec.**
+
+## Approach
+The database enforces the limits, so nothing can skip them by calling the REST endpoint.
+- The five public functions are revoked from `anon` and `authenticated` and granted to `service_role`. The four public server actions switch from `createPublicClient()` to `createAdminClient()` for those calls only. The catalogue read functions (`catalog_*`, `site_*`) stay anonymous.
+- Each action checks the limit first (after the trap field), then calls the function.
+- Sentry and the error pages are separate from the limits; the performance pass is mostly reading and measuring.
+
+## Drizzle (`pnpm db:generate`, never `push`)
+`src/db/schema/rate-limits.ts`, exported from the schema index: `rate_limit_hits(id bigserial pk, bucket text not null, key_hash text not null, created_at timestamptz not null default now())`, index on `(bucket, key_hash, created_at)`. Then `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` in the hand-written migration (no policies, no grants to anon/authenticated).
+
+## Hand-written migration (`<ts>_rate_limits.sql`)
+Read first: `20261019051625_order_functions.sql`, `20261017145100_site_inquiries_functions.sql`, `20261020155000_payment_proofs.sql`, `20261021120000_track_order.sql` (exact signatures and grants).
+- `public.check_rate_limit(p_bucket text, p_key_hash text, p_limit int, p_window_seconds int) returns boolean` (true = allowed), `security definer`, `set search_path = ''`:
+  - `pg_advisory_xact_lock(hashtextextended(p_bucket || ':' || p_key_hash, 0))` so parallel calls count correctly;
+  - delete this bucket's rows older than one day; count hits inside the window; if count >= limit return false without inserting; else insert and return true.
+  - `revoke all ... from public, anon, authenticated; grant execute ... to service_role`.
+- For `place_order(jsonb, jsonb)`, `submit_inquiry(text, text, text, public.inquiry_topic, text)`, `track_order(text, text)`, `payment_slip_target(text, text)`, `submit_payment_proof(text, text, text, text, bigint)`: `revoke execute ... from public, anon, authenticated; grant execute ... to service_role`.
+- Never edit an applied migration. Dry run, then push to staging only after the owner's yes.
+
+## App code
+- `src/lib/rate-limit.ts` (server-only, unit-tested with a fake client): `RATE_LIMITS` table (P2), `clientKey()` (first `x-forwarded-for` entry, then `x-real-ip`, else `unknown`, HMAC-SHA256 with `RATE_LIMIT_SECRET`), `checkRateLimit(bucket, keyHash, rule)` returning allowed/blocked, failing open (P3) and reporting the error to monitoring without the key material. `RATE_LIMIT_MESSAGE`.
+- `src/lib/env.ts`: add `RATE_LIMIT_SECRET` to the server env; `.env.example` gets it and `NEXT_PUBLIC_SENTRY_DSN` (names only).
+- Actions to change: `src/app/(site)/checkout/actions.ts`, `src/app/(site)/contact/actions.ts`, `src/app/(site)/payment-slip/actions.ts`, `src/app/(track)/track/actions.ts`. In checkout, `productNames()` keeps the public client. The order-number key is the trimmed, upper-cased input, taken before the lookup.
+- Form state types get no new field; the limit message uses the existing `error` field.
+- Monitoring: read `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/instrumentation.md` and the Sentry Next.js docs first; confirm the version supports `next@16.4.1`. `src/instrumentation.ts`, client init, `src/lib/monitoring/scrub.ts` (+ tests), `sendDefaultPii: false`.
+- Error pages: `src/app/global-error.tsx`, `src/app/(admin)/admin/(app)/error.tsx`, `src/app/(track)/error.tsx`.
+- Performance: `get_advisors` (read only) against staging; fix `Date.now()` in the staff shell or the orders page so it does not run during prerender; Lighthouse on a production build (not while `next dev` runs).
+- Docs: `docs/operations.md` (P7), `docs/domain.md` 014 block and open questions Q28 (production plan and who pays) and Q29 (who receives Sentry alerts).
+
+## Tests
+- RLS (`tests/rls/rate-limits.rls.test.ts`): actors anonymous and each role; the five functions refused for them and allowed for the service role; `check_rate_limit` allows up to the limit, then refuses, a different key or bucket is independent, rows older than the window do not count; no direct table access. Clean up the rows.
+- Update the existing RLS tests that call the five functions as anon or as a user (`orders`, `order-transitions`, `payment-proofs`, `site_inquiries`, `track-order`) to call as service role, and add a refusal assertion per function.
+- E2E specs that call `place_order` (`order-board`, `order-status`, `order-tracking`) use the admin client.
+- Do not run `test:rls` and `test:e2e` at the same time; no `pnpm build` while `next dev` runs.
+
+## Files touched
+`src/db/schema/rate-limits.ts`, `supabase/migrations/*_rate_limits.sql` (+ the generated one), `src/lib/rate-limit.ts`, `src/lib/env.ts`, `src/lib/monitoring/*`, `src/instrumentation.ts`, the four actions, three error pages, the staff shell, `tests/rls/*`, `e2e/*`, `.env.example`, `docs/*`, `package.json`.
+
+## Needs the owner
+- Approve P1 to P7 and the numbers in P2.
+- The migration push needs the owner's yes (dry run first, `STAGING_PROJECT_REF` only).
+- A Sentry project and DSN (to verify monitoring end to end), and a value for `RATE_LIMIT_SECRET` in `.env.local` and later Vercel.
