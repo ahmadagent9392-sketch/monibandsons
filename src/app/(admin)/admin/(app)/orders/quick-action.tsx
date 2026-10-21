@@ -19,7 +19,7 @@ export function QuickAction({ orderId, to, label }: { orderId: string; to: strin
         {pending ? "Saving…" : label}
       </Button>
       {state?.error && (
-        <p role="alert" className="max-w-48 text-xs text-red-600">
+        <p role="alert" className="max-w-48 text-xs text-destructive">
           {state.error}
         </p>
       )}

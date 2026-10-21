@@ -44,20 +44,20 @@ export function StaffForm({ action, submitLabel, branches, staff, isSelf }: Prop
       {editing ? (
         <div className="space-y-2">
           <Label>Email</Label>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">{staff?.email}</p>
+          <p className="text-sm text-muted-foreground">{staff?.email}</p>
         </div>
       ) : (
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="off" required />
-          {fieldError("email") && <p className="text-sm text-red-600">{fieldError("email")}</p>}
+          {fieldError("email") && <p className="text-sm text-destructive">{fieldError("email")}</p>}
         </div>
       )}
 
       <div className="space-y-2">
         <Label htmlFor="fullName">Full name</Label>
         <Input id="fullName" name="fullName" defaultValue={staff?.fullName} required maxLength={100} />
-        {fieldError("fullName") && <p className="text-sm text-red-600">{fieldError("fullName")}</p>}
+        {fieldError("fullName") && <p className="text-sm text-destructive">{fieldError("fullName")}</p>}
       </div>
 
       {!editing && (
@@ -72,10 +72,10 @@ export function StaffForm({ action, submitLabel, branches, staff, isSelf }: Prop
             minLength={8}
             maxLength={72}
           />
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-muted-foreground">
             At least 8 characters. Share it with the staff member yourself.
           </p>
-          {fieldError("password") && <p className="text-sm text-red-600">{fieldError("password")}</p>}
+          {fieldError("password") && <p className="text-sm text-destructive">{fieldError("password")}</p>}
         </div>
       )}
 
@@ -96,14 +96,14 @@ export function StaffForm({ action, submitLabel, branches, staff, isSelf }: Prop
             </option>
           ))}
         </select>
-        {isSelf && <p className="text-xs text-zinc-500">You cannot change your own role.</p>}
-        {fieldError("role") && <p className="text-sm text-red-600">{fieldError("role")}</p>}
+        {isSelf && <p className="text-xs text-muted-foreground">You cannot change your own role.</p>}
+        {fieldError("role") && <p className="text-sm text-destructive">{fieldError("role")}</p>}
       </div>
 
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">Branches</legend>
-        <p className="text-xs text-zinc-500">{BRANCH_RULE_HINT[role]}</p>
-        {branches.length === 0 && <p className="text-sm text-zinc-500">No branches yet.</p>}
+        <p className="text-xs text-muted-foreground">{BRANCH_RULE_HINT[role]}</p>
+        {branches.length === 0 && <p className="text-sm text-muted-foreground">No branches yet.</p>}
         {branches.map((b) => (
           <label key={b.id} className="flex items-center gap-2 text-sm">
             <input
@@ -113,16 +113,16 @@ export function StaffForm({ action, submitLabel, branches, staff, isSelf }: Prop
               defaultChecked={staff?.branchIds.includes(b.id)}
             />
             <span>
-              {b.name} <span className="text-zinc-500">({b.kind})</span>
-              {!b.is_active && <span className="text-zinc-500"> · deactivated</span>}
+              {b.name} <span className="text-muted-foreground">({b.kind})</span>
+              {!b.is_active && <span className="text-muted-foreground"> · deactivated</span>}
             </span>
           </label>
         ))}
-        {fieldError("branchIds") && <p className="text-sm text-red-600">{fieldError("branchIds")}</p>}
+        {fieldError("branchIds") && <p className="text-sm text-destructive">{fieldError("branchIds")}</p>}
       </fieldset>
 
       {state?.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}

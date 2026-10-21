@@ -6,6 +6,9 @@ import { formatQuantity } from "@/lib/quantity";
 import { listUserBranches } from "@/lib/stock/branches";
 import { resolveBranch } from "@/lib/stock/view";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/admin/page-header";
+import { DataTable } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
 
 const TYPE_LABELS: Record<string, string> = {
   purchase: "Received",
@@ -43,11 +46,9 @@ export default async function MovementsPage({ searchParams }: PageProps<"/admin/
 
   if (!branchId) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 py-10">
-        <h1 className="mb-4 text-2xl font-semibold">Stock movements</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          You are not linked to a branch yet. Ask the owner to assign one.
-        </p>
+      <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+        <PageHeader title="Stock movements" />
+        <EmptyState title="You are not linked to a branch yet. Ask the owner to assign one." />
       </main>
     );
   }
@@ -64,19 +65,23 @@ export default async function MovementsPage({ searchParams }: PageProps<"/admin/
   const productById = new Map((products ?? []).map((p) => [p.id, p]));
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Stock movements</h1>
-        <Link
-          href={`/admin/stock?branch=${branchId}`}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Back to stock
-        </Link>
-      </div>
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+      <PageHeader
+        title="Stock movements"
+        actions={
+          <>
+            <Link
+              href={`/admin/stock?branch=${branchId}`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Back to stock
+            </Link>
+          </>
+        }
+      />
 
-      <form action="/admin/stock/movements" className="mb-6 flex flex-wrap items-center gap-3">
-        <label htmlFor="branch" className="text-sm text-zinc-500">
+      <form action="/admin/stock/movements" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+        <label htmlFor="branch" className="text-sm text-muted-foreground">
           Branch
         </label>
         <select
@@ -91,7 +96,7 @@ export default async function MovementsPage({ searchParams }: PageProps<"/admin/
             </option>
           ))}
         </select>
-        <label htmlFor="product" className="text-sm text-zinc-500">
+        <label htmlFor="product" className="text-sm text-muted-foreground">
           Product
         </label>
         <select
@@ -113,48 +118,50 @@ export default async function MovementsPage({ searchParams }: PageProps<"/admin/
       </form>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load movements.
         </p>
       )}
 
       {!error && movements && movements.length === 0 && (
-        <p className="text-zinc-600 dark:text-zinc-400">No movements recorded yet.</p>
+        <EmptyState title="No movements recorded yet." />
       )}
 
       {movements && movements.length > 0 && (
         <>
-          <table className="w-full text-left text-sm">
-            <thead className="border-b text-zinc-500">
-              <tr>
-                <th className="py-2 pr-4 font-medium">When</th>
-                <th className="py-2 pr-4 font-medium">Product</th>
-                <th className="py-2 pr-4 font-medium">Type</th>
-                <th className="py-2 pr-4 text-right font-medium">Quantity</th>
-                <th className="py-2 font-medium">Reason / reference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {movements.map((m) => {
-                const product = productById.get(m.product_id);
-                const quantity = formatQuantity(m.quantity);
-                return (
-                  <tr key={m.id} className="border-b">
-                    <td className="py-2 pr-4 whitespace-nowrap">{when.format(new Date(m.created_at))}</td>
-                    <td className="py-2 pr-4">{product?.name ?? "—"}</td>
-                    <td className="py-2 pr-4">{TYPE_LABELS[m.type] ?? m.type}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">
-                      {Number(m.quantity) < 0 ? quantity : `+${quantity}`}
-                      {product ? ` ${product.unit}` : ""}
-                    </td>
-                    <td className="py-2">{m.reason ?? m.reference ?? "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <DataTable>
+            <table>
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Product</th>
+                  <th>Type</th>
+                  <th className="text-right">Quantity</th>
+                  <th>Reason / reference</th>
+                </tr>
+              </thead>
+              <tbody>
+                {movements.map((m) => {
+                  const product = productById.get(m.product_id);
+                  const quantity = formatQuantity(m.quantity);
+                  return (
+                    <tr key={m.id}>
+                      <td className="whitespace-nowrap">{when.format(new Date(m.created_at))}</td>
+                      <td>{product?.name ?? "—"}</td>
+                      <td>{TYPE_LABELS[m.type] ?? m.type}</td>
+                      <td className="text-right tabular-nums">
+                        {Number(m.quantity) < 0 ? quantity : `+${quantity}`}
+                        {product ? ` ${product.unit}` : ""}
+                      </td>
+                      <td>{m.reason ?? m.reference ?? "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </DataTable>
           {movements.length === LIMIT && (
-            <p className="mt-3 text-sm text-zinc-500">
+            <p className="mt-3 text-sm text-muted-foreground">
               Showing the latest {LIMIT}. Pick a product to narrow it down.
             </p>
           )}

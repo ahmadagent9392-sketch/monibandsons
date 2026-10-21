@@ -42,7 +42,7 @@ function ActionForm({
         <Button type="button" disabled>
           {action.label}
         </Button>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{action.blocked}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{action.blocked}</p>
       </div>
     );
   }
@@ -86,7 +86,7 @@ function ActionForm({
             ))}
           </select>
           {branches.length === 0 && (
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">No branch is available to you.</p>
+            <p className="text-sm text-muted-foreground">No branch is available to you.</p>
           )}
         </div>
       )}
@@ -108,14 +108,14 @@ function ActionForm({
             aria-invalid={state?.field === "reason" ? true : undefined}
             aria-describedby={state?.field === "reason" ? errorId : undefined}
           />
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted-foreground">
             Stock for this order goes back to the shelf, if it was already taken.
           </p>
         </div>
       )}
 
       {state?.error && (
-        <p id={errorId} role="alert" className="text-sm text-red-600">
+        <p id={errorId} role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}
@@ -147,11 +147,11 @@ export function OrderActions({
 }) {
   if (actions.length === 0) return null;
   return (
-    <section aria-labelledby="order-actions-heading" className="mt-6">
-      <h2 id="order-actions-heading" className="mb-3 font-semibold">
+    <section aria-labelledby="order-actions-heading" className="rounded-2xl border bg-card p-5 shadow-xs">
+      <h2 id="order-actions-heading" className="mb-3 text-base font-semibold tracking-tight">
         Change status
       </h2>
-      <p className="mb-3 text-sm text-zinc-600 dark:text-zinc-400">Now: {statusLabel(status)}</p>
+      <p className="mb-3 text-sm text-muted-foreground">Now: {statusLabel(status)}</p>
       <div className="flex flex-wrap items-start gap-3">
         {actions.map((action) => (
           // Keyed by status so the inputs start fresh after each move.

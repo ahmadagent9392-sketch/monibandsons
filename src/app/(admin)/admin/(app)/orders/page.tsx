@@ -164,7 +164,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       )}
 
       {failed && (
-        <p role="alert" className="mt-6 text-sm text-red-600">
+        <p role="alert" className="mt-6 text-sm text-destructive">
           Could not load orders.
         </p>
       )}

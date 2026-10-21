@@ -36,7 +36,7 @@ export function AdjustForm({ action, branches, products, defaultBranchId }: Prop
           ))}
         </select>
         {fieldError("branchId") && (
-          <p className="text-sm text-red-600">{fieldError("branchId")}</p>
+          <p className="text-sm text-destructive">{fieldError("branchId")}</p>
         )}
       </div>
 
@@ -59,7 +59,7 @@ export function AdjustForm({ action, branches, products, defaultBranchId }: Prop
           ))}
         </select>
         {fieldError("productId") && (
-          <p className="text-sm text-red-600">{fieldError("productId")}</p>
+          <p className="text-sm text-destructive">{fieldError("productId")}</p>
         )}
       </div>
 
@@ -73,7 +73,7 @@ export function AdjustForm({ action, branches, products, defaultBranchId }: Prop
           required
         />
         {fieldError("quantity") && (
-          <p className="text-sm text-red-600">{fieldError("quantity")}</p>
+          <p className="text-sm text-destructive">{fieldError("quantity")}</p>
         )}
       </div>
 
@@ -86,11 +86,11 @@ export function AdjustForm({ action, branches, products, defaultBranchId }: Prop
           required
           maxLength={500}
         />
-        {fieldError("reason") && <p className="text-sm text-red-600">{fieldError("reason")}</p>}
+        {fieldError("reason") && <p className="text-sm text-destructive">{fieldError("reason")}</p>}
       </div>
 
       {state?.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}

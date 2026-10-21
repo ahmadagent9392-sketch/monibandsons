@@ -62,14 +62,14 @@ function ReviewForm({ orderId }: { orderId: string }) {
             aria-invalid={state?.field === "reason" ? true : undefined}
             aria-describedby={state?.field === "reason" ? "slip-review-error" : undefined}
           />
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted-foreground">
             The customer can then upload a new slip. Tell them why by phone.
           </p>
         </div>
       )}
 
       {state?.error && (
-        <p id="slip-review-error" role="alert" className="text-sm text-red-600">
+        <p id="slip-review-error" role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}
@@ -88,7 +88,7 @@ function ReviewForm({ orderId }: { orderId: string }) {
 
 function ProofFile({ proof }: { proof: ProofView }) {
   if (!proof.url) {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">The file could not be loaded. Reload the page.</p>;
+    return <p className="text-sm text-muted-foreground">The file could not be loaded. Reload the page.</p>;
   }
   if (isPdf(proof.contentType)) {
     return (
@@ -109,7 +109,7 @@ function ProofFile({ proof }: { proof: ProofView }) {
 
 function ProofNote({ proof }: { proof: ProofView }) {
   return (
-    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <p className="text-sm text-muted-foreground">
       {proofStatusLabel(proof.status)} · uploaded {proof.receivedAt}
       {proof.decidedAt && ` · decided ${proof.decidedAt}`}
       {proof.reviewReason && ` · reason: ${proof.reviewReason}`}
@@ -131,13 +131,13 @@ export function SlipReview({
 }) {
   const [newest, ...earlier] = proofs;
   return (
-    <section aria-labelledby="slip-heading" className="mt-6">
-      <h2 id="slip-heading" className="mb-3 font-semibold">
+    <section aria-labelledby="slip-heading" className="rounded-2xl border bg-card p-5 shadow-xs">
+      <h2 id="slip-heading" className="mb-3 text-base font-semibold tracking-tight">
         Payment slip
       </h2>
 
       {!newest ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-sm text-muted-foreground">
           {awaiting ? "No slip yet. The customer uploads it on the website, or tell them to." : "No slip."}
         </p>
       ) : (

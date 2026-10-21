@@ -6,6 +6,9 @@ import { resolveInvoiceBranch } from "@/lib/sales/invoice";
 import { listUserBranches } from "@/lib/stock/branches";
 import { createClient } from "@/lib/supabase/server";
 import { ReportFrame } from "./report-frame";
+import { DataTable } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
+import { Badge } from "@/components/admin/status-badge";
 
 // Shared by the stock on hand report and the low-stock report (005): same table,
 // the low-stock one is filtered. Quantities only (D4). Shows godowns too, because
@@ -40,8 +43,8 @@ export async function StockReport({
       subtitle={`${branchName}${rows ? ` · ${rows.length} ${rows.length === 1 ? "item" : "items"}` : ""}`}
     >
       {branches.length > 1 && (
-        <form action={path} className="mb-6 flex flex-wrap items-end gap-3 print:hidden">
-          <label className="grid gap-1 text-sm text-zinc-500">
+        <form action={path} className="mb-6 flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3 print:hidden">
+          <label className="grid gap-1 text-sm text-muted-foreground">
             Branch
             <select
               name="branch"
@@ -63,48 +66,48 @@ export async function StockReport({
       )}
 
       {!rows && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load the report.
         </p>
       )}
       {rows && rows.length === 0 && (
-        <p className="text-zinc-600 dark:text-zinc-400">
-          {lowOnly ? "Nothing is low." : "No stock recorded yet."}
-        </p>
+        <EmptyState title={lowOnly ? "Nothing is low." : "No stock recorded yet."} />
       )}
       {rows && rows.length > 0 && (
-        <table className="w-full text-left text-sm">
-          <thead className="border-b text-zinc-500 print:text-black">
-            <tr>
-              <th className="py-2 pr-4 font-medium">Branch</th>
-              <th className="py-2 pr-4 font-medium">Product</th>
-              <th className="py-2 pr-4 font-medium">Unit</th>
-              <th className="py-2 pr-4 text-right font-medium">On hand</th>
-              <th className="py-2 pr-4 text-right font-medium">Minimum</th>
-              <th className="py-2 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={`${r.branchId}-${r.productId}`} className="border-b break-inside-avoid">
-                <td className="py-2 pr-4">{r.branchName}</td>
-                <td className="py-2 pr-4">{r.productName}</td>
-                <td className="py-2 pr-4">{r.unit}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{formatQuantity(r.onHand)}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">
-                  {r.minQuantity === null ? "—" : formatQuantity(r.minQuantity)}
-                </td>
-                <td className="py-2">
-                  {r.isLow ? (
-                    <span className="font-medium text-red-600 print:text-black">Low</span>
-                  ) : (
-                    <span className="text-zinc-500 print:text-black">OK</span>
-                  )}
-                </td>
+        <DataTable>
+          <table>
+            <thead>
+              <tr>
+                <th>Branch</th>
+                <th>Product</th>
+                <th>Unit</th>
+                <th className="text-right">On hand</th>
+                <th className="text-right">Minimum</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={`${r.branchId}-${r.productId}`} className="border-b break-inside-avoid">
+                  <td>{r.branchName}</td>
+                  <td>{r.productName}</td>
+                  <td>{r.unit}</td>
+                  <td className="text-right tabular-nums">{formatQuantity(r.onHand)}</td>
+                  <td className="text-right tabular-nums">
+                    {r.minQuantity === null ? "—" : formatQuantity(r.minQuantity)}
+                  </td>
+                  <td>
+                    {r.isLow ? (
+                      <Badge tone="danger" className="print:bg-transparent print:p-0 print:text-black">Low</Badge>
+                    ) : (
+                      <Badge tone="success" className="print:bg-transparent print:p-0 print:text-black">OK</Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </DataTable>
       )}
     </ReportFrame>
   );

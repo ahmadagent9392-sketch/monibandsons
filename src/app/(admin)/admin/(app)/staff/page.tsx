@@ -5,6 +5,9 @@ import { ROLE_LABELS, type StaffRoleValue } from "@/lib/staff/schema";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { setStaffActive } from "./actions";
+import { PageHeader } from "@/components/admin/page-header";
+import { DataTable } from "@/components/admin/data-table";
+import { Badge } from "@/components/admin/status-badge";
 
 export default async function StaffPage() {
   const me = await requireSection("staff");
@@ -30,72 +33,80 @@ export default async function StaffPage() {
   const rows = profiles.data ?? [];
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Staff</h1>
-        <Link href="/admin/staff/new" className={buttonVariants()}>
-          Add staff member
-        </Link>
-      </div>
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+      <PageHeader
+        title="Staff"
+        actions={
+          <>
+            <Link href="/admin/staff/new" className={buttonVariants()}>
+              Add staff member
+            </Link>
+          </>
+        }
+      />
 
       {profiles.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load staff.
         </p>
       )}
 
       {rows.length > 0 && (
-        <table className="w-full text-left text-sm">
-          <thead className="border-b text-zinc-500">
-            <tr>
-              <th className="py-2 pr-4 font-medium">Name</th>
-              <th className="py-2 pr-4 font-medium">Email</th>
-              <th className="py-2 pr-4 font-medium">Role</th>
-              <th className="py-2 pr-4 font-medium">Branches</th>
-              <th className="py-2 pr-4 font-medium">Status</th>
-              <th className="py-2 font-medium">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((p) => {
-              const isSelf = p.user_id === me.userId;
-              const names = branchesOf(p.user_id);
-              return (
-                <tr key={p.user_id} className="border-b">
-                  <td className="py-2 pr-4">
-                    {p.full_name}
-                    {isSelf && <span className="text-zinc-500"> (you)</span>}
-                  </td>
-                  <td className="py-2 pr-4">{emailById.get(p.user_id) ?? "—"}</td>
-                  <td className="py-2 pr-4">{ROLE_LABELS[p.role as StaffRoleValue]}</td>
-                  <td className="py-2 pr-4">
-                    {p.role === "owner" ? "All" : names.length > 0 ? names.join(", ") : "—"}
-                  </td>
-                  <td className="py-2 pr-4">{p.is_active ? "Active" : "Deactivated"}</td>
-                  <td className="flex gap-2 py-2">
-                    <Link
-                      href={`/admin/staff/${p.user_id}/edit`}
-                      className={buttonVariants({ variant: "outline", size: "sm" })}
-                    >
-                      Edit
-                    </Link>
-                    {!isSelf && (
-                      <form action={setStaffActive}>
-                        <input type="hidden" name="userId" value={p.user_id} />
-                        <input type="hidden" name="active" value={p.is_active ? "false" : "true"} />
-                        <Button type="submit" variant="outline" size="sm">
-                          {p.is_active ? "Deactivate" : "Reactivate"}
-                        </Button>
-                      </form>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <DataTable>
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Branches</th>
+                <th>Status</th>
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => {
+                const isSelf = p.user_id === me.userId;
+                const names = branchesOf(p.user_id);
+                return (
+                  <tr key={p.user_id}>
+                    <td>
+                      {p.full_name}
+                      {isSelf && <span className="text-muted-foreground"> (you)</span>}
+                    </td>
+                    <td>{emailById.get(p.user_id) ?? "—"}</td>
+                    <td>{ROLE_LABELS[p.role as StaffRoleValue]}</td>
+                    <td>
+                      {p.role === "owner" ? "All" : names.length > 0 ? names.join(", ") : "—"}
+                    </td>
+                    <td>
+<Badge tone={p.is_active ? "success" : "neutral"}>{p.is_active ? "Active" : "Deactivated"}</Badge>
+</td>
+                    <td className="flex gap-2">
+                      <Link
+                        href={`/admin/staff/${p.user_id}/edit`}
+                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                      >
+                        Edit
+                      </Link>
+                      {!isSelf && (
+                        <form action={setStaffActive}>
+                          <input type="hidden" name="userId" value={p.user_id} />
+                          <input type="hidden" name="active" value={p.is_active ? "false" : "true"} />
+                          <Button type="submit" variant="outline" size="sm">
+                            {p.is_active ? "Deactivate" : "Reactivate"}
+                          </Button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </DataTable>
       )}
     </main>
   );

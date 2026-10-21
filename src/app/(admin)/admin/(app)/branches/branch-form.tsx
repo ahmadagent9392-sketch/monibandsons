@@ -31,7 +31,7 @@ export function BranchForm({ action, submitLabel, branch }: Props) {
       <div className="space-y-2">
         <Label htmlFor="name">Name</Label>
         <Input id="name" name="name" defaultValue={branch?.name} required maxLength={100} />
-        {fieldError("name") && <p className="text-sm text-red-600">{fieldError("name")}</p>}
+        {fieldError("name") && <p className="text-sm text-destructive">{fieldError("name")}</p>}
       </div>
 
       <div className="space-y-2">
@@ -47,10 +47,10 @@ export function BranchForm({ action, submitLabel, branch }: Props) {
           className="uppercase"
           aria-describedby="code-hint"
         />
-        <p id="code-hint" className="text-xs text-zinc-500">
+        <p id="code-hint" className="text-xs text-muted-foreground">
           2 to 8 letters or digits. Starts every invoice number, e.g. SHOP-2026-000123.
         </p>
-        {fieldError("code") && <p className="text-sm text-red-600">{fieldError("code")}</p>}
+        {fieldError("code") && <p className="text-sm text-destructive">{fieldError("code")}</p>}
       </div>
 
       <div className="space-y-2">
@@ -64,25 +64,25 @@ export function BranchForm({ action, submitLabel, branch }: Props) {
           <option value="shop">Shop</option>
           <option value="godown">Godown (warehouse)</option>
         </select>
-        {fieldError("kind") && <p className="text-sm text-red-600">{fieldError("kind")}</p>}
+        {fieldError("kind") && <p className="text-sm text-destructive">{fieldError("kind")}</p>}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="address">Address</Label>
         <Input id="address" name="address" defaultValue={branch?.address ?? ""} maxLength={300} />
         {fieldError("address") && (
-          <p className="text-sm text-red-600">{fieldError("address")}</p>
+          <p className="text-sm text-destructive">{fieldError("address")}</p>
         )}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="phone">Phone</Label>
         <Input id="phone" name="phone" defaultValue={branch?.phone ?? ""} maxLength={30} />
-        {fieldError("phone") && <p className="text-sm text-red-600">{fieldError("phone")}</p>}
+        {fieldError("phone") && <p className="text-sm text-destructive">{fieldError("phone")}</p>}
       </div>
 
       {state?.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}

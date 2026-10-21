@@ -4,6 +4,8 @@ import { resolveBranch } from "@/lib/stock/view";
 import { createClient } from "@/lib/supabase/server";
 import { adjustStock } from "../actions";
 import { AdjustForm } from "./adjust-form";
+import { PageHeader } from "@/components/admin/page-header";
+import { EmptyState } from "@/components/admin/empty-state";
 
 export default async function AdjustStockPage({
   searchParams,
@@ -22,12 +24,16 @@ export default async function AdjustStockPage({
   );
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-1 text-2xl font-semibold">Adjust stock</h1>
-      <p className="mb-6 text-sm text-zinc-600 dark:text-zinc-400">
-        Use a negative number to remove stock and a positive one to add it. A reason is required
-        and the change is recorded in the audit log. Stock cannot go below zero.
-      </p>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Adjust stock"
+        description={
+          <>
+            Use a negative number to remove stock and a positive one to add it. A reason is required and the change is recorded in the audit log. Stock cannot go below zero.
+          </>
+        }
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       {defaultBranchId ? (
         <AdjustForm
           action={adjustStock}
@@ -36,10 +42,9 @@ export default async function AdjustStockPage({
           defaultBranchId={defaultBranchId}
         />
       ) : (
-        <p className="text-zinc-600 dark:text-zinc-400">
-          You are not linked to a branch yet. Ask the owner to assign one.
-        </p>
+        <EmptyState title="You are not linked to a branch yet. Ask the owner to assign one." />
       )}
+      </div>
     </main>
   );
 }

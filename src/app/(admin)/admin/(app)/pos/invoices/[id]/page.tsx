@@ -7,6 +7,8 @@ import { formatPaisa } from "@/lib/money";
 import { formatQuantity } from "@/lib/quantity";
 import { formatInvoiceDate, loadInvoice } from "@/lib/sales/invoice";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/admin/page-header";
+import { DataTable } from "@/components/admin/data-table";
 
 export default async function InvoicePage({ params }: PageProps<"/admin/pos/invoices/[id]">) {
   await requireSection("pos");
@@ -20,73 +22,77 @@ export default async function InvoicePage({ params }: PageProps<"/admin/pos/invo
   if (!invoice) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-mono text-2xl font-semibold">{invoice.number}</h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title={invoice.number}
+        description={
+          <>
             {invoice.branch.name} · {formatInvoiceDate(invoice.createdAt)}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Link
-            href={`/admin/pos/invoices/${invoice.id}/receipt`}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Print receipt
-          </Link>
-          {/* A file download, not a page: a plain link, not next/link. */}
-          <a
-            href={`/admin/pos/invoices/${invoice.id}/pdf`}
-            download
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Download PDF
-          </a>
-          <Link href="/admin/pos" className={buttonVariants()}>
-            New sale
-          </Link>
-        </div>
-      </div>
+          </>
+        }
+        actions={
+          <>
+            <Link
+              href={`/admin/pos/invoices/${invoice.id}/receipt`}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Print receipt
+            </Link>
+            {/* A file download, not a page: a plain link, not next/link. */}
+            <a
+              href={`/admin/pos/invoices/${invoice.id}/pdf`}
+              download
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Download PDF
+            </a>
+            <Link href="/admin/pos" className={buttonVariants()}>
+              New sale
+            </Link>
+          </>
+        }
+      />
 
       {(invoice.customerName || invoice.customerPhone) && (
         <p className="mb-6 text-sm">
-          <span className="text-zinc-500">Customer: </span>
+          <span className="text-muted-foreground">Customer: </span>
           {[invoice.customerName, invoice.customerPhone].filter(Boolean).join(" · ")}
         </p>
       )}
 
-      <table className="w-full text-left text-sm">
-        <thead className="border-b text-zinc-500">
-          <tr>
-            <th className="py-2 pr-4 font-medium">Product</th>
-            <th className="py-2 pr-4 text-right font-medium">Qty</th>
-            <th className="py-2 pr-4 text-right font-medium">Price</th>
-            <th className="py-2 text-right font-medium">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoice.lines.map((l) => (
-            <tr key={l.id} className="border-b">
-              <td className="py-2 pr-4">{l.productName}</td>
-              <td className="py-2 pr-4 text-right tabular-nums">
-                {formatQuantity(l.quantity)} {l.unit}
-              </td>
-              <td className="py-2 pr-4 text-right tabular-nums">{formatPaisa(l.unitPricePaisa)}</td>
-              <td className="py-2 text-right tabular-nums">{formatPaisa(l.lineTotalPaisa)}</td>
+      <DataTable>
+        <table>
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th className="text-right">Qty</th>
+              <th className="text-right">Price</th>
+              <th className="text-right">Total</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {invoice.lines.map((l) => (
+              <tr key={l.id}>
+                <td>{l.productName}</td>
+                <td className="text-right tabular-nums">
+                  {formatQuantity(l.quantity)} {l.unit}
+                </td>
+                <td className="text-right tabular-nums">{formatPaisa(l.unitPricePaisa)}</td>
+                <td className="text-right tabular-nums">{formatPaisa(l.lineTotalPaisa)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </DataTable>
 
-      <dl className="mt-6 ml-auto w-full max-w-xs space-y-1 text-sm">
+      <dl className="mt-6 ml-auto w-full max-w-xs space-y-2 rounded-xl border bg-card p-4 text-sm">
         <div className="flex justify-between">
-          <dt className="text-zinc-500">Subtotal</dt>
+          <dt className="text-muted-foreground">Subtotal</dt>
           <dd className="tabular-nums">{formatPaisa(invoice.subtotalPaisa)}</dd>
         </div>
         {invoice.discountPaisa > 0 && (
           <div className="flex justify-between">
-            <dt className="text-zinc-500">Discount</dt>
+            <dt className="text-muted-foreground">Discount</dt>
             <dd className="tabular-nums">−{formatPaisa(invoice.discountPaisa)}</dd>
           </div>
         )}
@@ -95,11 +101,11 @@ export default async function InvoicePage({ params }: PageProps<"/admin/pos/invo
           <dd className="tabular-nums">Rs {formatPaisa(invoice.totalPaisa)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-zinc-500">Cash received</dt>
+          <dt className="text-muted-foreground">Cash received</dt>
           <dd className="tabular-nums">{formatPaisa(invoice.cashReceivedPaisa)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-zinc-500">Change</dt>
+          <dt className="text-muted-foreground">Change</dt>
           <dd className="tabular-nums">{formatPaisa(invoice.changePaisa)}</dd>
         </div>
       </dl>

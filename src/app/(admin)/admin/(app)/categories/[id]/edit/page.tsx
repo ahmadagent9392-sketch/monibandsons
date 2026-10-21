@@ -4,6 +4,7 @@ import { requireSection } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { updateCategory } from "../../actions";
 import { CategoryForm } from "../../category-form";
+import { PageHeader } from "@/components/admin/page-header";
 
 export default async function EditCategoryPage({
   params,
@@ -22,9 +23,13 @@ export default async function EditCategoryPage({
   if (!category) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Edit category</h1>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Edit category"
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       <CategoryForm action={updateCategory} submitLabel="Save changes" category={category} />
+      </div>
     </main>
   );
 }

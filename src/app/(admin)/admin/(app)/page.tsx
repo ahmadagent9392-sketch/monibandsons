@@ -282,7 +282,7 @@ async function TrendPanel({ sales, today }: { sales: SalesData; today: string })
   if (!rows) {
     return (
       <Panel title="Sales, last 30 days">
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load sales.
         </p>
       </Panel>
@@ -313,6 +313,7 @@ async function TrendPanel({ sales, today }: { sales: SalesData; today: string })
       title="Sales, last 30 days"
       description={best ? `Best day: ${formatDayLabel(best.period)} · ${money(best.totalPaisa)}` : "No sales in the last 30 days"}
       action={<span className="text-lg font-semibold tabular-nums">{money(total)}</span>}
+      bodyClassName="flex items-center *:w-full"
     >
       <AreaChart
         values={series.map((line) => line.totalPaisa)}
@@ -330,7 +331,7 @@ async function OrdersPanel({ orders }: { orders: OrdersData }) {
   if (!data) {
     return (
       <Panel title="Online orders">
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load new orders.
         </p>
       </Panel>
@@ -382,6 +383,7 @@ async function LowStockRow({ sales, low, today }: { sales: SalesData; low: LowDa
               <EmptyState icon={Receipt} title="No sales yet today" description="Each shop appears here after its first sale." className="border-0" />
             ) : (
               <BarChart
+                width={320}
                 items={byShop.lines.map((line) => ({ label: line.name, value: line.totalPaisa }))}
                 summary={`Sales by shop today: ${money(byShop.totalPaisa)} in total.`}
                 format={money}
@@ -399,7 +401,7 @@ function LowStockPanel({ low }: { low: Awaited<LowData> }) {
   if (!low) {
     return (
       <Panel title="Low stock">
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load low stock.
         </p>
       </Panel>

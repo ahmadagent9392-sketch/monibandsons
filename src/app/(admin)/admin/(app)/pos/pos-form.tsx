@@ -8,6 +8,8 @@ import { formatPaisa, parseRupeesToPaisa } from "@/lib/money";
 import { formatQuantity, isZeroQuantity, parseQuantity } from "@/lib/quantity";
 import type { SaleFormState } from "@/lib/sales/schema";
 import { computeTotals } from "@/lib/sales/totals";
+import { DataTable } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
 
 type Product = { id: string; name: string; unit: string; pricePaisa: number };
 type CartLine = { productId: string; quantity: string };
@@ -79,7 +81,7 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
     totals !== null && !totals.discountTooLarge && cashPaisa !== null && !totals.cashShort;
 
   return (
-    <form action={formAction} className="grid gap-8 lg:grid-cols-[1fr_20rem]">
+    <form action={formAction} className="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
       <input type="hidden" name="branchId" value={branchId} />
       {cart.map((l) => (
         <span key={l.productId} hidden>
@@ -88,7 +90,7 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
         </span>
       ))}
 
-      <div className="space-y-6">
+      <div className="space-y-6 rounded-2xl border bg-card p-5 shadow-xs">
         <div className="space-y-2">
           <Label htmlFor="branch">Branch</Label>
           <select
@@ -104,7 +106,7 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
             ))}
           </select>
           {fieldError("branchId") && (
-            <p className="text-sm text-red-600">{fieldError("branchId")}</p>
+            <p className="text-sm text-destructive">{fieldError("branchId")}</p>
           )}
         </div>
 
@@ -125,10 +127,10 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
             autoComplete="off"
           />
           {search.trim() !== "" && matches.length === 0 && (
-            <p className="text-sm text-zinc-500">No matching product.</p>
+            <p className="text-sm text-muted-foreground">No matching product.</p>
           )}
           {matches.length > 0 && (
-            <ul className="divide-y rounded-md border">
+            <ul className="divide-y overflow-hidden rounded-xl border">
               {matches.map((p) => {
                 const here = stockHere[p.id] ?? "0";
                 return (
@@ -136,14 +138,14 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
                     <button
                       type="button"
                       onClick={() => addProduct(p.id)}
-                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted"
                     >
                       <span>
-                        {p.name} <span className="text-zinc-500">({p.unit})</span>
+                        {p.name} <span className="text-muted-foreground">({p.unit})</span>
                       </span>
-                      <span className="tabular-nums text-zinc-500">
+                      <span className="tabular-nums text-muted-foreground">
                         Rs {formatPaisa(p.pricePaisa)} ·{" "}
-                        <span className={isZeroQuantity(here) ? "text-red-600" : undefined}>
+                        <span className={isZeroQuantity(here) ? "text-destructive" : undefined}>
                           {formatQuantity(here)} in stock
                         </span>
                       </span>
@@ -157,73 +159,75 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
 
         <div>
           {cart.length === 0 ? (
-            <p className="text-sm text-zinc-500">The cart is empty. Search for a product to add it.</p>
+            <EmptyState title="The cart is empty." description="Search for a product to add it." />
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="border-b text-zinc-500">
-                <tr>
-                  <th className="py-2 pr-3 font-medium">Product</th>
-                  <th className="py-2 pr-3 text-right font-medium">Price</th>
-                  <th className="py-2 pr-3 font-medium">Qty</th>
-                  <th className="py-2 pr-3 text-right font-medium">Total</th>
-                  <th className="py-2 font-medium">
-                    <span className="sr-only">Remove</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {pricedLines.map(({ line, product, valid }, i) => (
-                  <tr key={line.productId} className="border-b align-top">
-                    <td className="py-2 pr-3">
-                      {product?.name ?? "Unknown product"}
-                      {product && <span className="text-zinc-500"> ({product.unit})</span>}
-                      <div className="text-xs text-zinc-500">
-                        {formatQuantity(stockHere[line.productId] ?? "0")} in stock
-                      </div>
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {product ? formatPaisa(product.pricePaisa) : "—"}
-                    </td>
-                    <td className="py-2 pr-3">
-                      <Input
-                        aria-label={`Quantity of ${product?.name ?? "product"}`}
-                        inputMode="decimal"
-                        value={line.quantity}
-                        onChange={(e) => setQuantity(line.productId, e.target.value)}
-                        aria-invalid={!valid}
-                        className="w-24"
-                      />
-                    </td>
-                    <td className="py-2 pr-3 text-right tabular-nums">
-                      {totals ? formatPaisa(totals.lineTotals[i]!) : "—"}
-                    </td>
-                    <td className="py-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => removeProduct(line.productId)}
-                      >
-                        Remove
-                      </Button>
-                    </td>
+            <DataTable>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product</th>
+                    <th className="text-right">Price</th>
+                    <th>Qty</th>
+                    <th className="text-right">Total</th>
+                    <th>
+                      <span className="sr-only">Remove</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {pricedLines.map(({ line, product, valid }, i) => (
+                    <tr key={line.productId} className="align-top">
+                      <td>
+                        {product?.name ?? "Unknown product"}
+                        {product && <span className="text-muted-foreground"> ({product.unit})</span>}
+                        <div className="text-xs text-muted-foreground">
+                          {formatQuantity(stockHere[line.productId] ?? "0")} in stock
+                        </div>
+                      </td>
+                      <td className="text-right tabular-nums">
+                        {product ? formatPaisa(product.pricePaisa) : "—"}
+                      </td>
+                      <td>
+                        <Input
+                          aria-label={`Quantity of ${product?.name ?? "product"}`}
+                          inputMode="decimal"
+                          value={line.quantity}
+                          onChange={(e) => setQuantity(line.productId, e.target.value)}
+                          aria-invalid={!valid}
+                          className="w-24"
+                        />
+                      </td>
+                      <td className="text-right tabular-nums">
+                        {totals ? formatPaisa(totals.lineTotals[i]!) : "—"}
+                      </td>
+                      <td>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => removeProduct(line.productId)}
+                        >
+                          Remove
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </DataTable>
           )}
-          {fieldError("lines") && <p className="mt-2 text-sm text-red-600">{fieldError("lines")}</p>}
+          {fieldError("lines") && <p className="mt-2 text-sm text-destructive">{fieldError("lines")}</p>}
         </div>
       </div>
 
-      <aside className="space-y-4 lg:border-l lg:pl-8">
-        <dl className="space-y-1 text-sm">
+      <aside className="space-y-4 rounded-2xl border bg-card p-5 shadow-xs lg:sticky lg:top-6">
+        <dl className="space-y-2 rounded-xl bg-muted/60 p-4 text-sm">
           <div className="flex justify-between">
-            <dt className="text-zinc-500">Subtotal</dt>
+            <dt className="text-muted-foreground">Subtotal</dt>
             <dd className="tabular-nums">{totals ? formatPaisa(totals.subtotalPaisa) : "—"}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-zinc-500">Discount</dt>
+            <dt className="text-muted-foreground">Discount</dt>
             <dd className="tabular-nums">{totals ? `−${formatPaisa(totals.discountPaisa)}` : "—"}</dd>
           </div>
           <div className="flex justify-between text-lg font-semibold">
@@ -244,10 +248,10 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
               placeholder="0"
             />
             {totals?.discountTooLarge && (
-              <p className="text-sm text-red-600">The discount is more than the subtotal.</p>
+              <p className="text-sm text-destructive">The discount is more than the subtotal.</p>
             )}
             {fieldError("discount") && (
-              <p className="text-sm text-red-600">{fieldError("discount")}</p>
+              <p className="text-sm text-destructive">{fieldError("discount")}</p>
             )}
           </div>
         )}
@@ -263,10 +267,10 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
             placeholder="0"
           />
           {totals?.cashShort && (
-            <p className="text-sm text-red-600">The cash is less than the total.</p>
+            <p className="text-sm text-destructive">The cash is less than the total.</p>
           )}
           {fieldError("cashReceived") && (
-            <p className="text-sm text-red-600">{fieldError("cashReceived")}</p>
+            <p className="text-sm text-destructive">{fieldError("cashReceived")}</p>
           )}
           {totals?.changePaisa != null && (
             <p className="text-sm font-medium">Change: Rs {formatPaisa(totals.changePaisa)}</p>
@@ -283,7 +287,7 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
             maxLength={100}
           />
           {fieldError("customerName") && (
-            <p className="text-sm text-red-600">{fieldError("customerName")}</p>
+            <p className="text-sm text-destructive">{fieldError("customerName")}</p>
           )}
         </div>
 
@@ -298,17 +302,17 @@ export function PosForm({ action, branches, products, onHand, canDiscount, defau
             maxLength={30}
           />
           {fieldError("customerPhone") && (
-            <p className="text-sm text-red-600">{fieldError("customerPhone")}</p>
+            <p className="text-sm text-destructive">{fieldError("customerPhone")}</p>
           )}
         </div>
 
         {state?.error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             {state.error}
           </p>
         )}
 
-        <Button type="submit" className="w-full" disabled={pending || !canSubmit}>
+        <Button type="submit" size="lg" className="h-10 w-full text-base" disabled={pending || !canSubmit}>
           {pending ? "Saving…" : "Complete sale"}
         </Button>
       </aside>

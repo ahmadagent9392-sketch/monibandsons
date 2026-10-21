@@ -21,7 +21,7 @@ export function AddFeaturedForm({
 
   if (products.length === 0) {
     return (
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+      <p className="text-sm text-muted-foreground">
         Every active product is already featured, or there are no active products.
       </p>
     );
@@ -63,13 +63,13 @@ export function AddFeaturedForm({
       </Button>
       <div className="basis-full" aria-live="polite">
         {fieldError("productId") && (
-          <p className="text-sm text-red-600">{fieldError("productId")}</p>
+          <p className="text-sm text-destructive">{fieldError("productId")}</p>
         )}
         {fieldError("sortOrder") && (
-          <p className="text-sm text-red-600">{fieldError("sortOrder")}</p>
+          <p className="text-sm text-destructive">{fieldError("sortOrder")}</p>
         )}
         {state?.error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             {state.error}
           </p>
         )}
@@ -109,7 +109,7 @@ export function FeaturedOrderForm({
       <Button type="submit" variant="outline" size="sm" disabled={pending}>
         {pending ? "Saving…" : "Save order"}
       </Button>
-      {error && <span className="text-sm text-red-600">{error}</span>}
+      {error && <span className="text-sm text-destructive">{error}</span>}
     </form>
   );
 }

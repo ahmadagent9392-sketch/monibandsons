@@ -11,7 +11,16 @@ export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
     <div className="admin-theme flex flex-1 flex-col bg-background text-foreground">
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
-        <Card>
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <span
+            aria-hidden="true"
+            className="grid size-12 place-items-center rounded-2xl bg-primary text-xl font-bold text-primary-foreground shadow-md"
+          >
+            M
+          </span>
+          <p className="text-sm text-muted-foreground">Munzir and Sons · Staff</p>
+        </div>
+        <Card className="shadow-sm">
           <CardHeader>
             <CardTitle>Staff sign in</CardTitle>
           </CardHeader>

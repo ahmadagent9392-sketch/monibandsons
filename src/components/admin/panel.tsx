@@ -10,6 +10,7 @@ export function Panel({
   action,
   footer,
   flush,
+  bodyClassName,
   className,
   children,
 }: {
@@ -19,11 +20,13 @@ export function Panel({
   footer?: React.ReactNode;
   /** No padding around the body, for a table that runs edge to edge. */
   flush?: boolean;
+  /** Extra classes for the body, e.g. to centre a chart in a taller card. */
+  bodyClassName?: string;
   className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("flex min-w-0 flex-col rounded-2xl border bg-card text-card-foreground shadow-xs", className)}>
+    <section className={cn("flex min-w-0 flex-col rounded-2xl border bg-card text-card-foreground shadow-xs", flush && "overflow-hidden", className)}>
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 pt-5">
         <div className="min-w-0">
           <h2 className="text-base font-semibold tracking-tight">{title}</h2>
@@ -31,7 +34,7 @@ export function Panel({
         </div>
         {action && <div className="text-sm">{action}</div>}
       </header>
-      <div className={cn("flex-1", flush ? "pt-4" : "px-5 py-4")}>{children}</div>
+      <div className={cn("flex-1", flush ? "pt-4" : "px-5 py-4", bodyClassName)}>{children}</div>
       {footer && <footer className="rounded-b-2xl border-t bg-muted/40 px-5 py-3 text-sm">{footer}</footer>}
     </section>
   );

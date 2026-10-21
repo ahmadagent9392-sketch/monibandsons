@@ -1,13 +1,9 @@
 import { barRects, linearScale, niceTicks } from "@/lib/charts/scale";
 
-const W = 560;
 const H = 240;
 const M = { top: 12, right: 12, bottom: 32, left: 48 };
-const PLOT_W = W - M.left - M.right;
 const PLOT_H = H - M.top - M.bottom;
-const LABEL_MAX = 12;
-
-const clip = (text: string) => (text.length > LABEL_MAX ? `${text.slice(0, LABEL_MAX - 1)}…` : text);
+const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 // Compare a few things side by side, e.g. today's sales per shop (UI-01 D3). Server
 // component, plain SVG. Long names are cut on the axis and written in full in the
@@ -17,12 +13,17 @@ export function BarChart({
   summary,
   format,
   axisFormat,
+  width = 560,
 }: {
+  /** Drawing width: use about 320 in a narrow column so the text stays readable. */
+  width?: number;
   items: readonly { label: string; value: number }[];
   summary: string;
   format: (value: number) => string;
   axisFormat: (value: number) => string;
 }) {
+  const W = width;
+  const PLOT_W = W - M.left - M.right;
   const values = items.map((item) => item.value);
   const { ticks, niceMax } = niceTicks(Math.max(0, ...values));
   const bars = barRects(values, { width: PLOT_W, height: PLOT_H, max: niceMax, gap: 0.4 });
@@ -51,7 +52,7 @@ export function BarChart({
                 textAnchor="middle"
                 className="fill-muted-foreground text-[13px]"
               >
-                {clip(items[i].label)}
+                {clip(items[i].label, width < 400 ? 9 : 12)}
               </text>
             </g>
           ))}

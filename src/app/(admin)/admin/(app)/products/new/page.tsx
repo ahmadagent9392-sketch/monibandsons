@@ -2,6 +2,7 @@ import { requireSection } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { createProduct } from "../actions";
 import { ProductForm } from "../product-form";
+import { PageHeader } from "@/components/admin/page-header";
 
 export default async function NewProductPage() {
   await requireSection("products");
@@ -15,16 +16,20 @@ export default async function NewProductPage() {
     .order("name");
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-1 text-2xl font-semibold">Add product</h1>
-      <p className="mb-6 text-sm text-zinc-600 dark:text-zinc-400">
-        You can add an image after saving, from the product&apos;s Edit page.
-      </p>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Add product"
+        description={
+          <>You can add an image after saving, from the product&apos;s Edit page.</>
+        }
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       <ProductForm
         action={createProduct}
         submitLabel="Create product"
         categories={categories ?? []}
       />
+      </div>
     </main>
   );
 }
