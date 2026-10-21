@@ -82,7 +82,7 @@ describe("order state machine (010)", () => {
     over: { fulfilment?: "pickup" | "delivery"; payment?: "cod" | "bank_transfer"; branch?: string; lines?: Row[] } = {},
   ): Promise<NewOrder> => {
     const fulfilment = over.fulfilment ?? "pickup";
-    const { data, error } = await clients.anon.rpc("place_order", {
+    const { data, error } = await admin.rpc("place_order", {
       p_customer: {
         name: `${CUSTOMER}${Date.now()}`,
         phone: "0300 1234567",

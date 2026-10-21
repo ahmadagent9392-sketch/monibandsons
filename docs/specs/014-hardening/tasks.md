@@ -6,7 +6,7 @@ One task per session. Tick when its "done when" line is met and `pnpm check` pas
   Done when: the owner approves the spec and the limit numbers in P2.
 - [x] **2. Migration.** Drizzle `rate_limit_hits` (`pnpm db:generate`) and hand-written `rate_limits.sql` (RLS, `check_rate_limit`, revokes on the five functions).
   Done when: the migrations are on staging (`migration list`) and a direct call to `track_order` with the publishable key is refused.
-- [ ] **3. RLS tests.** New `tests/rls/rate-limits.rls.test.ts`; existing RLS tests that call the five functions switched to the service role, with a refusal assertion per function.
+- [x] **3. RLS tests.** New `tests/rls/rate-limits.rls.test.ts`; existing RLS tests that call the five functions switched to the service role, with a refusal assertion per function.
   Done when: the full `pnpm test:rls` passes (or failures are shown to be staging time-outs and pass on rerun); test data removed.
 - [ ] **4. Limiter and actions.** `src/lib/rate-limit.ts`, the four public actions, `RATE_LIMIT_SECRET`, e2e specs on the admin client, unit tests.
   Done when: unit tests cover the limits, the order-number key for a non-existing number, fail-open and no raw IP/phone stored; `pnpm check` and `pnpm test:e2e` pass; in a browser on a production build the limit message appears past the limit and normal use works.
