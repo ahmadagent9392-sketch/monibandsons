@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import { ORDER_STATUSES, type OrderStatus } from "./order";
 import {
   customerStatusText,
+  formatTrackTime,
+  initialTrackNumber,
   needsSlip,
   parseTrackResult,
   readTrackValues,
   slipText,
   summarise,
   TRACK_NOT_FOUND,
+  trackHref,
   trackInputSchema,
   trackRefusal,
   type TrackResult,
@@ -53,6 +56,26 @@ describe("readTrackValues", () => {
     data.set("number", "WEB-1");
     data.set("phone", new File(["x"], "x.txt"));
     expect(readTrackValues(data)).toEqual({ number: "WEB-1", phone: "" });
+  });
+});
+
+describe("initialTrackNumber and trackHref", () => {
+  it("uses only a well-formed number from the link", () => {
+    expect(initialTrackNumber("WEB-2026-000123")).toBe("WEB-2026-000123");
+    expect(initialTrackNumber(" web-2026-000123 ")).toBe("WEB-2026-000123");
+    expect(initialTrackNumber(["WEB-2026-000123", "x"])).toBe("WEB-2026-000123");
+    for (const bad of [undefined, "", "hello", "WEB-2026-12", "<script>", []]) expect(initialTrackNumber(bad)).toBe("");
+  });
+
+  it("builds a link that holds the number and never a phone", () => {
+    expect(trackHref("WEB-2026-000123")).toBe("/track?number=WEB-2026-000123");
+    expect(trackHref("WEB-2026-000123")).not.toContain("phone");
+  });
+});
+
+describe("formatTrackTime", () => {
+  it("shows Pakistan time", () => {
+    expect(formatTrackTime("2026-10-21T10:00:00Z").toLowerCase()).toBe("21 oct 2026, 03:00 pm");
   });
 });
 

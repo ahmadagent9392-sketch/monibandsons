@@ -26,6 +26,30 @@ export type TrackInput = z.infer<typeof trackInputSchema>;
 
 export type TrackValues = Record<"number" | "phone", string>;
 
+const ORDER_NUMBER_PATTERN = /^WEB-\d{4}-\d{6}$/;
+
+/** The order number from a `/track?number=` link (013 P5): only a well-formed number is used, anything else is empty. */
+export function initialTrackNumber(value: string | string[] | undefined): string {
+  const text = (Array.isArray(value) ? value[0] : value)?.trim().toUpperCase() ?? "";
+  return ORDER_NUMBER_PATTERN.test(text) ? text : "";
+}
+
+/** The link the confirmation screen shows: the number only, never the phone (013 D3). */
+export const trackHref = (orderNumber: string) => `/track?number=${encodeURIComponent(orderNumber)}`;
+
+/** Date and time in Pakistan time, e.g. "17 Oct 2026, 08:15 pm". */
+export function formatTrackTime(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Karachi",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date(iso));
+}
+
 /** The fields as plain strings (missing = empty). */
 export function readTrackValues(formData: FormData): TrackValues {
   const text = (key: keyof TrackValues) => {
