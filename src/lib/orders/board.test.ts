@@ -195,6 +195,14 @@ describe("whatsappLink", () => {
     expect(text(url)).toContain("Ready");
   });
 
+  it("adds the tracking address when given, and not otherwise (013 P6)", () => {
+    const withLink = text(whatsappLink("03001234567", "WEB-2026-000123", "ready", "https://example.pk/track"));
+    expect(withLink).toContain("https://example.pk/track");
+    expect(withLink).toContain("order number and phone number");
+    expect(text(whatsappLink("03001234567", "WEB-2026-000123", "ready"))).not.toContain("/track");
+    expect(whatsappLink("+1 415 555 0100", "N", "pending", "https://example.pk/track")).toBeNull();
+  });
+
   it("keeps a leading 92, with or without +", () => {
     expect(whatsappLink("+92 300 1234567", "N", "pending")).toMatch(/wa\.me\/923001234567\?/);
     expect(whatsappLink("923001234567", "N", "pending")).toMatch(/wa\.me\/923001234567\?/);

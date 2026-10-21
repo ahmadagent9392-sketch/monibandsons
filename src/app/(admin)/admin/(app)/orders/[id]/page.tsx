@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
+import { getSiteUrl } from "@/lib/catalog/public";
 import { formatPaisa } from "@/lib/money";
 import { whatsappLink } from "@/lib/orders/board";
 import {
@@ -38,7 +39,8 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   if (!order) notFound();
 
   const tel = telLink(order.customerPhone);
-  const whatsapp = whatsappLink(order.customerPhone, order.number, order.status);
+  const trackUrl = `${getSiteUrl()}/track`;
+  const whatsapp = whatsappLink(order.customerPhone, order.number, order.status, trackUrl);
 
   // Buttons are a convenience; change_order_status decides (010 P2). The branch
   // list is read only when a delivery Confirm needs it.
