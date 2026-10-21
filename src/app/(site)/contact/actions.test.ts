@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase/public", () => ({ createPublicClient: vi.fn() }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  isIpRateLimited: vi.fn(),
+  isRateLimited: vi.fn(),
+}));
 
-import { createPublicClient } from "@/lib/supabase/public";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isIpRateLimited, RATE_LIMIT_MESSAGE, RATE_RULES } from "@/lib/rate-limit";
 import { HONEYPOT_FIELD } from "@/lib/site/inquiry";
 import { submitInquiry } from "./actions";
 
@@ -22,12 +30,26 @@ const valid = {
 
 function fakeClient(result: { error: { code?: string; message: string } | null }) {
   const rpc = vi.fn(async () => ({ data: "new-id", ...result }));
-  vi.mocked(createPublicClient).mockReturnValue({ rpc } as never);
+  vi.mocked(createAdminClient).mockReturnValue({ rpc } as never);
   return rpc;
 }
 
 describe("submitInquiry", () => {
   beforeEach(() => vi.resetAllMocks());
+
+  it("stops at the visitor limit before the database, and counts nothing for a trap field", async () => {
+    const rpc = fakeClient({ error: null });
+    vi.mocked(isIpRateLimited).mockResolvedValueOnce(true);
+    const state = await submitInquiry(undefined, form(valid));
+    expect(state?.error).toBe(RATE_LIMIT_MESSAGE);
+    expect(state?.success).toBeUndefined();
+    expect(isIpRateLimited).toHaveBeenCalledWith(RATE_RULES.inquiryIp);
+    expect(rpc).not.toHaveBeenCalled();
+
+    vi.mocked(isIpRateLimited).mockClear();
+    await submitInquiry(undefined, form({ ...valid, [HONEYPOT_FIELD]: "http://spam" }));
+    expect(isIpRateLimited).not.toHaveBeenCalled();
+  });
 
   it("saves a valid inquiry through submit_inquiry with trimmed values", async () => {
     const rpc = fakeClient({ error: null });

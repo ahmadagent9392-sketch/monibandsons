@@ -4,7 +4,6 @@ import {
   adminClient,
   cleanupTestOrders,
   cleanupTestProducts,
-  clientAs,
   createTestProduct,
   seedBranchIds,
 } from "../tests/rls/helpers";
@@ -58,8 +57,7 @@ test("pending tab and badge, confirm, then row buttons to Completed", async ({ b
     return (data ?? []).reduce((sum, row) => sum + Number(row.quantity), 0);
   };
 
-  const anon = await clientAs("anon");
-  const { data, error } = await anon.rpc("place_order", {
+  const { data, error } = await admin.rpc("place_order", {
     p_customer: { name: `${CUSTOMER}buyer`, phone: PHONE, fulfilment: "pickup", payment_method: "cod", branch_id: shop },
     p_lines: [{ product_id: product, quantity: 1 }],
   });

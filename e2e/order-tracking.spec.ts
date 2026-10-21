@@ -38,9 +38,8 @@ test("find an order by number and phone, follow it, wrong phone, slip link", asy
     .insert({ branch_id: shop, product_id: product, type: "purchase", quantity: 10, created_by: ACTOR });
   if (stockError) throw new Error(stockError.message);
 
-  const anon = await clientAs("anon");
   const place = async (payment: "cod" | "bank_transfer", name: string) => {
-    const { data, error } = await anon.rpc("place_order", {
+    const { data, error } = await admin.rpc("place_order", {
       p_customer: { name: `${CUSTOMER}${name}`, phone: PHONE, fulfilment: "pickup", payment_method: payment, branch_id: shop },
       p_lines: [{ product_id: product, quantity: 2 }],
     });

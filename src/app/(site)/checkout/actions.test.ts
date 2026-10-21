@@ -3,13 +3,23 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("next/server", () => ({ after: vi.fn() }));
 vi.mock("@/lib/notify/order-email", () => ({ sendOrderAlert: vi.fn() }));
 vi.mock("@/lib/supabase/public", () => ({ createPublicClient: vi.fn() }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  isIpRateLimited: vi.fn(),
+  isRateLimited: vi.fn(),
+}));
 vi.mock("@/lib/site/public-data", () => ({ getPickupShops: vi.fn() }));
 
 import { after } from "next/server";
 import { sendOrderAlert } from "@/lib/notify/order-email";
 import { HONEYPOT_FIELD } from "@/lib/site/inquiry";
 import { getPickupShops } from "@/lib/site/public-data";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
+import { isIpRateLimited, RATE_LIMIT_MESSAGE, RATE_RULES } from "@/lib/rate-limit";
 import { placeOrder } from "./actions";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -52,6 +62,8 @@ function fakeClient(results: Record<string, RpcResult | Error>) {
     if (result instanceof Error) throw result;
     return { data: result?.data ?? null, error: result?.error ?? null };
   });
+  // place_order goes through the secret-key client (014 D1); catalog_cart stays public.
+  vi.mocked(createAdminClient).mockReturnValue({ rpc } as never);
   vi.mocked(createPublicClient).mockReturnValue({ rpc } as never);
   return rpc;
 }
@@ -62,6 +74,20 @@ describe("placeOrder", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(getPickupShops).mockResolvedValue([{ id: SHOP, name: "Main shop", address: "Mall Road" }]);
+  });
+
+  it("stops at the visitor limit before place_order, and counts nothing for a trap field", async () => {
+    const rpc = fakeClient({ place_order: placed });
+    vi.mocked(isIpRateLimited).mockResolvedValueOnce(true);
+    const state = await placeOrder(undefined, form(delivery));
+    expect(state?.error).toBe(RATE_LIMIT_MESSAGE);
+    expect(state?.order).toBeUndefined();
+    expect(isIpRateLimited).toHaveBeenCalledWith(RATE_RULES.placeOrderIp);
+    expect(rpc).not.toHaveBeenCalled();
+
+    vi.mocked(isIpRateLimited).mockClear();
+    await placeOrder(undefined, form({ ...delivery, [HONEYPOT_FIELD]: "http://spam" }));
+    expect(isIpRateLimited).not.toHaveBeenCalled();
   });
 
   it("places a delivery order through place_order with clean values", async () => {

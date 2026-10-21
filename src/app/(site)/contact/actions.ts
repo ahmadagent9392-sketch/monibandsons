@@ -7,13 +7,14 @@ import {
   readInquiryValues,
   type InquiryFormState,
 } from "@/lib/site/inquiry";
-import { createPublicClient } from "@/lib/supabase/public";
+import { isIpRateLimited, RATE_LIMIT_MESSAGE, RATE_RULES } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const CHECK_VIOLATION = "23514";
 
-// Public action: no login, so there is no role to check. The anonymous client
-// can only call submit_inquiry (visitors have no table access), and that
-// function re-validates everything in the database. Never cached.
+// Public action: no login, so there is no role to check. submit_inquiry is
+// server-only (014 D1), so it is called with the secret key after the per-visitor
+// limit; the function re-validates everything in the database. Never cached.
 export async function submitInquiry(
   _prev: InquiryFormState,
   formData: FormData,
@@ -27,7 +28,9 @@ export async function submitInquiry(
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
-  const { error } = await createPublicClient().rpc("submit_inquiry", {
+  if (await isIpRateLimited(RATE_RULES.inquiryIp)) return { error: RATE_LIMIT_MESSAGE, values };
+
+  const { error } = await createAdminClient().rpc("submit_inquiry", {
     p_name: parsed.data.name,
     p_phone: parsed.data.phone,
     p_email: parsed.data.email,
