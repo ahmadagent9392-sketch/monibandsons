@@ -49,7 +49,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 011 | Bank-transfer slip upload + review | 3 | done |
 | 012 | Staff order board + new-order alerts | 3 | done |
 | 013 | Customer order tracking page | 3 | done |
-| 014 | Hardening: backups, rate limits, monitoring, performance | 3 | spec |
+| 014 | Hardening: backups, rate limits, monitoring, performance | 3 | building |
 | 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
 
 ### Feature details

@@ -2,9 +2,9 @@
 
 One task per session. Tick when its "done when" line is met and `pnpm check` passes. Task 2 needs the owner's yes before `supabase db push` (dry run first, `STAGING_PROJECT_REF` only).
 
-- [ ] **1. Spec, plan, tasks, roadmap `spec`.**
+- [x] **1. Spec, plan, tasks, roadmap `spec`.**
   Done when: the owner approves the spec and the limit numbers in P2.
-- [ ] **2. Migration.** Drizzle `rate_limit_hits` (`pnpm db:generate`) and hand-written `rate_limits.sql` (RLS, `check_rate_limit`, revokes on the five functions).
+- [x] **2. Migration.** Drizzle `rate_limit_hits` (`pnpm db:generate`) and hand-written `rate_limits.sql` (RLS, `check_rate_limit`, revokes on the five functions).
   Done when: the migrations are on staging (`migration list`) and a direct call to `track_order` with the publishable key is refused.
 - [ ] **3. RLS tests.** New `tests/rls/rate-limits.rls.test.ts`; existing RLS tests that call the five functions switched to the service role, with a refusal assertion per function.
   Done when: the full `pnpm test:rls` passes (or failures are shown to be staging time-outs and pass on rerun); test data removed.

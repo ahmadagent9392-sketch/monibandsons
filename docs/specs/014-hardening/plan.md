@@ -1,6 +1,6 @@
 # 014 plan: Hardening
 
-Status: **draft, waiting for the owner's approval of the spec.**
+Status: **approved 2026-10-21; building (task 2).**
 
 ## Approach
 The database enforces the limits, so nothing can skip them by calling the REST endpoint.
