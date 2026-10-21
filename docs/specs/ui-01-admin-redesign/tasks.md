@@ -2,9 +2,9 @@
 
 One task per session. Tick a task when its "done when" line is met and `pnpm check` passes. There is no database work, so there is no `db push` in this track.
 
-- [ ] **1. Spec, plan, tasks, audit, roadmap Design track.** (The audit was run 2026-10-21 on a production build against staging: 4 roles, 36 page views, see spec "Audit".)
+- [x] **1.** (Spec approved by the owner 2026-10-21; P10 = fix for the whole app.) Spec, plan, tasks, audit, roadmap Design track.** (The audit was run 2026-10-21 on a production build against staging: 4 roles, 36 page views, see spec "Audit".)
   Done when: the owner approves the spec, including P1 to P10.
-- [ ] **2. Theme.** `.admin-theme` tokens, status tokens, and the P10 font and outline-button fixes.
+- [x] **2. Theme.** (Built: `.admin-theme` tokens + status tokens in `globals.css`, font fixed, `buttonVariants` merged with `cn()`, theme class on the staff shell and login page. `pnpm check` 1148 tests, build ok. Browser, production build: admin and login in indigo/slate, font computed as Geist, website kept its colours with the font and outline borders fixed. **Not checked:** dark variant (no switch exists), every other page's look.) `.admin-theme` tokens, status tokens, and the P10 font and outline-button fixes.
   Done when: `pnpm check` passes, and in a browser the admin is indigo/slate in Geist while the website keeps its colours (and gains only the P10 fixes, if approved).
 - [ ] **3. Shell.** Sidebar, mobile drawer, active link, badge, skeleton fallback, login page look. Unit test for `nav-items`.
   Done when: no sideways scroll at 390 px for the owner, the drawer opens and closes, the badge shows, and the existing e2e `order-board` passes.

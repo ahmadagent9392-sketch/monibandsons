@@ -9,20 +9,22 @@ export const metadata: Metadata = { title: "Staff sign in" };
 
 export default function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
-      <Card>
-        <CardHeader>
-          <CardTitle>Staff sign in</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {/* Reads the session and query string, so it streams in a boundary. */}
-          <Suspense fallback={null}>
-            <LoginNotice searchParams={searchParams} />
-          </Suspense>
-          <LoginForm />
-        </CardContent>
-      </Card>
-    </main>
+    <div className="admin-theme flex flex-1 flex-col bg-background text-foreground">
+      <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-16">
+        <Card>
+          <CardHeader>
+            <CardTitle>Staff sign in</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Reads the session and query string, so it streams in a boundary. */}
+            <Suspense fallback={null}>
+              <LoginNotice searchParams={searchParams} />
+            </Suspense>
+            <LoginForm />
+          </CardContent>
+        </Card>
+      </main>
+    </div>
   );
 }
 

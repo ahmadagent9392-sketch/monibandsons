@@ -25,7 +25,7 @@ async function StaffShell({ children }: { children: React.ReactNode }) {
   const pending = canAccess(staff.role, "orders") ? await countPendingOrders(await createClient()) : null;
 
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="admin-theme flex min-h-full flex-1 flex-col bg-background text-foreground">
       <header className="flex items-center justify-between border-b px-4 py-3 print:hidden">
         <span className="font-semibold">Munzir and Sons · Staff</span>
         <div className="flex items-center gap-3 text-sm">

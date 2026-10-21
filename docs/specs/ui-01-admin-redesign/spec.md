@@ -1,6 +1,6 @@
 # UI-01 spec: Admin redesign (shell, dashboard with charts, shared UI)
 
-Status: **spec (waiting for owner approval)**. This is a design track and **bonus** work, not a numbered roadmap feature and not part of the Plan 3 proposal. The owner asked for it on 2026-10-21. 015 (handover) is paused at `spec` until UI-01 is approved.
+Status: **approved by the owner 2026-10-21 (P1 to P10; P10 = fix the font and button bugs for the whole app); building**. This is a design track and **bonus** work, not a numbered roadmap feature and not part of the Plan 3 proposal. The owner asked for it on 2026-10-21. 015 (handover) is paused at `spec` until UI-01 is approved.
 
 ## Why
 - The staff admin works, but it looks unfinished. The owner calls it awkward. It needs to look professional and be fully responsive.
