@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase/public", () => ({ createPublicClient: vi.fn() }));
+vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  isIpRateLimited: vi.fn(),
+  isRateLimited: vi.fn(),
+}));
 
-import { createPublicClient } from "@/lib/supabase/public";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isIpRateLimited, isRateLimited, RATE_LIMIT_MESSAGE, RATE_RULES } from "@/lib/rate-limit";
 import { HONEYPOT_FIELD } from "@/lib/site/inquiry";
 import { TRACK_NOT_FOUND } from "@/lib/orders/track";
 import { trackOrder } from "./actions";
@@ -36,7 +44,7 @@ function fake(answer: { data?: unknown; error?: { code?: string; message?: strin
     if (answer === "throw") throw new Error("network");
     return { data: null, error: null, ...answer };
   });
-  vi.mocked(createPublicClient).mockReturnValue({ rpc } as never);
+  vi.mocked(createAdminClient).mockReturnValue({ rpc } as never);
   return rpc;
 }
 
@@ -74,6 +82,30 @@ describe("trackOrder", () => {
       expect(state?.result).toBeUndefined();
       expect(state?.error).toBe("We could not look up your order. Please try again.");
     }
+  });
+
+  it("stops at the visitor limit and at the order-number limit, before the database", async () => {
+    const rpc = fake({ data: RESULT });
+    vi.mocked(isIpRateLimited).mockResolvedValueOnce(true);
+    expect((await trackOrder(undefined, form()))?.error).toBe(RATE_LIMIT_MESSAGE);
+    expect(isIpRateLimited).toHaveBeenCalledWith(RATE_RULES.trackIp);
+
+    vi.mocked(isIpRateLimited).mockResolvedValue(false);
+    vi.mocked(isRateLimited).mockResolvedValueOnce(true);
+    const state = await trackOrder(undefined, form({ number: " web-0000-000000 " }));
+    expect(state?.error).toBe(RATE_LIMIT_MESSAGE);
+    expect(state?.result).toBeUndefined();
+    // Counted by the number as typed (trimmed, upper-cased), whether or not it exists.
+    expect(isRateLimited).toHaveBeenCalledWith(RATE_RULES.trackNumber, "WEB-0000-000000");
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("counts nothing for a trap field or an empty field", async () => {
+    fake({ data: RESULT });
+    await trackOrder(undefined, form({ [HONEYPOT_FIELD]: "http://spam" }));
+    await trackOrder(undefined, form({ number: "", phone: "" }));
+    expect(isIpRateLimited).not.toHaveBeenCalled();
+    expect(isRateLimited).not.toHaveBeenCalled();
   });
 
   it("asks for an empty field without calling the database", async () => {

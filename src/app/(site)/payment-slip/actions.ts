@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { checkSlipFile, readSlipValues, slipStoragePath, slipUploadRefusal, slipUploadSchema, type SlipUploadState } from "@/lib/orders/slip";
 import { isHoneypotFilled } from "@/lib/site/inquiry";
+import { isIpRateLimited, isRateLimited, numberKey, RATE_LIMIT_MESSAGE, RATE_RULES } from "@/lib/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createPublicClient } from "@/lib/supabase/public";
 
 const BUCKET = "payment-slips";
 const GENERIC = "We could not save your slip. Please try again.";
@@ -15,6 +15,8 @@ const GENERIC = "We could not save your slip. Please try again.";
 // bucket with the secret key only after that said yes (011 N1); then
 // submit_payment_proof re-checks everything and records it. If anything after the
 // upload fails, the file is removed again. Database text is never shown. Never cached.
+// Both functions are server-only (014 D1), so they are called with the secret key,
+// after the limits: per visitor address and per typed order number.
 export async function uploadPaymentSlip(_prev: SlipUploadState, formData: FormData): Promise<SlipUploadState> {
   const values = readSlipValues(formData);
 
@@ -27,6 +29,13 @@ export async function uploadPaymentSlip(_prev: SlipUploadState, formData: FormDa
   const file = formData.get("file");
   if (!(file instanceof File)) return { fieldErrors: { file: ["Please choose a file to upload."] }, values };
 
+  if (
+    (await isIpRateLimited(RATE_RULES.slipIp)) ||
+    (await isRateLimited(RATE_RULES.slipNumber, numberKey(parsed.data.number)))
+  ) {
+    return { error: RATE_LIMIT_MESSAGE, values };
+  }
+
   let bytes: Uint8Array;
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
@@ -36,7 +45,7 @@ export async function uploadPaymentSlip(_prev: SlipUploadState, formData: FormDa
   const checked = checkSlipFile(bytes.length, bytes.subarray(0, 16));
   if (!checked.ok) return { fieldErrors: { file: [checked.error] }, values };
 
-  const client = createPublicClient();
+  const client = createAdminClient();
   let orderId: string;
   try {
     const target = await client.rpc("payment_slip_target", { p_number: parsed.data.number, p_phone: parsed.data.phone });

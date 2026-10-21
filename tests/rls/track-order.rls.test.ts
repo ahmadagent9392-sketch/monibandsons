@@ -6,6 +6,7 @@ import {
   cleanupTestOrders,
   cleanupTestProducts,
   createTestProduct,
+  PERMISSION_DENIED,
   seedBranchIds,
   seedUserIds,
   signedInClients,
@@ -61,7 +62,7 @@ describe("customer order tracking (013)", () => {
     over: { fulfilment?: "pickup" | "delivery"; payment?: "cod" | "bank_transfer"; phone?: string } = {},
   ): Promise<NewOrder> => {
     const fulfilment = over.fulfilment ?? "pickup";
-    const { data, error } = await clients.anon.rpc("place_order", {
+    const { data, error } = await admin.rpc("place_order", {
       p_customer: {
         name: `${CUSTOMER}${Date.now()}`,
         phone: over.phone ?? PHONE,
@@ -90,11 +91,13 @@ describe("customer order tracking (013)", () => {
     expect(error).toBeNull();
   };
 
-  const track = (actor: Actor, number: string | null, phone: string | null = PHONE) =>
-    clients[actor].rpc("track_order", { p_number: number, p_phone: phone });
+  // track_order is server-only (014 D1): the tracking action calls it with the secret
+  // key, so the tests do the same. Other actors are refused in the first test.
+  const track = (number: string | null, phone: string | null = PHONE) =>
+    admin.rpc("track_order", { p_number: number, p_phone: phone });
 
-  const found = async (actor: Actor, order: NewOrder, phone: string | null = PHONE) => {
-    const { data, error } = await track(actor, order.number, phone);
+  const found = async (order: NewOrder, phone: string | null = PHONE) => {
+    const { data, error } = await track(order.number, phone);
     expect(error).toBeNull();
     return data as Tracked;
   };
@@ -120,25 +123,29 @@ describe("customer order tracking (013)", () => {
     await cleanup();
   });
 
-  it("returns the order for the right number and phone, to every kind of caller", async () => {
+  it("returns the order for the right number and phone (service role)", async () => {
     const order = await newOrder();
-    for (const actor of ALL_ACTORS) {
-      const result = await found(actor, order);
-      expect(result).toMatchObject({
-        number: order.number,
-        status: "pending",
-        fulfilment: "pickup",
-        payment_proof_status: null,
-        pickup_shop: SHOP_NAME,
-        total_paisa: 3000,
-      });
-    }
+    expect(await found(order)).toMatchObject({
+      number: order.number,
+      status: "pending",
+      fulfilment: "pickup",
+      payment_proof_status: null,
+      pickup_shop: SHOP_NAME,
+      total_paisa: 3000,
+    });
+  });
+
+  it.each(ALL_ACTORS)("%s cannot call it directly (server-only)", async (actor) => {
+    const order = await newOrder();
+    const { data, error } = await clients[actor].rpc("track_order", { p_number: order.number, p_phone: PHONE });
+    expect(error?.code).toBe(PERMISSION_DENIED);
+    expect(data).toBeNull();
   });
 
   it("matches the phone by its digits", async () => {
     const order = await newOrder();
     for (const phone of [PHONE, "0300-1234567", "03001234567", " 0300 123 4567 "]) {
-      expect((await found("anon", order, phone)).number).toBe(order.number);
+      expect((await found(order, phone)).number).toBe(order.number);
     }
   });
 
@@ -156,7 +163,7 @@ describe("customer order tracking (013)", () => {
       ["not a number", PHONE],
     ];
     for (const [number, phone] of misses) {
-      const { data, error } = await track("anon", number, phone);
+      const { data, error } = await track(number, phone);
       expect(data).toBeNull();
       expect(error).toMatchObject(NOT_FOUND);
     }
@@ -164,7 +171,7 @@ describe("customer order tracking (013)", () => {
 
   it("returns exactly the public fields and nothing about the customer", async () => {
     const order = await newOrder({ fulfilment: "delivery" });
-    const result = await found("anon", order);
+    const result = await found(order);
     expect(Object.keys(result).sort()).toEqual(RESULT_KEYS);
     const text = JSON.stringify(result);
     for (const secret of ["secret-email", "secret note", "Secret Street", "1234567", CUSTOMER]) {
@@ -177,7 +184,7 @@ describe("customer order tracking (013)", () => {
 
   it("lists the history oldest first, with status and time only, and never shows a reason or actor", async () => {
     const order = await newOrder({ fulfilment: "delivery" });
-    expect((await found("anon", order)).history.map((h) => h.status)).toEqual(["pending"]);
+    expect((await found(order)).history.map((h) => h.status)).toEqual(["pending"]);
 
     await move(order, "confirmed", null, shop);
     await move(order, "processing");
@@ -185,7 +192,7 @@ describe("customer order tracking (013)", () => {
     await move(order, "dispatched");
     await move(order, "cancelled", "secret cancel reason");
 
-    const result = await found("anon", order);
+    const result = await found(order);
     expect(result.status).toBe("cancelled");
     expect(result.history.map((h) => h.status)).toEqual([
       "pending",
@@ -204,11 +211,11 @@ describe("customer order tracking (013)", () => {
 
   it("names the shop for pickup and never a branch for delivery, even after Confirm", async () => {
     const pickup = await newOrder();
-    expect((await found("anon", pickup)).pickup_shop).toBe(SHOP_NAME);
+    expect((await found(pickup)).pickup_shop).toBe(SHOP_NAME);
 
     const delivery = await newOrder({ fulfilment: "delivery" });
     await move(delivery, "confirmed", null, shop);
-    const result = await found("anon", delivery);
+    const result = await found(delivery);
     expect(result.status).toBe("confirmed");
     expect(result.pickup_shop).toBeNull();
     expect(JSON.stringify(result)).not.toContain(SHOP_NAME);
@@ -216,11 +223,11 @@ describe("customer order tracking (013)", () => {
 
   it("follows the slip flag of a bank-transfer order", async () => {
     const order = await newOrder({ payment: "bank_transfer" });
-    expect((await found("anon", order)).payment_proof_status).toBeNull();
+    expect((await found(order)).payment_proof_status).toBeNull();
     for (const status of ["submitted", "rejected", "approved"]) {
       const { error } = await admin.from("orders").update({ payment_proof_status: status }).eq("id", order.id);
       expect(error).toBeNull();
-      expect((await found("anon", order)).payment_proof_status).toBe(status);
+      expect((await found(order)).payment_proof_status).toBe(status);
     }
   });
 

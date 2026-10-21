@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { StaffProfile } from "@/db/schema";
 import { canAccess, type SectionKey, type StaffRole } from "./permissions";
@@ -21,6 +22,10 @@ type SessionState =
 // One lookup per request. Runs under the user's session, so RLS decides what
 // is visible: a deactivated user or one without a profile gets no row.
 const loadSession = cache(async (): Promise<SessionState> => {
+  // Wait for a real request. Supabase's session check reads the clock (Date.now()),
+  // and with partial prefetching Next would otherwise render staff pages ahead of
+  // time with the visitor's cookies and flag it (014 P6).
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return { kind: "anonymous" };

@@ -18,7 +18,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
               className="object-cover"
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+            <div className="flex h-full items-center justify-center text-xs text-neutral-600 dark:text-neutral-400">
               No image
             </div>
           )}

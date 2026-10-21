@@ -54,6 +54,13 @@ export function getServerEnv(): ServerEnv {
   });
 }
 
+// Server-only: the secret that keys the rate-limit hashes (014 P1), or null when it
+// is missing or too short. Without it the limiter lets requests through (014 P3).
+export function getRateLimitSecret(): string | null {
+  const parsed = z.string().min(16).safeParse(process.env.RATE_LIMIT_SECRET);
+  return parsed.success ? parsed.data : null;
+}
+
 // Server-only: the mail settings, or null when any is missing or malformed, so a
 // missing setting never breaks an order or a page.
 export function getMailEnv(): MailEnv | null {

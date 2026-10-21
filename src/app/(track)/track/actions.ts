@@ -2,7 +2,8 @@
 
 import { z } from "zod";
 import { isHoneypotFilled } from "@/lib/site/inquiry";
-import { createPublicClient } from "@/lib/supabase/public";
+import { isIpRateLimited, isRateLimited, numberKey, RATE_LIMIT_MESSAGE, RATE_RULES } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import {
   parseTrackResult,
   readTrackValues,
@@ -15,7 +16,9 @@ import {
 // Public action: no login, so there is no role to check (013). The order is found
 // by number + phone inside track_order, which gives one refusal for every miss and
 // returns only the public fields. A filled trap field looks like a miss. The phone
-// is never logged. Never cached.
+// is never logged. Never cached. track_order is server-only (014 D1), so it is called
+// with the secret key, after the limits: per visitor address and per typed order
+// number (counted whether or not the order exists, so the limit reveals nothing).
 export async function trackOrder(_prev: TrackState, formData: FormData): Promise<TrackState> {
   const values = readTrackValues(formData);
 
@@ -25,8 +28,15 @@ export async function trackOrder(_prev: TrackState, formData: FormData): Promise
   const parsed = trackInputSchema.safeParse(values);
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
 
+  if (
+    (await isIpRateLimited(RATE_RULES.trackIp)) ||
+    (await isRateLimited(RATE_RULES.trackNumber, numberKey(parsed.data.number)))
+  ) {
+    return { error: RATE_LIMIT_MESSAGE, values };
+  }
+
   try {
-    const { data, error } = await createPublicClient().rpc("track_order", {
+    const { data, error } = await createAdminClient().rpc("track_order", {
       p_number: parsed.data.number,
       p_phone: parsed.data.phone,
     });

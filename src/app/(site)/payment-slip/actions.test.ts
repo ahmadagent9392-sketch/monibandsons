@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/supabase/public", () => ({ createPublicClient: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("@/lib/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/rate-limit")>()),
+  isIpRateLimited: vi.fn(),
+  isRateLimited: vi.fn(),
+}));
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createPublicClient } from "@/lib/supabase/public";
+import { isIpRateLimited, isRateLimited, RATE_LIMIT_MESSAGE, RATE_RULES } from "@/lib/rate-limit";
 import { HONEYPOT_FIELD } from "@/lib/site/inquiry";
 import { SLIP_MAX_BYTES } from "@/lib/orders/slip";
 import { uploadPaymentSlip } from "./actions";
@@ -40,13 +46,36 @@ function fakes(results: Results = {}) {
   });
   const remove = vi.fn(async () => ({ error: null }));
   const from = vi.fn(() => ({ upload, remove }));
-  vi.mocked(createPublicClient).mockReturnValue({ rpc } as never);
-  vi.mocked(createAdminClient).mockReturnValue({ storage: { from } } as never);
+  // Both functions and the private bucket go through the secret-key client (014 D1).
+  vi.mocked(createAdminClient).mockReturnValue({ rpc, storage: { from } } as never);
   return { rpc, upload, remove, from };
 }
 
 describe("uploadPaymentSlip", () => {
   beforeEach(() => vi.resetAllMocks());
+
+  it("stops at the visitor limit and at the order-number limit, before the database and the bucket", async () => {
+    const { rpc, upload } = fakes();
+    vi.mocked(isIpRateLimited).mockResolvedValueOnce(true);
+    expect((await uploadPaymentSlip(undefined, form()))?.error).toBe(RATE_LIMIT_MESSAGE);
+    expect(isIpRateLimited).toHaveBeenCalledWith(RATE_RULES.slipIp);
+
+    vi.mocked(isIpRateLimited).mockResolvedValue(false);
+    vi.mocked(isRateLimited).mockResolvedValueOnce(true);
+    const state = await uploadPaymentSlip(undefined, form({ number: " web-2026-000123 " }));
+    expect(state?.error).toBe(RATE_LIMIT_MESSAGE);
+    expect(state?.done).toBeUndefined();
+    expect(isRateLimited).toHaveBeenCalledWith(RATE_RULES.slipNumber, "WEB-2026-000123");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("counts nothing for a trap field", async () => {
+    fakes();
+    await uploadPaymentSlip(undefined, form({ [HONEYPOT_FIELD]: "http://spam" }));
+    expect(isIpRateLimited).not.toHaveBeenCalled();
+    expect(isRateLimited).not.toHaveBeenCalled();
+  });
 
   it("finds the order, stores the file under its folder, records it, and says done", async () => {
     const { rpc, upload, from, remove } = fakes();

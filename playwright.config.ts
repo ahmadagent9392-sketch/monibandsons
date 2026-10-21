@@ -28,5 +28,9 @@ export default defineConfig({
     url: "http://localhost:3000/admin/login",
     reuseExistingServer: true,
     timeout: 180_000,
+    // The specs place many orders from one address; an empty secret switches the
+    // rate limits (014) off for the server Playwright starts. Next.js does not
+    // override a variable that is already set, so .env.local cannot turn them back on.
+    env: { RATE_LIMIT_SECRET: "" },
   },
 });

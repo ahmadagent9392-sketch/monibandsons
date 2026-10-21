@@ -18,14 +18,16 @@ import { getPublicEnv } from "@/lib/env";
 import { sendOrderAlert } from "@/lib/notify/order-email";
 import { isHoneypotFilled } from "@/lib/site/inquiry";
 import { getPickupShops } from "@/lib/site/public-data";
+import { isIpRateLimited, RATE_LIMIT_MESSAGE, RATE_RULES } from "@/lib/rate-limit";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const GENERIC = "We could not place your order. Please try again.";
 
-// Public action: no login, so there is no role to check. The anonymous client
-// can only call place_order (visitors have no table access), and that function
-// re-checks everything and decides prices and totals in the database (009 P4).
-// Database text is never shown to a visitor. Never cached.
+// Public action: no login, so there is no role to check. place_order is
+// server-only (014 D1), so it is called with the secret key after the per-visitor
+// limit; it re-checks everything and decides prices and totals in the database
+// (009 P4). Database text is never shown to a visitor. Never cached.
 export async function placeOrder(_prev: CheckoutFormState, formData: FormData): Promise<CheckoutFormState> {
   const values = readCheckoutValues(formData);
 
@@ -53,10 +55,12 @@ export async function placeOrder(_prev: CheckoutFormState, formData: FormData): 
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
+  if (await isIpRateLimited(RATE_RULES.placeOrderIp)) return { error: RATE_LIMIT_MESSAGE, values };
+
   const client = createPublicClient();
   let result;
   try {
-    result = await client.rpc("place_order", {
+    result = await createAdminClient().rpc("place_order", {
       p_customer: toPlaceOrderCustomer(parsed.data),
       p_lines: toPlaceOrderLines(cart),
     });

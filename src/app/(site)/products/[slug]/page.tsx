@@ -73,7 +73,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               className="object-cover"
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            <div className="flex h-full items-center justify-center text-sm text-neutral-600 dark:text-neutral-400">
               No image
             </div>
           )}

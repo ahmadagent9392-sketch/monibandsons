@@ -94,7 +94,7 @@ export default function Home() {
                 href={`/divisions/${division.slug}`}
                 className="mt-4 inline-block text-sm font-medium hover:underline"
               >
-                Learn more
+                Learn more<span className="sr-only"> about {division.name}</span>
               </Link>
             </li>
           ))}

@@ -27,8 +27,10 @@ describe("website inquiries and public branches (007)", () => {
   const code = () => `T${Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, "0")}`;
   const unique = (label: string) => `${tmp}${label}-${Date.now()}-${n++}`;
 
-  const submit = (actor: Actor, args: Record<string, unknown> = {}) =>
-    clients[actor].rpc("submit_inquiry", {
+  // submit_inquiry is server-only (014 D1): the contact action calls it with the
+  // secret key, so the tests do the same. Other actors are refused below.
+  const submit = (args: Record<string, unknown> = {}) =>
+    admin.rpc("submit_inquiry", {
       p_name: unique("ok"),
       p_phone: "0300 1234567",
       p_email: null,
@@ -44,7 +46,7 @@ describe("website inquiries and public branches (007)", () => {
   };
 
   const makeInquiry = async (): Promise<string> => {
-    const { data, error } = await submit("anon");
+    const { data, error } = await submit();
     expect(error).toBeNull();
     return data as string;
   };
@@ -59,9 +61,9 @@ describe("website inquiries and public branches (007)", () => {
     await admin.from("branches").delete().like("name", `${tmp}%`);
   });
 
-  describe.each(ALL_ACTORS)("submit_inquiry as %s", (actor) => {
-    it("saves a valid inquiry and returns its id", async () => {
-      const { data, error } = await submit(actor);
+  describe("submit_inquiry", () => {
+    it("saves a valid inquiry and returns its id (service role)", async () => {
+      const { data, error } = await submit();
       expect(error).toBeNull();
       expect(typeof data).toBe("string");
       const row = await stored(data as string);
@@ -69,12 +71,27 @@ describe("website inquiries and public branches (007)", () => {
       expect(row.handled_by).toBeNull();
       expect(row.topic).toBe("general");
     });
+
+    it.each(ALL_ACTORS)("%s cannot call it directly (server-only)", async (actor) => {
+      const name = unique("denied");
+      const { data, error } = await clients[actor].rpc("submit_inquiry", {
+        p_name: name,
+        p_phone: "0300 1234567",
+        p_email: null,
+        p_topic: "general",
+        p_message: "Hello, I have a question.",
+      });
+      expect(error?.code).toBe(PERMISSION_DENIED);
+      expect(data).toBeNull();
+      const { data: rows } = await admin.from("inquiries").select("id").eq("name", name);
+      expect(rows).toEqual([]);
+    });
   });
 
   describe("submit_inquiry input", () => {
     it("trims text and turns an empty email into null", async () => {
       const name = unique("trim");
-      const { data, error } = await submit("anon", {
+      const { data, error } = await submit({
         p_name: `  ${name}  `,
         p_phone: "  +92 300 1234567 ",
         p_email: "   ",
@@ -89,11 +106,11 @@ describe("website inquiries and public branches (007)", () => {
     });
 
     it("uses 'general' when the topic is null and accepts every topic", async () => {
-      const { data, error } = await submit("anon", { p_topic: null });
+      const { data, error } = await submit({ p_topic: null });
       expect(error).toBeNull();
       expect((await stored(data as string)).topic).toBe("general");
       for (const topic of ["associates", "solution_hub", "social_media", "products"]) {
-        const r = await submit("anon", { p_topic: topic });
+        const r = await submit({ p_topic: topic });
         expect(r.error).toBeNull();
         expect((await stored(r.data as string)).topic).toBe(topic);
       }
@@ -101,20 +118,20 @@ describe("website inquiries and public branches (007)", () => {
 
     it("accepts valid emails, including ones with the letter s", async () => {
       for (const email of ["sam@shop.pk", "a.b+c@mail.example.com", "x@y.z"]) {
-        const { data, error } = await submit("anon", { p_email: email });
+        const { data, error } = await submit({ p_email: email });
         expect(error).toBeNull();
         expect((await stored(data as string)).email).toBe(email);
       }
     });
 
     it("accepts the length limits exactly", async () => {
-      const a = await submit("anon", { p_name: `${tmp}${"n".repeat(100 - tmp.length)}` });
+      const a = await submit({ p_name: `${tmp}${"n".repeat(100 - tmp.length)}` });
       expect(a.error).toBeNull();
-      const b = await submit("anon", { p_message: "m".repeat(2000) });
+      const b = await submit({ p_message: "m".repeat(2000) });
       expect(b.error).toBeNull();
-      const c = await submit("anon", { p_phone: "1234567" });
+      const c = await submit({ p_phone: "1234567" });
       expect(c.error).toBeNull();
-      const d = await submit("anon", { p_phone: "1".repeat(20) });
+      const d = await submit({ p_phone: "1".repeat(20) });
       expect(d.error).toBeNull();
     });
 
@@ -139,7 +156,7 @@ describe("website inquiries and public branches (007)", () => {
 
     it.each(bad)("rejects %s and saves nothing", async (_label, args) => {
       const name = `${tmp}bad-${n++}`;
-      const { data, error } = await submit("anon", { p_name: name, ...args });
+      const { data, error } = await submit({ p_name: name, ...args });
       expect(data).toBeNull();
       expect(error?.code).toBe(CHECK_VIOLATION);
       // A 101-character name overrides p_name above, so look for any bad row.
@@ -151,7 +168,7 @@ describe("website inquiries and public branches (007)", () => {
     });
 
     it("rejects an unknown topic", async () => {
-      const { data, error } = await submit("anon", { p_topic: "billing" });
+      const { data, error } = await submit({ p_topic: "billing" });
       expect(data).toBeNull();
       expect(error?.code).toBe(INVALID_ENUM);
     });

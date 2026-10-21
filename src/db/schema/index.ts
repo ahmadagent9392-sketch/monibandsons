@@ -6,6 +6,7 @@ import { staffBranches, staffProfiles } from "./staff";
 import { invoiceCounters, invoiceItems, invoices } from "./sales";
 import { featuredProducts, inquiries, siteBanners } from "./site";
 import { orderCounters, orderItems, orderStatusHistory, orders } from "./orders";
+import { rateLimitHits } from "./rate-limits";
 import { stockMovements, stockThresholds } from "./stock";
 
 export * from "./enums";
@@ -17,6 +18,7 @@ export * from "./stock";
 export * from "./sales";
 export * from "./site";
 export * from "./orders";
+export * from "./rate-limits";
 
 export type Branch = InferSelectModel<typeof branches>;
 export type NewBranch = InferInsertModel<typeof branches>;
@@ -50,3 +52,4 @@ export type OrderItem = InferSelectModel<typeof orderItems>;
 export type NewOrderItem = InferInsertModel<typeof orderItems>;
 export type OrderStatusHistoryEntry = InferSelectModel<typeof orderStatusHistory>;
 export type OrderCounter = InferSelectModel<typeof orderCounters>;
+export type RateLimitHit = InferSelectModel<typeof rateLimitHits>;

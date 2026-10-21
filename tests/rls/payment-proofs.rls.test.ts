@@ -64,7 +64,7 @@ describe("bank-transfer slips (011)", () => {
     over: { fulfilment?: "pickup" | "delivery"; payment?: "cod" | "bank_transfer"; branch?: string } = {},
   ): Promise<NewOrder> => {
     const fulfilment = over.fulfilment ?? "pickup";
-    const { data, error } = await clients.anon.rpc("place_order", {
+    const { data, error } = await admin.rpc("place_order", {
       p_customer: {
         name: `${CUSTOMER}${Date.now()}`,
         phone: PHONE,
@@ -91,11 +91,14 @@ describe("bank-transfer slips (011)", () => {
     return { path, size: bytes.length, contentType };
   };
 
-  const target = (actor: Actor, number: string, phone: string | null = PHONE) =>
-    clients[actor].rpc("payment_slip_target", { p_number: number, p_phone: phone });
+  // payment_slip_target and submit_payment_proof are server-only (014 D1): the upload
+  // action calls them with the secret key, so the tests do the same. Other actors are
+  // refused in "server-only" below.
+  const target = (number: string, phone: string | null = PHONE) =>
+    admin.rpc("payment_slip_target", { p_number: number, p_phone: phone });
 
-  const submit = (actor: Actor, number: string, slip: Slip, phone: string | null = PHONE, over: Row = {}) =>
-    clients[actor].rpc("submit_payment_proof", {
+  const submit = (number: string, slip: Slip, phone: string | null = PHONE, over: Row = {}) =>
+    admin.rpc("submit_payment_proof", {
       p_number: number,
       p_phone: phone,
       p_path: slip.path,
@@ -112,7 +115,7 @@ describe("bank-transfer slips (011)", () => {
   /** A submitted slip: file uploaded and recorded. */
   const submitted = async (order: NewOrder) => {
     const slip = await upload(order);
-    const { data, error } = await submit("anon", order.number, slip);
+    const { data, error } = await submit(order.number, slip);
     expect(error).toBeNull();
     return { slip, proofId: data as string };
   };
@@ -197,7 +200,7 @@ describe("bank-transfer slips (011)", () => {
     it("returns the order id for a Pending bank-transfer order, matching the phone by its digits", async () => {
       const order = await newOrder();
       for (const phone of [PHONE, "0300-1234567", "03001234567", " 0300 123 4567 "]) {
-        const { data, error } = await target("anon", order.number, phone);
+        const { data, error } = await target(order.number, phone);
         expect(error).toBeNull();
         expect(data).toBe(order.id);
       }
@@ -213,17 +216,17 @@ describe("bank-transfer slips (011)", () => {
         [order.number, "abc"],
         [order.number, null],
       ] as const) {
-        const { data, error } = await target("anon", number, phone);
+        const { data, error } = await target(number, phone);
         expect(error).toMatchObject(orderCode("slip_not_accepted"));
         expect(data).toBeNull();
       }
-      const { error } = await clients.anon.rpc("payment_slip_target", { p_number: null, p_phone: PHONE });
+      const { error } = await admin.rpc("payment_slip_target", { p_number: null, p_phone: PHONE });
       expect(error).toMatchObject(orderCode("slip_not_accepted"));
     });
 
     it("refuses a COD order with the same message", async () => {
       const cod = await newOrder({ payment: "cod" });
-      const { error } = await target("anon", cod.number);
+      const { error } = await target(cod.number);
       expect(error).toMatchObject(orderCode("slip_not_accepted"));
     });
 
@@ -234,27 +237,27 @@ describe("bank-transfer slips (011)", () => {
         p_to: "cancelled",
       });
       expect(cancelError).toBeNull();
-      const { error } = await target("anon", order.number);
+      const { error } = await target(order.number);
       expect(error).toMatchObject(orderCode("slip_not_accepted"));
     });
 
     it("refuses while a slip is submitted or approved, and accepts again after a rejection", async () => {
       const order = await newOrder();
       await submitted(order);
-      expect((await target("anon", order.number)).error).toMatchObject(orderCode("slip_not_accepted"));
+      expect((await target(order.number)).error).toMatchObject(orderCode("slip_not_accepted"));
 
       expect((await review("owner", order.id, "rejected")).error).toBeNull();
-      expect((await target("anon", order.number)).data).toBe(order.id);
+      expect((await target(order.number)).data).toBe(order.id);
 
       await submitted(order);
       expect((await review("owner", order.id, "approved")).error).toBeNull();
-      expect((await target("anon", order.number)).error).toMatchObject(orderCode("slip_not_accepted"));
+      expect((await target(order.number)).error).toMatchObject(orderCode("slip_not_accepted"));
     });
 
     it("writes nothing", async () => {
       const order = await newOrder();
       await expectUnchanged(order, async () => {
-        await target("anon", order.number);
+        await target(order.number);
       });
     });
   });
@@ -264,7 +267,7 @@ describe("bank-transfer slips (011)", () => {
       const order = await newOrder();
       const before = await snapshot(order);
       const slip = await upload(order);
-      const { data, error } = await submit("anon", order.number, slip, "0300-1234567");
+      const { data, error } = await submit(order.number, slip, "0300-1234567");
       expect(error).toBeNull();
       expect(data).toEqual(expect.any(String));
 
@@ -291,11 +294,20 @@ describe("bank-transfer slips (011)", () => {
       expect(rows[0].new_values).toMatchObject({ number: order.number, proof_id: data, path: slip.path });
     });
 
-    it("a staff member may call it too (it is the same public function)", async () => {
+    it.each(ALL_ACTORS)("%s cannot call it directly (server-only)", async (actor) => {
       const order = await newOrder();
       const slip = await upload(order);
-      const { error } = await submit("owner", order.number, slip);
-      expect(error).toBeNull();
+      const args = { p_number: order.number, p_phone: PHONE };
+      const t = await clients[actor].rpc("payment_slip_target", args);
+      expect(t.error?.code).toBe(PERMISSION_DENIED);
+      const sub = await clients[actor].rpc("submit_payment_proof", {
+        ...args,
+        p_path: slip.path,
+        p_content_type: slip.contentType,
+        p_size: slip.size,
+      });
+      expect(sub.error?.code).toBe(PERMISSION_DENIED);
+      expect((await snapshot(order)).order).toEqual({ status: "pending", payment_proof_status: null });
     });
 
     it("refuses a second slip while the first waits for review", async () => {
@@ -303,7 +315,7 @@ describe("bank-transfer slips (011)", () => {
       await submitted(order);
       const second = await upload(order);
       await expectUnchanged(order, async () => {
-        const { error } = await submit("anon", order.number, second);
+        const { error } = await submit(order.number, second);
         expect(error).toMatchObject(orderCode("slip_not_accepted"));
       });
     });
@@ -317,7 +329,7 @@ describe("bank-transfer slips (011)", () => {
           [order.number, ""],
           ["WEB-0000-000000", PHONE],
         ] as const) {
-          const { data, error } = await submit("anon", number, slip, phone);
+          const { data, error } = await submit(number, slip, phone);
           expect(error).toMatchObject(orderCode("slip_not_accepted"));
           expect(data).toBeNull();
         }
@@ -326,14 +338,14 @@ describe("bank-transfer slips (011)", () => {
       const cod = await newOrder({ payment: "cod" });
       const codSlip = await upload(cod);
       await expectUnchanged(cod, async () => {
-        expect((await submit("anon", cod.number, codSlip)).error).toMatchObject(orderCode("slip_not_accepted"));
+        expect((await submit(cod.number, codSlip)).error).toMatchObject(orderCode("slip_not_accepted"));
       });
 
       const cancelled = await newOrder();
       const cancelledSlip = await upload(cancelled);
       await clients.owner.rpc("change_order_status", { p_order_id: cancelled.id, p_to: "cancelled" });
       await expectUnchanged(cancelled, async () => {
-        expect((await submit("anon", cancelled.number, cancelledSlip)).error).toMatchObject(
+        expect((await submit(cancelled.number, cancelledSlip)).error).toMatchObject(
           orderCode("slip_not_accepted"),
         );
       });
@@ -358,7 +370,7 @@ describe("bank-transfer slips (011)", () => {
       ];
       await expectUnchanged(order, async () => {
         for (const [label, file, over] of cases) {
-          const { data, error } = await submit("anon", order.number, file, PHONE, over);
+          const { data, error } = await submit(order.number, file, PHONE, over);
           expect(error, label).toMatchObject(orderCode("bad_slip"));
           expect(data).toBeNull();
         }
@@ -369,7 +381,7 @@ describe("bank-transfer slips (011)", () => {
       const order = await newOrder();
       const slip = await upload(order);
       const lookalike: Slip = { ...slip, path: slip.path.replace("/", "x") };
-      const { error } = await submit("anon", order.number, lookalike);
+      const { error } = await submit(order.number, lookalike);
       expect(error).toMatchObject(orderCode("bad_slip"));
     });
 
@@ -379,7 +391,7 @@ describe("bank-transfer slips (011)", () => {
       expect((await review("manager", order.id, "rejected", "Blurry")).error).toBeNull();
 
       const second = await upload(order);
-      const { error } = await submit("anon", order.number, second);
+      const { error } = await submit(order.number, second);
       expect(error).toBeNull();
 
       const { data: proofs } = await admin
@@ -400,7 +412,7 @@ describe("bank-transfer slips (011)", () => {
       const order = await newOrder();
       const a = await upload(order);
       const b = await upload(order);
-      const [ra, rb] = await Promise.all([submit("anon", order.number, a), submit("anon", order.number, b)]);
+      const [ra, rb] = await Promise.all([submit(order.number, a), submit(order.number, b)]);
       expect([ra.error, rb.error].filter((e) => e === null)).toHaveLength(1);
       const failed = ra.error ?? rb.error;
       expect(failed).toMatchObject(orderCode("slip_not_accepted"));
@@ -566,7 +578,7 @@ describe("bank-transfer slips (011)", () => {
       await submitted(order);
       await review("owner", order.id, "approved");
       await clients.owner.rpc("change_order_status", { p_order_id: order.id, p_to: "confirmed" });
-      expect((await target("anon", order.number)).error).toMatchObject(orderCode("slip_not_accepted"));
+      expect((await target(order.number)).error).toMatchObject(orderCode("slip_not_accepted"));
     });
   });
 

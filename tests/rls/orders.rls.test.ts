@@ -56,11 +56,12 @@ describe("orders (009)", () => {
     ...over,
   });
 
-  const place = (actor: Actor, c: unknown, lines: unknown) =>
-    clients[actor].rpc("place_order", { p_customer: c, p_lines: lines });
+  // place_order is server-only (014 D1): the website's server action calls it with
+  // the secret key, so the tests do the same. Other actors are refused below.
+  const place = (c: unknown, lines: unknown) => admin.rpc("place_order", { p_customer: c, p_lines: lines });
 
-  const placed = async (actor: Actor, c: Row, lines: Line[]) => {
-    const { data, error } = await place(actor, c, lines);
+  const placed = async (c: Row, lines: Line[]) => {
+    const { data, error } = await place(c, lines);
     expect(error).toBeNull();
     const rows = data as Row[];
     expect(rows).toHaveLength(1);
@@ -133,16 +134,16 @@ describe("orders (009)", () => {
     if (catError) throw new Error(catError.message);
 
     pickupHome = (
-      await placed("anon", customer({ fulfilment: "pickup", branch_id: shop }), [
+      await placed(customer({ fulfilment: "pickup", branch_id: shop }), [
         { product_id: inStock, quantity: 1 },
       ])
     ).order_id;
     pickupOther = (
-      await placed("anon", customer({ fulfilment: "pickup", branch_id: otherShop, payment_method: "bank_transfer" }), [
+      await placed(customer({ fulfilment: "pickup", branch_id: otherShop, payment_method: "bank_transfer" }), [
         { product_id: inStock2, quantity: 2 },
       ])
     ).order_id;
-    delivery = (await placed("anon", customer(), [{ product_id: inStock, quantity: 1 }])).order_id;
+    delivery = (await placed(customer(), [{ product_id: inStock, quantity: 1 }])).order_id;
   });
 
   afterAll(async () => {
@@ -150,8 +151,17 @@ describe("orders (009)", () => {
   });
 
   describe("place_order", () => {
-    it.each(ALL_ACTORS)("%s can place an order", async (actor) => {
-      const result = await placed(actor, customer({ payment_method: "bank_transfer" }), [
+    it.each(ALL_ACTORS)("%s cannot call place_order directly", async (actor) => {
+      const { data, error } = await clients[actor].rpc("place_order", {
+        p_customer: customer(),
+        p_lines: [{ product_id: inStock, quantity: 1 }],
+      });
+      expect(error?.code).toBe(PERMISSION_DENIED);
+      expect(data).toBeNull();
+    });
+
+    it("the service role can place an order", async () => {
+      const result = await placed(customer({ payment_method: "bank_transfer" }), [
         { product_id: inStock, quantity: 2 },
         { product_id: inStock2, quantity: 3 },
       ]);
@@ -161,7 +171,6 @@ describe("orders (009)", () => {
 
     it("stores the order as typed, with database prices, snapshots and one history row", async () => {
       const result = await placed(
-        "anon",
         {
           ...customer({
             name: `  ${CUSTOMER}stored\t`,
@@ -221,7 +230,7 @@ describe("orders (009)", () => {
     });
 
     it("keeps a delivery address and no branch for delivery, and empty optional fields as null", async () => {
-      const result = await placed("anon", customer({ branch_id: shop, email: " ", note: "\n" }), [
+      const result = await placed(customer({ branch_id: shop, email: " ", note: "\n" }), [
         { product_id: inStock, quantity: 1 },
       ]);
       const { data: order } = await admin.from("orders").select("*").eq("id", result.order_id).single();
@@ -261,7 +270,6 @@ describe("orders (009)", () => {
       if (stockError) throw new Error(stockError.message);
       const lineIds = [inStock, inStock2, ...bulk.map((p) => p.id as string)];
       const result = await placed(
-        "anon",
         customer({
           name: `${CUSTOMER}${"n".repeat(100 - CUSTOMER.length)}`,
           phone: "1".repeat(20),
@@ -280,10 +288,10 @@ describe("orders (009)", () => {
     });
 
     it("numbers orders one after another, and a refused order uses no number", async () => {
-      const first = await placed("anon", customer(), [{ product_id: inStock, quantity: 1 }]);
-      const refused = await place("anon", customer(), [{ product_id: noStock, quantity: 1 }]);
+      const first = await placed(customer(), [{ product_id: inStock, quantity: 1 }]);
+      const refused = await place(customer(), [{ product_id: noStock, quantity: 1 }]);
       expect(refused.error?.code).toBe(CHECK_VIOLATION);
-      const second = await placed("anon", customer(), [{ product_id: inStock, quantity: 1 }]);
+      const second = await placed(customer(), [{ product_id: inStock, quantity: 1 }]);
       const seq = (n: string) => Number(n.slice(-6));
       expect(seq(second.order_number)).toBe(seq(first.order_number) + 1);
     });
@@ -353,7 +361,7 @@ describe("orders (009)", () => {
       const [c, lines] = args();
       const before = await testOrderCount();
       const seqBefore = await lastSeq();
-      const { data, error } = await place("anon", c, lines);
+      const { data, error } = await place(c, lines);
       expect(data).toBeNull();
       expect(error?.code).toBe(CHECK_VIOLATION);
       expect(error?.message).toBe(`order:${code}`);
@@ -372,7 +380,7 @@ describe("orders (009)", () => {
       const before = await testOrderCount();
       const seqBefore = await lastSeq();
       // A good line first: the whole order is refused, not just the bad line.
-      const { data, error } = await place("anon", customer(), [
+      const { data, error } = await place(customer(), [
         { product_id: inStock, quantity: 1 },
         { product_id: id(), quantity: 1 },
       ]);

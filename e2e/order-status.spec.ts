@@ -4,7 +4,6 @@ import {
   adminClient,
   cleanupTestOrders,
   cleanupTestProducts,
-  clientAs,
   createTestProduct,
   seedBranchIds,
   SHOP_NAME,
@@ -66,9 +65,8 @@ test("delivery to Completed, pickup to Completed, Dispatched cancel with a reaso
     return (data ?? []).reduce((sum, row) => sum + Number(row.quantity), 0);
   };
 
-  const anon = await clientAs("anon");
   const place = async (fulfilment: "pickup" | "delivery", tag: string) => {
-    const { data, error } = await anon.rpc("place_order", {
+    const { data, error } = await admin.rpc("place_order", {
       p_customer: {
         name: `${CUSTOMER}${tag}`,
         phone: "0300 1234567",
