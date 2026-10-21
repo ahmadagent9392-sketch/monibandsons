@@ -20,6 +20,7 @@ import {
 import { SlipUploadForm } from "@/components/site/slip-upload-form";
 import { HONEYPOT_FIELD } from "@/lib/site/inquiry";
 import type { SlipUploadState } from "@/lib/orders/slip";
+import { trackHref } from "@/lib/orders/track";
 
 type Props = {
   action: (prev: CheckoutFormState, formData: FormData) => Promise<CheckoutFormState>;
@@ -361,9 +362,16 @@ function Confirmation({
         </div>
       )}
 
-      <Link href="/products" className="text-sm font-medium underline">
-        Continue shopping
-      </Link>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        {order.number && (
+          <Link href={trackHref(order.number)} className="text-sm font-medium underline">
+            Track your order
+          </Link>
+        )}
+        <Link href="/products" className="text-sm font-medium underline">
+          Continue shopping
+        </Link>
+      </div>
     </div>
   );
 }

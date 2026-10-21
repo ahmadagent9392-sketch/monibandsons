@@ -122,9 +122,16 @@ const NATIONAL_DIGITS = /^\d{9,10}$/;
 /**
  * WhatsApp click-to-chat link for a customer (012 D4). The phone is reduced to
  * its digits; a leading 92 is kept, a leading 0 becomes 92, anything else
- * gets no link. The message names the order and its status.
+ * gets no link. The message names the order and its status; with `trackUrl`
+ * it also tells the customer where to follow the order (013 P6). Still a plain
+ * wa.me link: no API, no cost.
  */
-export function whatsappLink(phone: string, orderNumber: string, status: OrderStatus): string | null {
+export function whatsappLink(
+  phone: string,
+  orderNumber: string,
+  status: OrderStatus,
+  trackUrl?: string,
+): string | null {
   const digits = phone.replace(/\D/g, "");
   let international: string;
   if (digits.startsWith("92")) international = digits;
@@ -132,7 +139,8 @@ export function whatsappLink(phone: string, orderNumber: string, status: OrderSt
   else return null;
   if (!NATIONAL_DIGITS.test(international.slice(2))) return null;
 
-  const text = `Assalam o Alaikum, this is Munzir and Sons about your order ${orderNumber} (status: ${statusLabel(status)}).`;
+  const base = `Assalam o Alaikum, this is Munzir and Sons about your order ${orderNumber} (status: ${statusLabel(status)}).`;
+  const text = trackUrl ? `${base} You can follow it at ${trackUrl} with your order number and phone number.` : base;
   return `https://wa.me/${international}?text=${encodeURIComponent(text)}`;
 }
 

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AutoRefresh } from "@/components/admin/auto-refresh";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
+import { getSiteUrl } from "@/lib/catalog/public";
 import { formatPaisa } from "@/lib/money";
 import {
   BOARD_TABS,
@@ -37,6 +38,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
   const search = boardSearch(params.q);
   const { from, to } = orderPageRange(params.page);
 
+  const trackUrl = `${getSiteUrl()}/track`;
   const supabase = await createClient();
 
   // Branch and search apply to the list and to every tab count; the tab itself
@@ -190,7 +192,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
             <tbody className="divide-y">
               {orders.map((order) => {
                 const quick = quickNextAction(order, staff.role, staff.branchIds);
-                const whatsapp = whatsappLink(order.customerPhone, order.number, order.status);
+                const whatsapp = whatsappLink(order.customerPhone, order.number, order.status, trackUrl);
                 return (
                   <tr key={order.id}>
                     <td className="py-2 pr-3">
