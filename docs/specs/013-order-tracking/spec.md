@@ -1,6 +1,6 @@
 # 013 spec: Customer order tracking page
 
-Status: **built, waiting for owner approval (see "As built" in plan.md)**. Covers Plan 3 coverage item 13 (customer tracking page, order number + phone, no login) (`docs/roadmap.md`). Builds on the orders from 009, the status history from 010 and the slips from 011. Rate limits are 014.
+Status: **done (approved by the owner 2026-10-21; no hand check was recorded with the approval)**. Covers Plan 3 coverage item 13 (customer tracking page, order number + phone, no login) (`docs/roadmap.md`). Builds on the orders from 009, the status history from 010 and the slips from 011. Rate limits are 014.
 
 ## Why
 A customer who placed an order on the website has no way to see what happened to it. They only have the order number from the confirmation screen and must phone the shop to ask. `/track` is an empty placeholder. The Milestone 3 demo needs "Track an order by number + phone".
@@ -32,7 +32,7 @@ A customer who placed an order on the website has no way to see what happened to
 - [x] The result never contains the customer's name, phone, email, address or note, a staff reason or a staff member, and a delivery order never names a branch. (RLS tests.)
 - [x] Anonymous visitors still read nothing from any table directly. (RLS tests.)
 - [x] A Pending bank-transfer order with no slip or a rejected slip shows the link to `/payment-slip`; other orders do not. (Unit tests; browser.)
-- [ ] The confirmation screen and the footer link to `/track`; the confirmation link fills in the number; the phone never appears in an address. (Browser.)
+- [ ] The confirmation screen and the footer link to `/track`; the confirmation link fills in the number; the phone never appears in an address. (Browser: the footer link, the `?number=` fill-in and the phone kept out of the address. The confirmation screen builds its link with `trackHref`, unit-tested, but nobody has clicked that link on the confirmation screen, so this stays open.)
 - [x] `/track` has the website header and footer, is `noindex` and is not in the sitemap. (Browser.)
 - [ ] Hand check by the owner on staging.
 

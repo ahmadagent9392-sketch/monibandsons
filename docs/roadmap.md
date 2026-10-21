@@ -48,7 +48,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 010 | Order RPCs: 7-status state machine, stock on Confirmed/Cancelled | 3 | done |
 | 011 | Bank-transfer slip upload + review | 3 | done |
 | 012 | Staff order board + new-order alerts | 3 | done |
-| 013 | Customer order tracking page | 3 | review |
+| 013 | Customer order tracking page | 3 | done |
 | 014 | Hardening: backups, rate limits, monitoring, performance | 3 | todo |
 | 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
 
@@ -165,7 +165,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
   - **email** through a small transactional email service (e.g. Resend), sent to the owner's email for now; the final recipient is a client question
   - **WhatsApp click-to-chat link** to the customer. This is not the WhatsApp Business API.
 
-**013: Customer tracking page** (built 2026-10-21, status `review`, waiting for owner approval; spec, plan and tasks in `docs/specs/013-order-tracking/`)
+**013: Customer tracking page** (built 2026-10-21, status `done`, approved by the owner 2026-10-21 with no hand check recorded; spec, plan and tasks in `docs/specs/013-order-tracking/`)
 - Owner decisions (2026-10-21): status, dated timeline and order summary; staff reasons never shown; form post only (the phone is never in a link); links from the confirmation screen and the footer.
 - The customer enters the order number and phone number; no login.
 - Shows the current status and its history.

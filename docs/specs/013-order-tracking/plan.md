@@ -1,6 +1,6 @@
 # 013 plan: Customer order tracking page
 
-Status: **draft, waiting for owner approval.**
+Status: **approved and built; feature done (owner approved 2026-10-21).**
 
 ## Approach
 Same split as 009 to 012. The database decides; the page is a convenience.
