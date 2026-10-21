@@ -1,6 +1,6 @@
 # 014 plan: Hardening
 
-Status: **approved 2026-10-21; building (task 2).**
+Status: **built 2026-10-21; waiting for the owner's approval (roadmap `review`).**
 
 ## Approach
 The database enforces the limits, so nothing can skip them by calling the REST endpoint.
@@ -53,3 +53,14 @@ Read first: `20261019051625_order_functions.sql`, `20261017145100_site_inquiries
 - Task 6, advisors: the Supabase connector had no permission on the staging project, and the direct database host does not resolve from this PC (IPv6 only), so read-only SELECTs on the system catalogs ran through the CLI's pooler address instead. No table without RLS, no view without `security_invoker`, no function with a mutable `search_path`, no duplicate index, no policy calling `auth.*()` without a SELECT wrapper, no extension in `public`. Three tables have RLS and no policy on purpose (`invoice_counters`, `order_counters`, `rate_limit_hits`: only security-definer functions and the service role touch them). Eight read functions (`catalog_*`, `site_*`) are callable by anyone on purpose; six staff functions are callable by signed-in users and check the role inside. Open: four foreign keys on `product_id` (`invoice_items`, `order_items`, `stock_movements`, `stock_thresholds`) have no covering index (INFO); an index migration needs the owner's yes.
 - Task 6, `Date.now()`: Supabase's session check reads the clock, and with partial prefetching Next rendered staff pages ahead of time with the visitor's cookies and flagged it. `await connection()` at the start of `loadSession` (`src/lib/auth/staff.ts`) stops that; a call in the layout alone does not, because layouts and pages render side by side. `connection()` throws outside a request, so `vitest.setup.ts` stubs it for unit tests. That fix exposed the dev-only "uncached data" instant-navigation check on the same routes, so `experimental.instantInsights.validationLevel` is `manual-warning` in `next.config.ts`. This also stops Next flagging `/products/[slug]` (`params` read outside a loading boundary) in dev; Lighthouse is the check for the public pages instead.
 - Task 6, Lighthouse (mobile, production build on this PC against staging; first request after a server start is slow because the catalogue is cached for 5 minutes): the Sentry browser SDK was about 137 KB compressed on every page even with no DSN. `instrumentation-client.ts` and `report.ts` now import it on demand and only when `NEXT_PUBLIC_SENTRY_DSN` is set: about 75 KB less JavaScript per page (home 348 to 270 KB). Also: the three "Learn more" links read "Learn more about <division>", and the "No image" placeholder text is darker (contrast 4.34 to pass).
+
+## Not verified
+- The official Supabase security and performance advisors (no access from this session). The owner should open Advisors for the staging project in the dashboard and send anything marked error or warning. Open: four `product_id` foreign keys without an index (INFO); adding them is a Drizzle schema change plus a migration push, which needs the owner's yes.
+- Checkout and slip-upload limits in a browser (unit tests only); the global error page in a browser; a real order found with the limits on.
+- Real client addresses behind Vercel (`x-forwarded-for`). The limiter assumes Vercel sets it to the client address; if it did not, every visitor would share one `unknown` key and the limits would trip too early.
+- Delivery to a real Sentry project, and the alert email.
+- Lighthouse against the live site: numbers come from the dev PC against the staging database.
+- `docs/operations.md`: both database dump routes (Docker or `pg_dump`), that a dump holds the staff logins, a restore from a Pro backup, restore time. Nothing was run on production.
+- RLS tests ran in two batches (6 + 13 files) after a single full run was stopped for low memory: 843 of 843 in total.
+- A name written inside an error message is not recognised by the scrubber.
+- Final run on the finished code (task 8): `pnpm check` 1148 tests; `pnpm test:e2e` 12 of 12 with no warnings; the RLS suite was last run before the final app-only edits (Sentry on-demand loading, link text, placeholder colours, error-page and runbook docs), none of which touch the database.

@@ -1,6 +1,6 @@
 # 014 spec: Hardening (rate limits, monitoring, backups, performance)
 
-Status: **spec approved by the owner 2026-10-21, including the limit numbers in P2.** Covers Plan 3 coverage item 15 in part (setup, backup; `docs/roadmap.md`) and closes the "rate limits come with 014" gaps left by 007, 009, 011 and 013. Handover (accounts, training) is 015.
+Status: **built 2026-10-21, status `review`: waiting for the owner's approval. Spec approved 2026-10-21 with the limit numbers in P2.** Covers Plan 3 coverage item 15 in part (setup, backup; `docs/roadmap.md`) and closes the "rate limits come with 014" gaps left by 007, 009, 011 and 013. Handover (accounts, training) is 015.
 
 ## Why
 - The public forms (checkout, contact, slip upload, tracking) have only a hidden trap field. Someone who knows an order number can try many phone numbers (013 P7).
@@ -34,15 +34,15 @@ Status: **spec approved by the owner 2026-10-21, including the limit numbers in 
 - As the client I have a written way to restore the database and keep a copy outside Supabase.
 
 ## Acceptance criteria
-- [ ] The five functions refuse `anon`, `authenticated` and every staff role when called directly with the publishable key. (RLS tests; one `curl` check.)
-- [ ] `check_rate_limit` counts per bucket and key, resets after the window, only the service role can call it, and old rows are cleaned. (RLS tests.)
-- [ ] Checkout, contact, slip upload and tracking each stop at the P2 limit with the limit message, and work normally below it. (Unit tests; browser on a production build.)
-- [ ] Tracking: the order-number limit applies to a number that does not exist exactly as to one that does. (Unit tests.)
-- [ ] A limiter database error lets the request through. (Unit tests.)
-- [ ] No raw IP, phone or name is stored by the limiter or sent to Sentry. (Unit tests of the scrubber; one test event if the owner supplies a DSN.)
-- [ ] Error pages exist for admin, track and global. (Browser.)
-- [ ] Advisors: no ERROR finding left on staging; WARNs listed in plan.md. Lighthouse scores recorded. The `Date.now()` warning is gone.
-- [ ] `docs/operations.md` exists and the open questions are in `docs/domain.md`.
+- [x] The five functions refuse `anon`, `authenticated` and every staff role when called directly with the publishable key. (RLS tests for all five, 843/843 in the full run; a direct `curl` with the publishable key was refused with `42501` for `track_order` and `payment_slip_target`; `place_order`, `submit_inquiry` and `submit_payment_proof` are covered by the RLS tests only.)
+- [x] `check_rate_limit` counts per bucket and key, resets after the window, only the service role can call it, and old rows are cleaned. (RLS tests, including 8 parallel calls against a limit of 5 letting exactly 5 through.)
+- [ ] Checkout, contact, slip upload and tracking each stop at the P2 limit with the limit message, and work normally below it. (Unit tests for all four. Browser on a production build: `/track` allowed 10 tries and refused the 11th; the contact form sent 3 and refused the 4th. **Checkout and slip upload were not tried past their limit in a browser**, so this stays open.)
+- [x] Tracking: the order-number limit applies to a number that does not exist exactly as to one that does. (Unit tests: the key is the typed number, taken before any lookup.)
+- [x] A limiter database error lets the request through. (Unit tests: database error, odd answer, exception and missing secret all let it through.)
+- [x] No raw IP, phone or name is stored by the limiter or sent to Sentry. (Unit tests of the hashing and the scrubber. Events captured by a fake local Sentry receiver, from the server and from the browser, held no phone, query string, cookie, header or login email. **Not sent to a real Sentry project (no DSN yet), and a name written inside an error message is not recognised.**)
+- [ ] Error pages exist for admin, track and global. (Browser: the tracking and staff error pages rendered with a working "Try again"; the staff menu stayed. **The global error page was not shown in a browser**, so this stays open.)
+- [ ] Advisors: no ERROR finding left on staging; WARNs listed in plan.md. Lighthouse scores recorded. The `Date.now()` warning is gone. (Lighthouse recorded and the warning gone: 33 to 0 in the full e2e run. **The official Supabase advisors could not be run** (the connector had no access to staging); read-only catalog queries found no ERROR-class item, see plan.md. The owner should check the dashboard Advisors page, so this stays open.)
+- [x] `docs/operations.md` exists and the open questions are in `docs/domain.md`. (Questions 28 to 30.)
 - [ ] Hand check by the owner on staging.
 
 ## Out of scope
