@@ -54,3 +54,20 @@ Actors: anonymous, owner, branch_manager, online_staff, cashier, inactive (the f
 ## Needs the owner
 - Approve P1 to P7 in the spec (P6 may be dropped).
 - The push of task 1 needs the owner's yes, dry run first, `STAGING_PROJECT_REF` only.
+
+## As built (differences from the plan above)
+- Migration `20261021120000_track_order.sql` only (no Drizzle migration); on staging.
+- `track_order` orders the lines by product name then id, and the history by time then id. It returns `pickup_shop` only for a pickup order that has a branch.
+- `src/lib/orders/track.ts` also holds `initialTrackNumber` (P5: only a well-formed `WEB-YYYY-NNNNNN` from the link is used), `trackHref`, `formatTrackTime` (Pakistan time, same format as the inquiries list), `slipText` and `summarise`. The input schema only checks "not empty, at most 40 characters"; a badly typed number is simply "not found" because the database says so.
+- The order-number pattern was **not** moved out of `slip.ts`; `track.ts` has its own copy for the link prefill.
+- `searchParams` is read inside a `Suspense` child of the page, because `cacheComponents` is on.
+- `site-shell.tsx` exports `SiteShell` and `siteMetadata`; both layouts use them. The footer link "Track your order" sits above "Upload payment slip".
+- The action returns the same "not found" text for a filled trap field and for a miss; an unexpected error or an odd answer gives a different "please try again" text.
+- Tests: 8 RLS tests (`tests/rls/track-order.rls.test.ts`), 29 new unit tests, `e2e/order-tracking.spec.ts`.
+- P6 built (owner OK 2026-10-21: only text in the wa.me link, no API, no cost): `whatsappLink` in `src/lib/orders/board.ts` takes an optional `trackUrl`; the board and the order page pass `getSiteUrl()/track`. Not checked in a browser beyond the existing board e2e (its link pattern still matches).
+
+## Not verified
+- The browser check ran through Playwright on the `pnpm dev` server, not on a production build on port 3100 as `tasks.md` task 4 asked.
+- The confirmation-screen "Track your order" link in a browser (only `trackHref` is unit tested); the footer link and `/track?number=` prefill were checked.
+- Narrow-screen layout and dark mode of `/track`; a real phone; the Supabase advisors (no permission on staging); the owner's hand check.
+- The check that `.env.local`'s `STAGING_PROJECT_REF` equals the linked project `cjzpyupegkssdgbzvxie` (`.env.local` could not be read; the RLS helpers refuse to run unless the URL matches that ref, and they ran).

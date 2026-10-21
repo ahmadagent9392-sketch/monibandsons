@@ -1,6 +1,6 @@
 # 013 spec: Customer order tracking page
 
-Status: **spec, waiting for owner approval (incl. P1 to P7)**. Covers Plan 3 coverage item 13 (customer tracking page, order number + phone, no login) (`docs/roadmap.md`). Builds on the orders from 009, the status history from 010 and the slips from 011. Rate limits are 014.
+Status: **built, waiting for owner approval (see "As built" in plan.md)**. Covers Plan 3 coverage item 13 (customer tracking page, order number + phone, no login) (`docs/roadmap.md`). Builds on the orders from 009, the status history from 010 and the slips from 011. Rate limits are 014.
 
 ## Why
 A customer who placed an order on the website has no way to see what happened to it. They only have the order number from the confirmation screen and must phone the shop to ask. `/track` is an empty placeholder. The Milestone 3 demo needs "Track an order by number + phone".
@@ -27,13 +27,13 @@ A customer who placed an order on the website has no way to see what happened to
 - As a customer who made a typo I get a calm "We could not find an order with that number and phone" without learning whether the number exists.
 
 ## Acceptance criteria
-- [ ] `/track` has a form with order number and phone; the right pair shows the status, the timeline (status and time, oldest first), the lines, the total, pickup shop or "Delivery", payment method and slip state. (Unit tests; browser.)
-- [ ] A wrong number, a wrong phone, a badly typed number and a filled trap field all show the same "not found" message; nothing reveals whether the number exists. (RLS tests; unit tests.)
-- [ ] The result never contains the customer's name, phone, email, address or note, a staff reason or a staff member, and a delivery order never names a branch. (RLS tests.)
-- [ ] Anonymous visitors still read nothing from any table directly. (RLS tests.)
-- [ ] A Pending bank-transfer order with no slip or a rejected slip shows the link to `/payment-slip`; other orders do not. (Unit tests; browser.)
+- [x] `/track` has a form with order number and phone; the right pair shows the status, the timeline (status and time, oldest first), the lines, the total, pickup shop or "Delivery", payment method and slip state. (Unit tests; browser.)
+- [x] A wrong number, a wrong phone, a badly typed number and a filled trap field all show the same "not found" message; nothing reveals whether the number exists. (RLS tests; unit tests.)
+- [x] The result never contains the customer's name, phone, email, address or note, a staff reason or a staff member, and a delivery order never names a branch. (RLS tests.)
+- [x] Anonymous visitors still read nothing from any table directly. (RLS tests.)
+- [x] A Pending bank-transfer order with no slip or a rejected slip shows the link to `/payment-slip`; other orders do not. (Unit tests; browser.)
 - [ ] The confirmation screen and the footer link to `/track`; the confirmation link fills in the number; the phone never appears in an address. (Browser.)
-- [ ] `/track` has the website header and footer, is `noindex` and is not in the sitemap. (Browser.)
+- [x] `/track` has the website header and footer, is `noindex` and is not in the sitemap. (Browser.)
 - [ ] Hand check by the owner on staging.
 
 ## Out of scope
