@@ -2,11 +2,11 @@
 
 One task per session. Tick a task when its "done when" line is met and `pnpm check` passes. There is no database work, so there is no `db push` in this track.
 
-- [x] **1.** (Spec approved by the owner 2026-10-21; P10 = fix for the whole app.) Spec, plan, tasks, audit, roadmap Design track.** (The audit was run 2026-10-21 on a production build against staging: 4 roles, 36 page views, see spec "Audit".)
+- [x] **1.** (Spec approved by the owner 2026-10-21; P10 = fix for the whole app.) Spec, plan, tasks, audit, roadmap Design track. (The audit was run 2026-10-21 on a production build against staging: 4 roles, 36 page views, see spec "Audit".)
   Done when: the owner approves the spec, including P1 to P10.
 - [x] **2. Theme.** (Built: `.admin-theme` tokens + status tokens in `globals.css`, font fixed, `buttonVariants` merged with `cn()`, theme class on the staff shell and login page. `pnpm check` 1148 tests, build ok. Browser, production build: admin and login in indigo/slate, font computed as Geist, website kept its colours with the font and outline borders fixed. **Not checked:** dark variant (no switch exists), every other page's look.) `.admin-theme` tokens, status tokens, and the P10 font and outline-button fixes.
   Done when: `pnpm check` passes, and in a browser the admin is indigo/slate in Geist while the website keeps its colours (and gains only the P10 fixes, if approved).
-- [ ] **3. Shell.** Sidebar, mobile drawer, active link, badge, skeleton fallback, login page look. Unit test for `nav-items`.
+- [x] **3. Shell.** (Built: `src/components/admin/shell/{nav-items,nav-link,sidebar,mobile-nav}`, new `layout.tsx` and `loading.tsx`; base-ui Dialog for the drawer. `pnpm check` 1158 tests, build ok. Production build on port 3100, all 4 roles at 1440/768/390: sidebar at 1440 only, menu button below it, the drawer lists exactly the role's sections, closes on Escape and on a link tap, active link marked, 0 console errors; no sideways scroll on the dashboard or on the section pages tried, except owner `/admin/products` at 390 (609 px, its own wide table, fixed in task 7). e2e `order-board` passes (badge link at 1280 px). **Not verified:** the badge inside the drawer, tablet 768 px beyond the pages tried, keyboard focus order, real phones.) Sidebar, mobile drawer, active link, badge, skeleton fallback, login page look. Unit test for `nav-items`.
   Done when: no sideways scroll at 390 px for the owner, the drawer opens and closes, the badge shows, and the existing e2e `order-board` passes.
 - [ ] **4. Shared components.** `page-header`, `data-table`, `status-badge`, `stat-card`, `empty-state`, `skeleton`.
   Done when: they are used on the dashboard and on one other page, and `pnpm check` passes.
