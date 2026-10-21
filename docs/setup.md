@@ -89,6 +89,8 @@ pnpm db:seed:demo -- --remove   # removes the demo data only
 - It uses the Microsoft Edge that Windows already has, so there is nothing to download. Another browser: set `E2E_BROWSER_CHANNEL` (for example `chrome`), or `chromium` after `pnpm exec playwright install chromium`.
 - Not part of `pnpm check` or CI.
 
+Backups, restore, the weekly off-site copy and what to do when something breaks: `docs/operations.md`.
+
 ## Secrets
 - Real values live only in `.env.local` (local) and in the Vercel/Supabase dashboards.
 - `.gitignore` ignores `.env*` except `.env.example`.

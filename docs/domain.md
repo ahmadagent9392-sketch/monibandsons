@@ -305,4 +305,7 @@ Ownership:
 25. (007) Should a new website inquiry send an email alert, and to whom? (Not in Plan 3; inquiries are only shown in the admin.)
 26. (008) The real banner pictures and text, and which products to feature, for the demo. (The owner adds them in `/admin/site`; nothing is set up until then.)
 27. (009) The bank account details to show for bank-transfer orders (bank, account title, account number or IBAN). (Placeholders in `src/content/site.ts` until then.)
+28. (014) The client's production Supabase plan and who pays for it. Recommended: Pro (about $25 a month, daily backups kept 7 days); the Free plan has no backups and pauses after a week without use. See `docs/operations.md`.
+29. (014) Who receives the Sentry error-alert emails, and who owns the Sentry account after handover. (Nothing is sent until the client creates a project and `NEXT_PUBLIC_SENTRY_DSN` is set.)
+30. (014) Who makes the weekly off-site copy of the database and the three storage buckets, and where it is kept. It needs Docker Desktop or `pg_dump` on that person's computer. See `docs/operations.md` sections 4 to 6.
 21. ~~(004) Confirm with the client: invoices cannot be edited or voided, and a cashier sees only their own branch's invoices.~~ Decided: yes (owner, 2026-10-17). Returns / refunds are a bonus item, not built.
