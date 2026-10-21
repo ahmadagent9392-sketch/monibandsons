@@ -94,3 +94,4 @@ None planned. If one turns out to be needed, it is listed here and the e2e selec
 
 ## As built
 - Task 4: `data-table` has no sticky header (it cannot stick inside an `overflow-x-auto` box); it has a header band, dividers and zebra rows. `status-badge.tsx` also exports a generic `Badge`, used for the "Slip to review" marker so the board's wording is unchanged. Status tone lives in `src/lib/orders/status-tone.ts` so it can be unit-tested.
+- Task 5: added `--chart-6` and `--chart-7` (sky, green) because 7 order statuses need 7 slices; the legend names each slice, so colour is never the only signal. `src/lib/charts/format.ts` holds the short axis labels (`compactRupees`, `shortDayLabel`). Charts take `format` and `axisFormat` functions from the page, so money is always shown through `formatPaisa`. The bar chart is vertical with names cut at 12 characters (full name in hover text and the table).
