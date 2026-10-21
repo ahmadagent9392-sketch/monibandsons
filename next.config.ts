@@ -32,6 +32,10 @@ const nextConfig: NextConfig = {
   // server-action body limit is 1 MB. The extra covers the multipart overhead.
   experimental: {
     serverActions: { bodySizeLimit: "6mb" },
+    // Dev-only checks for instant navigation (014 P6). Staff pages are signed-in and
+    // rendered per request, so by default they flood the dev log with warnings that
+    // cannot apply to them. Only pages that opt in with `export const instant` are checked.
+    instantInsights: { validationLevel: "manual-warning" },
   },
   cacheComponents: true,
   partialPrefetching: true,
