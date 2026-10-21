@@ -50,7 +50,7 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 012 | Staff order board + new-order alerts | 3 | done |
 | 013 | Customer order tracking page | 3 | done |
 | 014 | Hardening: backups, rate limits, monitoring, performance | 3 | done |
-| 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
+| 015 | Handover: accounts in client's name, training, user guide | 3 | spec |
 
 ### Feature details
 
@@ -175,7 +175,8 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 - As built: `rate_limit_hits` + `check_rate_limit`; the five public write and lookup functions are server-only and the four public actions limit by visitor address (and by typed order number for tracking and slips); Sentry (browser part loaded only with a DSN) with scrubbing; error pages; `Date.now()` warning fixed; backup and restore runbook in `docs/operations.md` (Pro plan recommended; nothing scheduled). **Not done or not verified:** the official Supabase advisors, checkout and slip limits in a browser, a real Sentry project, any restore, anything on production (see the 014 plan).
 - Open for the client: production plan and who pays (Q28), Sentry alert recipient (Q29), who makes the weekly off-site copy (Q30).
 
-**015: Handover**
+**015: Handover** (status `spec`; spec, plan and tasks in `docs/specs/015-handover/`)
+- Owner decisions (2026-10-21): Markdown user guide per role; a `pnpm bootstrap:owner` script for the first production login (tested on staging only); code handed over in a GitHub repo; a training checklist with sign-off.
 - Supabase, Vercel and domain accounts in the client's name.
 - Set `NEXT_PUBLIC_SITE_URL` in Vercel to the real domain (sitemap, robots and canonical links use it; it defaults to `http://localhost:3000`).
 - Staff training and a short user guide.
