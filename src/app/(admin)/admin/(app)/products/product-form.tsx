@@ -33,7 +33,7 @@ export function ProductForm({ action, submitLabel, categories, product }: Props)
       <div className="space-y-2">
         <Label htmlFor="name">Name</Label>
         <Input id="name" name="name" defaultValue={product?.name} required maxLength={200} />
-        {fieldError("name") && <p className="text-sm text-red-600">{fieldError("name")}</p>}
+        {fieldError("name") && <p className="text-sm text-destructive">{fieldError("name")}</p>}
       </div>
 
       <div className="space-y-2">
@@ -55,10 +55,10 @@ export function ProductForm({ action, submitLabel, categories, product }: Props)
           ))}
         </select>
         {fieldError("categoryId") && (
-          <p className="text-sm text-red-600">{fieldError("categoryId")}</p>
+          <p className="text-sm text-destructive">{fieldError("categoryId")}</p>
         )}
         {categories.length === 0 && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-sm text-muted-foreground">
             No active categories yet.{" "}
             <Link href="/admin/categories/new" className="underline">
               Add one first
@@ -78,7 +78,7 @@ export function ProductForm({ action, submitLabel, categories, product }: Props)
           required
           maxLength={30}
         />
-        {fieldError("unit") && <p className="text-sm text-red-600">{fieldError("unit")}</p>}
+        {fieldError("unit") && <p className="text-sm text-destructive">{fieldError("unit")}</p>}
       </div>
 
       <div className="space-y-2">
@@ -94,7 +94,7 @@ export function ProductForm({ action, submitLabel, categories, product }: Props)
           required
         />
         {fieldError("retailPricePaisa") && (
-          <p className="text-sm text-red-600">{fieldError("retailPricePaisa")}</p>
+          <p className="text-sm text-destructive">{fieldError("retailPricePaisa")}</p>
         )}
       </div>
 
@@ -109,12 +109,12 @@ export function ProductForm({ action, submitLabel, categories, product }: Props)
           className="w-full rounded-md border bg-transparent px-3 py-2 text-sm"
         />
         {fieldError("description") && (
-          <p className="text-sm text-red-600">{fieldError("description")}</p>
+          <p className="text-sm text-destructive">{fieldError("description")}</p>
         )}
       </div>
 
       {state?.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}

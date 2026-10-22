@@ -4,6 +4,7 @@ import {
   countPendingOrders,
   countSlipsToReview,
   fetchNewOrderCounts,
+  fetchOrdersDashboard,
   ordersNavLabel,
   pendingSummary,
   slipSummary,
@@ -65,6 +66,35 @@ describe("fetchNewOrderCounts", () => {
   it("is null when either count fails", async () => {
     const { client } = fakeClient((f) => ({ count: 1, error: f.payment_proof_status ? { code: "x" } : null }));
     expect(await fetchNewOrderCounts(client)).toBeNull();
+  });
+});
+
+describe("fetchOrdersDashboard", () => {
+  const byStatus: Record<string, number> = { pending: 4, confirmed: 2, completed: 9 };
+
+  it("counts every status once, in the order of ORDER_STATUSES, plus the slips", async () => {
+    const { client, calls } = fakeClient((f) => ({
+      count: f.payment_proof_status ? 3 : (byStatus[f.status] ?? 0),
+      error: null,
+    }));
+    const result = await fetchOrdersDashboard(client);
+    expect(result?.byStatus.map((s) => [s.value, s.count])).toEqual([
+      ["pending", 4],
+      ["confirmed", 2],
+      ["processing", 0],
+      ["ready", 0],
+      ["dispatched", 0],
+      ["completed", 9],
+      ["cancelled", 0],
+    ]);
+    expect(result).toMatchObject({ pending: 4, slips: 3 });
+    expect(calls).toHaveLength(8); // 7 statuses + slips
+    expect(calls.every((c) => c.table === "orders")).toBe(true);
+  });
+
+  it("is null when any count fails", async () => {
+    const { client } = fakeClient((f) => ({ count: 1, error: f.status === "ready" ? { code: "x" } : null }));
+    expect(await fetchOrdersDashboard(client)).toBeNull();
   });
 });
 

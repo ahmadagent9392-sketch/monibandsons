@@ -5,6 +5,9 @@ import { formatPaisa } from "@/lib/money";
 import { formatInvoiceDate, resolveInvoiceBranch } from "@/lib/sales/invoice";
 import { listUserShops } from "@/lib/sales/branches";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/admin/page-header";
+import { DataTable } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
 
 const LIMIT = 100;
 
@@ -38,17 +41,21 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/admin/p
   }[];
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Invoices</h1>
-        <Link href="/admin/pos" className={buttonVariants()}>
-          New sale
-        </Link>
-      </div>
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+      <PageHeader
+        title="Invoices"
+        actions={
+          <>
+            <Link href="/admin/pos" className={buttonVariants()}>
+              New sale
+            </Link>
+          </>
+        }
+      />
 
       {shops.length > 1 && (
-        <form action="/admin/pos/invoices" className="mb-6 flex flex-wrap items-center gap-3">
-          <label htmlFor="branch" className="text-sm text-zinc-500">
+        <form action="/admin/pos/invoices" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+          <label htmlFor="branch" className="text-sm text-muted-foreground">
             Branch
           </label>
           <select
@@ -71,46 +78,48 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/admin/p
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load invoices.
         </p>
       )}
 
       {!error && invoices.length === 0 && (
-        <p className="text-zinc-600 dark:text-zinc-400">No invoices yet.</p>
+        <EmptyState title="No invoices yet." />
       )}
 
       {invoices.length > 0 && (
-        <table className="w-full text-left text-sm">
-          <thead className="border-b text-zinc-500">
-            <tr>
-              <th className="py-2 pr-4 font-medium">Number</th>
-              <th className="py-2 pr-4 font-medium">Date</th>
-              <th className="py-2 pr-4 font-medium">Branch</th>
-              <th className="py-2 pr-4 font-medium">Customer</th>
-              <th className="py-2 pr-4 text-right font-medium">Total (Rs)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {invoices.map((i) => (
-              <tr key={i.id} className="border-b">
-                <td className="py-2 pr-4 font-mono">
-                  <Link href={`/admin/pos/invoices/${i.id}`} className="hover:underline">
-                    {i.number}
-                  </Link>
-                </td>
-                <td className="py-2 pr-4">{formatInvoiceDate(i.created_at)}</td>
-                <td className="py-2 pr-4">{i.branches?.name ?? "—"}</td>
-                <td className="py-2 pr-4">{i.customer_name ?? "—"}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{formatPaisa(i.total_paisa)}</td>
+        <DataTable>
+          <table>
+            <thead>
+              <tr>
+                <th>Number</th>
+                <th>Date</th>
+                <th>Branch</th>
+                <th>Customer</th>
+                <th className="text-right">Total (Rs)</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {invoices.map((i) => (
+                <tr key={i.id}>
+                  <td className="font-mono">
+                    <Link href={`/admin/pos/invoices/${i.id}`} className="hover:underline">
+                      {i.number}
+                    </Link>
+                  </td>
+                  <td>{formatInvoiceDate(i.created_at)}</td>
+                  <td>{i.branches?.name ?? "—"}</td>
+                  <td>{i.customer_name ?? "—"}</td>
+                  <td className="text-right tabular-nums">{formatPaisa(i.total_paisa)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </DataTable>
       )}
 
       {invoices.length === LIMIT && (
-        <p className="mt-4 text-sm text-zinc-500">Showing the newest {LIMIT} invoices.</p>
+        <p className="mt-4 text-sm text-muted-foreground">Showing the newest {LIMIT} invoices.</p>
       )}
     </main>
   );

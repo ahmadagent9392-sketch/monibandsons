@@ -16,6 +16,9 @@ import {
 import { telLink } from "@/lib/site/links";
 import { createClient } from "@/lib/supabase/server";
 import { setInquiryHandled } from "./actions";
+import { EmptyState } from "@/components/admin/empty-state";
+import { PageHeader } from "@/components/admin/page-header";
+import { Badge } from "@/components/admin/status-badge";
 
 const FILTERS: { show: InquiryShow; label: string }[] = [
   { show: "new", label: "New" },
@@ -57,11 +60,10 @@ export default async function InquiriesPage({ searchParams }: PageProps<"/admin/
   const pages = totalInquiryPages(total);
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="text-2xl font-semibold">Inquiries</h1>
-      <p className="mt-1 text-sm text-zinc-500">Messages sent from the website contact form, newest first.</p>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader title="Inquiries" description="Messages sent from the website contact form, newest first." />
 
-      <nav aria-label="Filter" className="mt-6 flex flex-wrap gap-2">
+      <nav aria-label="Filter" className="flex flex-wrap gap-2">
         {FILTERS.map((filter) => (
           <Link
             key={filter.show}
@@ -79,44 +81,44 @@ export default async function InquiriesPage({ searchParams }: PageProps<"/admin/
       </nav>
 
       {failed && (
-        <p role="alert" className="mt-6 text-sm text-red-600">
+        <p role="alert" className="mt-6 text-sm text-destructive">
           Could not load inquiries.
         </p>
       )}
 
       {!failed && total === 0 && (
-        <p className="mt-6 text-zinc-600 dark:text-zinc-400">
-          {params.show === "new"
-            ? "No new inquiries."
-            : params.show === "handled"
-              ? "No handled inquiries yet."
-              : "No inquiries yet."}
-        </p>
+        <div className="mt-6">
+          <EmptyState
+            title={
+              params.show === "new"
+                ? "No new inquiries."
+                : params.show === "handled"
+                  ? "No handled inquiries yet."
+                  : "No inquiries yet."
+            }
+          />
+        </div>
       )}
 
       {!failed && total > 0 && inquiries.length === 0 && (
-        <p className="mt-6 text-zinc-600 dark:text-zinc-400">Nothing on this page.</p>
+        <p className="mt-6 text-muted-foreground">Nothing on this page.</p>
       )}
 
       <ul className="mt-6 space-y-4">
         {inquiries.map((inquiry) => {
           const tel = telLink(inquiry.phone);
           return (
-            <li key={inquiry.id} className="rounded-lg border p-4">
+            <li key={inquiry.id} className="rounded-2xl border bg-card p-5 shadow-xs">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-semibold">{inquiry.name}</h2>
-                  <p className="text-sm text-zinc-500">
+                  <p className="text-sm text-muted-foreground">
                     {formatReceived(inquiry.createdAt)} · {topicLabel(inquiry.topic)}
                   </p>
                 </div>
-                <p
-                  className={
-                    inquiry.handledAt ? "text-sm text-zinc-500" : "text-sm font-medium text-amber-700 dark:text-amber-400"
-                  }
-                >
+                <Badge tone={inquiry.handledAt ? "neutral" : "warning"}>
                   {inquiry.handledAt ? `Handled ${formatReceived(inquiry.handledAt)}` : "New"}
-                </p>
+                </Badge>
               </div>
 
               <p className="mt-3 text-sm">
@@ -164,7 +166,7 @@ export default async function InquiriesPage({ searchParams }: PageProps<"/admin/
           ) : (
             <span />
           )}
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-muted-foreground">
             Page {params.page} of {pages} · {INQUIRY_PAGE_SIZE} per page
           </p>
           {params.page < pages ? (

@@ -5,6 +5,10 @@ import { formatQuantity } from "@/lib/quantity";
 import { createClient } from "@/lib/supabase/server";
 import { listUserBranches } from "@/lib/stock/branches";
 import { parseLowOnly, resolveBranch } from "@/lib/stock/view";
+import { PageHeader } from "@/components/admin/page-header";
+import { DataTable } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
+import { Badge } from "@/components/admin/status-badge";
 
 export default async function StockPage({ searchParams }: PageProps<"/admin/stock">) {
   const staff = await requireSection("stock");
@@ -24,11 +28,9 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
 
   if (!branchId) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 py-10">
-        <h1 className="mb-4 text-2xl font-semibold">Stock</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          You are not linked to a branch yet. Ask the owner to assign one.
-        </p>
+      <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+        <PageHeader title="Stock" />
+        <EmptyState title="You are not linked to a branch yet. Ask the owner to assign one." />
       </main>
     );
   }
@@ -51,38 +53,42 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
     .sort((x, y) => (x.product?.name ?? "").localeCompare(y.product?.name ?? ""));
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Stock</h1>
-        {canWrite && (
-          <div className="flex gap-2">
-            <Link
-              href={`/admin/stock/movements?branch=${branchId}`}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Movements
-            </Link>
-            <Link
-              href={`/admin/stock/thresholds?branch=${branchId}`}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Minimums
-            </Link>
-            <Link
-              href={`/admin/stock/adjust?branch=${branchId}`}
-              className={buttonVariants({ variant: "outline" })}
-            >
-              Adjust
-            </Link>
-            <Link href={`/admin/stock/receive?branch=${branchId}`} className={buttonVariants()}>
-              Receive stock
-            </Link>
-          </div>
-        )}
-      </div>
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+      <PageHeader
+        title="Stock"
+        actions={
+          <>
+            {canWrite && (
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href={`/admin/stock/movements?branch=${branchId}`}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Movements
+                </Link>
+                <Link
+                  href={`/admin/stock/thresholds?branch=${branchId}`}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Minimums
+                </Link>
+                <Link
+                  href={`/admin/stock/adjust?branch=${branchId}`}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  Adjust
+                </Link>
+                <Link href={`/admin/stock/receive?branch=${branchId}`} className={buttonVariants()}>
+                  Receive stock
+                </Link>
+              </div>
+            )}
+          </>
+        }
+      />
 
-      <form action="/admin/stock" className="mb-6 flex flex-wrap items-center gap-3">
-        <label htmlFor="branch" className="text-sm text-zinc-500">
+      <form action="/admin/stock" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+        <label htmlFor="branch" className="text-sm text-muted-foreground">
           Branch
         </label>
         <select
@@ -107,50 +113,50 @@ export default async function StockPage({ searchParams }: PageProps<"/admin/stoc
       </form>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load stock.
         </p>
       )}
 
       {!error && rows.length === 0 && (
-        <p className="text-zinc-600 dark:text-zinc-400">
-          {lowOnly
+        <EmptyState title={lowOnly
             ? "Nothing is low at this branch."
-            : "No stock recorded at this branch yet."}
-        </p>
+            : "No stock recorded at this branch yet."} />
       )}
 
       {rows.length > 0 && (
-        <table className="w-full text-left text-sm">
-          <thead className="border-b text-zinc-500">
-            <tr>
-              <th className="py-2 pr-4 font-medium">Product</th>
-              <th className="py-2 pr-4 font-medium">Unit</th>
-              <th className="py-2 pr-4 text-right font-medium">On hand</th>
-              <th className="py-2 pr-4 text-right font-medium">Minimum</th>
-              <th className="py-2 font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.product_id} className="border-b">
-                <td className="py-2 pr-4">{r.product?.name ?? "—"}</td>
-                <td className="py-2 pr-4">{r.product?.unit ?? "—"}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">{formatQuantity(r.on_hand)}</td>
-                <td className="py-2 pr-4 text-right tabular-nums">
-                  {r.min_quantity === null ? "—" : formatQuantity(r.min_quantity)}
-                </td>
-                <td className="py-2">
-                  {r.is_low ? (
-                    <span className="font-medium text-red-600">Low</span>
-                  ) : (
-                    <span className="text-zinc-500">OK</span>
-                  )}
-                </td>
+        <DataTable>
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Unit</th>
+                <th className="text-right">On hand</th>
+                <th className="text-right">Minimum</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.product_id}>
+                  <td>{r.product?.name ?? "—"}</td>
+                  <td>{r.product?.unit ?? "—"}</td>
+                  <td className="text-right tabular-nums">{formatQuantity(r.on_hand)}</td>
+                  <td className="text-right tabular-nums">
+                    {r.min_quantity === null ? "—" : formatQuantity(r.min_quantity)}
+                  </td>
+                  <td>
+                    {r.is_low ? (
+                      <Badge tone="danger">Low</Badge>
+                    ) : (
+                      <Badge tone="success">OK</Badge>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </DataTable>
       )}
     </main>
   );

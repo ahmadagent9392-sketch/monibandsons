@@ -79,7 +79,7 @@ export function ProductImage({ productId, imagePath, imageUrl }: Props) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={imageUrl} alt="" className="h-40 w-40 rounded-md border object-cover" />
       ) : (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">No image yet.</p>
+        <p className="text-sm text-muted-foreground">No image yet.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -103,10 +103,10 @@ export function ProductImage({ productId, imagePath, imageUrl }: Props) {
           </Button>
         )}
       </div>
-      <p className="text-xs text-zinc-500">JPEG, PNG or WebP, up to 2 MB.</p>
+      <p className="text-xs text-muted-foreground">JPEG, PNG or WebP, up to 2 MB.</p>
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       )}

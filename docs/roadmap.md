@@ -52,6 +52,15 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 | 014 | Hardening: backups, rate limits, monitoring, performance | 3 | done |
 | 015 | Handover: accounts in client's name, training, user guide | 3 | todo |
 
+### Design track (bonus, outside the numbered list)
+
+| # | Item | Status |
+|---|---|---|
+| UI-01 | Admin redesign: sidebar shell, dashboard with charts, shared UI (no database change) | done |
+
+- Asked for by the owner on 2026-10-21. It is not part of the Plan 3 proposal. UI-01 was approved by the owner on 2026-10-22 (no hand check recorded) and merged into main. **015 (handover) can resume**: its spec waits on branch `feat/015-handover` for the owner to approve it, so the user guide and training show the final look.
+- Spec, plan and tasks are in `docs/specs/ui-01-admin-redesign/`, on branch `feat/ui-01-admin-redesign`.
+
 ### Feature details
 
 **000: Foundation** (done)

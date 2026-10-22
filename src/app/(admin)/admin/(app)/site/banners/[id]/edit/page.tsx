@@ -6,6 +6,7 @@ import { siteImageUrl } from "@/lib/site/content";
 import { createClient } from "@/lib/supabase/server";
 import { updateBanner } from "../../../actions";
 import { BannerForm } from "../../../banner-form";
+import { PageHeader } from "@/components/admin/page-header";
 
 export default async function EditBannerPage({
   params,
@@ -24,8 +25,11 @@ export default async function EditBannerPage({
   if (!banner) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Edit banner</h1>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Edit banner"
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       <BannerForm
         action={updateBanner}
         submitLabel="Save changes"
@@ -40,6 +44,7 @@ export default async function EditBannerPage({
           isActive: banner.is_active,
         }}
       />
+      </div>
     </main>
   );
 }

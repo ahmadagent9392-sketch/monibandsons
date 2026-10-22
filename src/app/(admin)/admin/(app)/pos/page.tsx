@@ -5,6 +5,7 @@ import { resolveBranch } from "@/lib/stock/view";
 import { createClient } from "@/lib/supabase/server";
 import { createSale } from "./actions";
 import { PosForm } from "./pos-form";
+import { PageHeader } from "@/components/admin/page-header";
 
 export default async function PosPage({ searchParams }: PageProps<"/admin/pos">) {
   const staff = await requireSection("pos");
@@ -20,11 +21,8 @@ export default async function PosPage({ searchParams }: PageProps<"/admin/pos">)
 
   if (!defaultBranchId) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-10">
-        <h1 className="mb-4 text-2xl font-semibold">POS billing</h1>
-        <p className="text-zinc-600 dark:text-zinc-400">
-          You are not linked to a shop yet. Ask the owner to assign one.
-        </p>
+      <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+        <PageHeader title="POS billing" description={<>You are not linked to a shop yet. Ask the owner to assign one.</>} />
       </main>
     );
   }
@@ -50,13 +48,13 @@ export default async function PosPage({ searchParams }: PageProps<"/admin/pos">)
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10">
-      <h1 className="mb-1 text-2xl font-semibold">POS billing</h1>
-      <p className="mb-6 text-sm text-zinc-600 dark:text-zinc-400">
-        Add products, take the cash and complete the sale. Prices come from the product list.
-      </p>
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+      <PageHeader
+        title="POS billing"
+        description="Add products, take the cash and complete the sale. Prices come from the product list."
+      />
       {productError ? (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load products.
         </p>
       ) : (

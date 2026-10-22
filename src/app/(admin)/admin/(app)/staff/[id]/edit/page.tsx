@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { updateStaff } from "../../actions";
 import { StaffForm } from "../../staff-form";
+import { PageHeader } from "@/components/admin/page-header";
 
 export default async function EditStaffPage({ params }: PageProps<"/admin/staff/[id]/edit">) {
   const me = await requireSection("staff");
@@ -24,8 +25,11 @@ export default async function EditStaffPage({ params }: PageProps<"/admin/staff/
   const { data: authUser } = await createAdminClient().auth.admin.getUserById(id);
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Edit staff member</h1>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Edit staff member"
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       <StaffForm
         action={updateStaff}
         submitLabel="Save changes"
@@ -39,6 +43,7 @@ export default async function EditStaffPage({ params }: PageProps<"/admin/staff/
           branchIds: (links.data ?? []).map((l) => l.branch_id),
         }}
       />
+      </div>
     </main>
   );
 }

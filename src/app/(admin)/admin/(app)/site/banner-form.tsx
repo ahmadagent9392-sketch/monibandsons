@@ -85,8 +85,8 @@ export function BannerForm({ action, submitLabel, banner, imageUrl }: Props) {
           maxLength={BANNER_LIMITS.title}
           aria-invalid={fieldError("title") ? true : undefined}
         />
-        <p className="text-xs text-zinc-500">Shown on the banner and read out by screen readers.</p>
-        {fieldError("title") && <p className="text-sm text-red-600">{fieldError("title")}</p>}
+        <p className="text-xs text-muted-foreground">Shown on the banner and read out by screen readers.</p>
+        {fieldError("title") && <p className="text-sm text-destructive">{fieldError("title")}</p>}
       </div>
 
       <div className="space-y-2">
@@ -99,7 +99,7 @@ export function BannerForm({ action, submitLabel, banner, imageUrl }: Props) {
           aria-invalid={fieldError("subtitle") ? true : undefined}
         />
         {fieldError("subtitle") && (
-          <p className="text-sm text-red-600">{fieldError("subtitle")}</p>
+          <p className="text-sm text-destructive">{fieldError("subtitle")}</p>
         )}
       </div>
 
@@ -113,11 +113,11 @@ export function BannerForm({ action, submitLabel, banner, imageUrl }: Props) {
           placeholder="/products or https://…"
           aria-invalid={fieldError("linkUrl") ? true : undefined}
         />
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted-foreground">
           A page on this site (starting with /) or a full https:// address. Outside links open in a
           new tab.
         </p>
-        {fieldError("linkUrl") && <p className="text-sm text-red-600">{fieldError("linkUrl")}</p>}
+        {fieldError("linkUrl") && <p className="text-sm text-destructive">{fieldError("linkUrl")}</p>}
       </div>
 
       <div className="space-y-2">
@@ -131,7 +131,7 @@ export function BannerForm({ action, submitLabel, banner, imageUrl }: Props) {
             className="aspect-[8/3] w-full max-w-md rounded-md border object-cover"
           />
         ) : (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">No image yet.</p>
+          <p className="text-sm text-muted-foreground">No image yet.</p>
         )}
         <input
           id="image"
@@ -142,12 +142,12 @@ export function BannerForm({ action, submitLabel, banner, imageUrl }: Props) {
           className="block text-sm"
           aria-invalid={fieldError("imagePath") ? true : undefined}
         />
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted-foreground">
           JPEG, PNG or WebP, up to 2 MB. A wide picture works best (about 1600 × 600 px).
           {banner.imagePath && " Choose a file only to replace the current image."}
         </p>
         {fieldError("imagePath") && (
-          <p className="text-sm text-red-600">{fieldError("imagePath")}</p>
+          <p className="text-sm text-destructive">{fieldError("imagePath")}</p>
         )}
       </div>
 
@@ -162,9 +162,9 @@ export function BannerForm({ action, submitLabel, banner, imageUrl }: Props) {
             placeholder="0"
             aria-invalid={fieldError("sortOrder") ? true : undefined}
           />
-          <p className="text-xs text-zinc-500">Lower numbers show first (-1000 to 1000).</p>
+          <p className="text-xs text-muted-foreground">Lower numbers show first (-1000 to 1000).</p>
           {fieldError("sortOrder") && (
-            <p className="text-sm text-red-600">{fieldError("sortOrder")}</p>
+            <p className="text-sm text-destructive">{fieldError("sortOrder")}</p>
           )}
         </div>
         <label className="flex items-center gap-2 self-center text-sm">
@@ -174,7 +174,7 @@ export function BannerForm({ action, submitLabel, banner, imageUrl }: Props) {
       </div>
 
       {state?.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}

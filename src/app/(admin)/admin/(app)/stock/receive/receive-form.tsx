@@ -39,7 +39,7 @@ export function ReceiveForm({ action, branches, products, defaultBranchId }: Pro
           ))}
         </select>
         {fieldError("branchId") && (
-          <p className="text-sm text-red-600">{fieldError("branchId")}</p>
+          <p className="text-sm text-destructive">{fieldError("branchId")}</p>
         )}
       </div>
 
@@ -47,7 +47,7 @@ export function ReceiveForm({ action, branches, products, defaultBranchId }: Pro
         <Label htmlFor="reference">Reference (optional)</Label>
         <Input id="reference" name="reference" placeholder="Supplier bill no." maxLength={200} />
         {fieldError("reference") && (
-          <p className="text-sm text-red-600">{fieldError("reference")}</p>
+          <p className="text-sm text-destructive">{fieldError("reference")}</p>
         )}
       </div>
 
@@ -86,7 +86,7 @@ export function ReceiveForm({ action, branches, products, defaultBranchId }: Pro
             </Button>
           </div>
         ))}
-        {fieldError("lines") && <p className="text-sm text-red-600">{fieldError("lines")}</p>}
+        {fieldError("lines") && <p className="text-sm text-destructive">{fieldError("lines")}</p>}
         <Button
           type="button"
           variant="outline"
@@ -101,7 +101,7 @@ export function ReceiveForm({ action, branches, products, defaultBranchId }: Pro
       </fieldset>
 
       {state?.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}

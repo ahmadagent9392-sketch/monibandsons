@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { DataTable } from "@/components/admin/data-table";
+import { PageHeader } from "@/components/admin/page-header";
+import { Panel } from "@/components/admin/panel";
+import { OrderStatusBadge } from "@/components/admin/status-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { requireSection } from "@/lib/auth/staff";
 import { getSiteUrl } from "@/lib/catalog/public";
@@ -82,133 +86,149 @@ export default async function OrderPage({ params }: PageProps<"/admin/orders/[id
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-mono text-2xl font-semibold">{order.number}</h1>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Placed {formatReceived(order.createdAt)} · {statusLabel(order.status)}
-          </p>
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+      <PageHeader
+        title={order.number}
+        description={
+          <>
+            Placed {formatReceived(order.createdAt)} · <OrderStatusBadge status={order.status} />
+          </>
+        }
+        actions={
+          <Link href="/admin/orders" className={buttonVariants({ variant: "outline" })}>
+            All orders
+          </Link>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
+          <Panel title="Customer and delivery">
+            <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
+              <dt className="text-muted-foreground">Customer</dt>
+              <dd className="break-words">{order.customerName}</dd>
+              <dt className="text-muted-foreground">Phone</dt>
+              <dd>
+                {tel ? (
+                  <a href={tel} className="hover:underline">
+                    {order.customerPhone}
+                  </a>
+                ) : (
+                  order.customerPhone
+                )}
+                {whatsapp && (
+                  <>
+                    {" · "}
+                    <a
+                      href={whatsapp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-green-700 hover:underline dark:text-green-500"
+                    >
+                      WhatsApp
+                    </a>
+                  </>
+                )}
+              </dd>
+              {order.customerEmail && (
+                <>
+                  <dt className="text-muted-foreground">Email</dt>
+                  <dd className="break-words">
+                    <a href={`mailto:${order.customerEmail}`} className="hover:underline">
+                      {order.customerEmail}
+                    </a>
+                  </dd>
+                </>
+              )}
+              <dt className="text-muted-foreground">{fulfilmentLabel(order.fulfilment)}</dt>
+              <dd className="whitespace-pre-wrap break-words">
+                {order.fulfilment === "pickup"
+                  ? (order.shopName ?? "Unknown shop")
+                  : (order.deliveryAddress ?? "")}
+                {order.fulfilment === "delivery" && (
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {order.shopName ? `Fulfilled from ${order.shopName}.` : "No branch assigned yet."}
+                  </span>
+                )}
+              </dd>
+              <dt className="text-muted-foreground">Payment</dt>
+              <dd>{paymentLabel(order.paymentMethod)}</dd>
+              {order.note && (
+                <>
+                  <dt className="text-muted-foreground">Customer note</dt>
+                  <dd className="whitespace-pre-wrap break-words">{order.note}</dd>
+                </>
+              )}
+            </dl>
+          </Panel>
+
+          <Panel
+            title="Products"
+            description="Prices as they were when the order was placed. No delivery fee is included."
+            flush
+          >
+            <DataTable bare>
+              <table className="min-w-[480px]">
+                <thead>
+                  <tr>
+                    <th scope="col">Product</th>
+                    <th scope="col" className="text-right">Price (Rs)</th>
+                    <th scope="col" className="text-right">Qty</th>
+                    <th scope="col" className="text-right">Line total (Rs)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {order.items.map((item) => (
+                    <tr key={item.productId}>
+                      <td className="break-words">{item.productName}</td>
+                      <td className="text-right tabular-nums">
+                        {formatPaisa(item.unitPricePaisa)} / {item.unit}
+                      </td>
+                      <td className="text-right tabular-nums">{item.quantity}</td>
+                      <td className="text-right tabular-nums">{formatPaisa(item.lineTotalPaisa)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="font-semibold">
+                    <td colSpan={3}>Total</td>
+                    <td className="text-right tabular-nums">{formatPaisa(order.totalPaisa)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </DataTable>
+          </Panel>
+
+          <Panel title="Status history">
+            <ol className="space-y-3 text-sm">
+              {order.history.map((entry, index) => (
+                <li key={index} className="flex gap-3">
+                  <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-chart-1" />
+                  <span>
+                    {formatReceived(entry.createdAt)}:{" "}
+                    {entry.fromStatus ? `${statusLabel(entry.fromStatus)} → ` : "Placed as "}
+                    {statusLabel(entry.toStatus)}
+                    {entry.reason && <span className="text-muted-foreground"> ({entry.reason})</span>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Panel>
         </div>
-        <Link href="/admin/orders" className={buttonVariants({ variant: "outline" })}>
-          All orders
-        </Link>
+
+        <aside className="min-w-0 space-y-6">
+          {slip.canView && (
+            <SlipReview
+              orderId={order.id}
+              proofs={proofViews}
+              canReview={slip.canReview}
+              awaiting={order.status === "pending"}
+            />
+          )}
+
+          <OrderActions orderId={order.id} status={order.status} actions={actions} branches={branches} />
+        </aside>
       </div>
-
-      <dl className="grid gap-x-6 gap-y-3 rounded-lg border p-4 text-sm sm:grid-cols-[10rem_1fr]">
-        <dt className="text-zinc-500">Customer</dt>
-        <dd className="break-words">{order.customerName}</dd>
-        <dt className="text-zinc-500">Phone</dt>
-        <dd>
-          {tel ? (
-            <a href={tel} className="hover:underline">
-              {order.customerPhone}
-            </a>
-          ) : (
-            order.customerPhone
-          )}
-          {whatsapp && (
-            <>
-              {" · "}
-              <a
-                href={whatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-green-700 hover:underline dark:text-green-500"
-              >
-                WhatsApp
-              </a>
-            </>
-          )}
-        </dd>
-        {order.customerEmail && (
-          <>
-            <dt className="text-zinc-500">Email</dt>
-            <dd className="break-words">
-              <a href={`mailto:${order.customerEmail}`} className="hover:underline">
-                {order.customerEmail}
-              </a>
-            </dd>
-          </>
-        )}
-        <dt className="text-zinc-500">{fulfilmentLabel(order.fulfilment)}</dt>
-        <dd className="whitespace-pre-wrap break-words">
-          {order.fulfilment === "pickup"
-            ? (order.shopName ?? "Unknown shop")
-            : (order.deliveryAddress ?? "")}
-          {order.fulfilment === "delivery" && (
-            <span className="mt-1 block text-xs text-zinc-500">
-              {order.shopName ? `Fulfilled from ${order.shopName}.` : "No branch assigned yet."}
-            </span>
-          )}
-        </dd>
-        <dt className="text-zinc-500">Payment</dt>
-        <dd>{paymentLabel(order.paymentMethod)}</dd>
-        {order.note && (
-          <>
-            <dt className="text-zinc-500">Customer note</dt>
-            <dd className="whitespace-pre-wrap break-words">{order.note}</dd>
-          </>
-        )}
-      </dl>
-
-      {slip.canView && (
-        <SlipReview
-          orderId={order.id}
-          proofs={proofViews}
-          canReview={slip.canReview}
-          awaiting={order.status === "pending"}
-        />
-      )}
-
-      <OrderActions orderId={order.id} status={order.status} actions={actions} branches={branches} />
-
-      <h2 className="mt-8 mb-3 font-semibold">Products</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[480px] text-left text-sm">
-          <thead className="border-b text-zinc-500">
-            <tr>
-              <th scope="col" className="py-2 pr-3 font-medium">Product</th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">Price (Rs)</th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">Qty</th>
-              <th scope="col" className="py-2 text-right font-medium">Line total (Rs)</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {order.items.map((item) => (
-              <tr key={item.productId}>
-                <td className="py-2 pr-3 break-words">{item.productName}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">
-                  {formatPaisa(item.unitPricePaisa)} / {item.unit}
-                </td>
-                <td className="py-2 pr-3 text-right tabular-nums">{item.quantity}</td>
-                <td className="py-2 text-right tabular-nums">{formatPaisa(item.lineTotalPaisa)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t font-semibold">
-              <td className="py-2 pr-3" colSpan={3}>
-                Total
-              </td>
-              <td className="py-2 text-right tabular-nums">{formatPaisa(order.totalPaisa)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-      <p className="mt-2 text-xs text-zinc-500">Prices as they were when the order was placed. No delivery fee is included.</p>
-
-      <h2 className="mt-8 mb-3 font-semibold">Status history</h2>
-      <ol className="space-y-1 text-sm">
-        {order.history.map((entry, index) => (
-          <li key={index}>
-            {formatReceived(entry.createdAt)}:{" "}
-            {entry.fromStatus ? `${statusLabel(entry.fromStatus)} → ` : "Placed as "}
-            {statusLabel(entry.toStatus)}
-            {entry.reason && <span className="text-zinc-500"> ({entry.reason})</span>}
-          </li>
-        ))}
-      </ol>
     </main>
   );
 }

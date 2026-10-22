@@ -18,6 +18,10 @@ import {
   setFeaturedOrder,
 } from "./actions";
 import { AddFeaturedForm, FeaturedOrderForm } from "./featured-forms";
+import { PageHeader } from "@/components/admin/page-header";
+import { DataTable } from "@/components/admin/data-table";
+import { EmptyState } from "@/components/admin/empty-state";
+import { Badge } from "@/components/admin/status-badge";
 
 export default async function SiteContentPage() {
   await requireSection("site");
@@ -47,22 +51,19 @@ export default async function SiteContentPage() {
   const shown = shownFeaturedIds(featured ?? []);
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-1 text-2xl font-semibold">Website</h1>
-      <p className="mb-8 text-sm text-zinc-600 dark:text-zinc-400">
-        What the home page shows. Changes appear on the website straight away.
-      </p>
+    <main className="mx-auto w-full max-w-6xl p-4 lg:p-8">
+      <PageHeader title="Website" description="What the home page shows. Changes appear on the website straight away." />
 
       <section aria-labelledby="banners-heading">
         <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 id="banners-heading" className="text-xl font-semibold">
+          <h2 id="banners-heading" className="text-lg font-semibold tracking-tight">
             Banners
           </h2>
           <Link href="/admin/site/banners/new" className={buttonVariants()}>
             Add banner
           </Link>
         </div>
-        <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="mb-4 text-sm text-muted-foreground">
           The home page shows the first {MAX_PUBLIC_BANNERS} banners that are on, lowest order
           first.
           {activeCount > MAX_PUBLIC_BANNERS &&
@@ -70,89 +71,91 @@ export default async function SiteContentPage() {
         </p>
 
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             Could not load banners.
           </p>
         )}
 
         {banners && banners.length === 0 && (
-          <p className="text-zinc-600 dark:text-zinc-400">No banners yet.</p>
+          <EmptyState title="No banners yet." />
         )}
 
         {banners && banners.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b text-zinc-500">
-                <tr>
-                  <th className="py-2 pr-4 font-medium">
-                    <span className="sr-only">Image</span>
-                  </th>
-                  <th className="py-2 pr-4 font-medium">Title</th>
-                  <th className="py-2 pr-4 font-medium">Link</th>
-                  <th className="py-2 pr-4 text-right font-medium">Order</th>
-                  <th className="py-2 pr-4 font-medium">Status</th>
-                  <th className="py-2 font-medium">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {banners.map((b) => (
-                  <tr key={b.id} className="border-b align-top">
-                    <td className="py-2 pr-4">
-                      {/* Plain <img>: small admin thumbnail from the public bucket. */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={siteImageUrl(supabaseUrl, b.image_path)}
-                        alt=""
-                        className="h-12 w-32 rounded border object-cover"
-                      />
-                    </td>
-                    <td className="py-2 pr-4">
-                      <span className="font-medium">{b.title}</span>
-                      {b.subtitle && (
-                        <span className="block text-zinc-600 dark:text-zinc-400">{b.subtitle}</span>
-                      )}
-                    </td>
-                    <td className="max-w-48 break-all py-2 pr-4">{b.link_url ?? "—"}</td>
-                    <td className="py-2 pr-4 text-right tabular-nums">{b.sort_order}</td>
-                    <td className="py-2 pr-4">{b.is_active ? "On" : "Off"}</td>
-                    <td className="py-2">
-                      <div className="flex flex-wrap gap-2">
-                        <Link
-                          href={`/admin/site/banners/${b.id}/edit`}
-                          className={buttonVariants({ variant: "outline", size: "sm" })}
-                        >
-                          Edit
-                        </Link>
-                        <form action={setBannerActive}>
-                          <input type="hidden" name="id" value={b.id} />
-                          <input type="hidden" name="active" value={b.is_active ? "false" : "true"} />
-                          <Button type="submit" variant="outline" size="sm">
-                            {b.is_active ? "Switch off" : "Switch on"}
-                          </Button>
-                        </form>
-                        <form action={deleteBanner}>
-                          <input type="hidden" name="id" value={b.id} />
-                          <Button type="submit" variant="outline" size="sm" aria-label={`Delete banner ${b.title}`}>
-                            Delete
-                          </Button>
-                        </form>
-                      </div>
-                    </td>
+          <DataTable>
+            <table>
+                <thead>
+                  <tr>
+                    <th>
+                      <span className="sr-only">Image</span>
+                    </th>
+                    <th>Title</th>
+                    <th>Link</th>
+                    <th className="text-right">Order</th>
+                    <th>Status</th>
+                    <th>
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {banners.map((b) => (
+                    <tr key={b.id} className="align-top">
+                      <td>
+                        {/* Plain <img>: small admin thumbnail from the public bucket. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={siteImageUrl(supabaseUrl, b.image_path)}
+                          alt=""
+                          className="h-12 w-32 rounded border object-cover"
+                        />
+                      </td>
+                      <td>
+                        <span className="font-medium">{b.title}</span>
+                        {b.subtitle && (
+                          <span className="block text-muted-foreground">{b.subtitle}</span>
+                        )}
+                      </td>
+                      <td className="max-w-48 break-all">{b.link_url ?? "—"}</td>
+                      <td className="text-right tabular-nums">{b.sort_order}</td>
+                      <td>
+  <Badge tone={b.is_active ? "success" : "neutral"}>{b.is_active ? "On" : "Off"}</Badge>
+  </td>
+                      <td>
+                        <div className="flex flex-wrap gap-2">
+                          <Link
+                            href={`/admin/site/banners/${b.id}/edit`}
+                            className={buttonVariants({ variant: "outline", size: "sm" })}
+                          >
+                            Edit
+                          </Link>
+                          <form action={setBannerActive}>
+                            <input type="hidden" name="id" value={b.id} />
+                            <input type="hidden" name="active" value={b.is_active ? "false" : "true"} />
+                            <Button type="submit" variant="outline" size="sm">
+                              {b.is_active ? "Switch off" : "Switch on"}
+                            </Button>
+                          </form>
+                          <form action={deleteBanner}>
+                            <input type="hidden" name="id" value={b.id} />
+                            <Button type="submit" variant="outline" size="sm" aria-label={`Delete banner ${b.title}`}>
+                              Delete
+                            </Button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+          </DataTable>
         )}
       </section>
 
       <section aria-labelledby="featured-heading" className="mt-12">
-        <h2 id="featured-heading" className="mb-4 text-xl font-semibold">
+        <h2 id="featured-heading" className="mb-4 text-lg font-semibold tracking-tight">
           Featured products
         </h2>
-        <p className="mb-4 text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="mb-4 text-sm text-muted-foreground">
           The home page shows up to {MAX_PUBLIC_FEATURED} of these, lowest order first. A product
           that is deactivated, or in a deactivated category, stays on this list but is hidden on
           the website until it is active again.
@@ -163,28 +166,30 @@ export default async function SiteContentPage() {
         {featured && <AddFeaturedForm action={addFeaturedProduct} products={addable} />}
 
         {!featured && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             Could not load featured products.
           </p>
         )}
 
         {featured && featured.length === 0 && (
-          <p className="mt-6 text-zinc-600 dark:text-zinc-400">No featured products yet.</p>
+          <div className="mt-6">
+<EmptyState title="No featured products yet." />
+</div>
         )}
 
         {featured && featured.length > 0 && (
-          <ol className="mt-6 divide-y border-y">
+          <ol className="mt-6 divide-y overflow-hidden rounded-xl border bg-card">
             {featured.map((f) => (
-              <li key={f.productId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+              <li key={f.productId} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
                 <span className="min-w-0 flex-1 basis-48">
                   <span className="font-medium">{f.name}</span>
                   {!f.visible && (
-                    <span className="ml-2 rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                    <Badge tone="warning" className="ml-2">
                       Hidden: product or category is deactivated
-                    </span>
+                    </Badge>
                   )}
                   {f.visible && !shown.has(f.productId) && (
-                    <span className="ml-2 text-xs text-zinc-500">
+                    <span className="ml-2 text-xs text-muted-foreground">
                       Not shown: past the first {MAX_PUBLIC_FEATURED}
                     </span>
                   )}

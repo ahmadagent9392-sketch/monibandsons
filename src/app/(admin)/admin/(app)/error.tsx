@@ -10,7 +10,7 @@ export default function AdminError({ error, retry }: { error: Error & { digest?:
   useEffect(() => reportBrowserError(error), [error]);
 
   return (
-    <div className="py-12 text-center">
+    <div className="mx-auto max-w-md p-8 py-16 text-center">
       <h1 className="text-2xl font-semibold">Something went wrong</h1>
       <p role="alert" className="mt-2 text-muted-foreground">
         This page could not be shown. Try again. If it keeps happening, tell the owner.

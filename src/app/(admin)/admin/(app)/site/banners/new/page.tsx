@@ -1,6 +1,7 @@
 import { requireSection } from "@/lib/auth/staff";
 import { createBanner } from "../../actions";
 import { BannerForm } from "../../banner-form";
+import { PageHeader } from "@/components/admin/page-header";
 
 export default async function NewBannerPage() {
   await requireSection("site");
@@ -10,8 +11,11 @@ export default async function NewBannerPage() {
   const id = crypto.randomUUID();
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Add banner</h1>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Add banner"
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       <BannerForm
         action={createBanner}
         submitLabel="Create banner"
@@ -26,6 +30,7 @@ export default async function NewBannerPage() {
           isActive: true,
         }}
       />
+      </div>
     </main>
   );
 }

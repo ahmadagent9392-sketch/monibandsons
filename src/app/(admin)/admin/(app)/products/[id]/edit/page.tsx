@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { updateProduct } from "../../actions";
 import { ProductForm } from "../../product-form";
 import { ProductImage } from "../../product-image";
+import { PageHeader } from "@/components/admin/page-header";
 
 export default async function EditProductPage({
   params,
@@ -33,8 +34,11 @@ export default async function EditProductPage({
     .order("name");
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Edit product</h1>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Edit product"
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       <ProductForm
         action={updateProduct}
         submitLabel="Save changes"
@@ -57,6 +61,7 @@ export default async function EditProductPage({
             : null
         }
       />
+      </div>
     </main>
   );
 }

@@ -24,11 +24,11 @@ export function CategoryForm({ action, submitLabel, category }: Props) {
       <div className="space-y-2">
         <Label htmlFor="name">Name</Label>
         <Input id="name" name="name" defaultValue={category?.name} required maxLength={100} />
-        {fieldError("name") && <p className="text-sm text-red-600">{fieldError("name")}</p>}
+        {fieldError("name") && <p className="text-sm text-destructive">{fieldError("name")}</p>}
       </div>
 
       {state?.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           {state.error}
         </p>
       )}

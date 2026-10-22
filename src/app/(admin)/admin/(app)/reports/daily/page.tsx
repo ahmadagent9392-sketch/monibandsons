@@ -39,17 +39,17 @@ export default async function DailySalesPage({
       title="Daily sales"
       subtitle={`${formatDayLabel(from)} to ${formatDayLabel(to)} · ${branchName}`}
     >
-      <form action="/admin/reports/daily" className="mb-6 flex flex-wrap items-end gap-3 print:hidden">
-        <label className="grid gap-1 text-sm text-zinc-500">
+      <form action="/admin/reports/daily" className="mb-6 flex flex-wrap items-end gap-3 print:hidden rounded-xl border bg-card p-3">
+        <label className="grid gap-1 text-sm text-muted-foreground">
           From
           <Input type="date" name="from" defaultValue={from} max={today} required />
         </label>
-        <label className="grid gap-1 text-sm text-zinc-500">
+        <label className="grid gap-1 text-sm text-muted-foreground">
           To
           <Input type="date" name="to" defaultValue={to} max={today} required />
         </label>
         {shops.length > 1 && (
-          <label className="grid gap-1 text-sm text-zinc-500">
+          <label className="grid gap-1 text-sm text-muted-foreground">
             Shop
             <select
               name="branch"
@@ -71,7 +71,7 @@ export default async function DailySalesPage({
       </form>
 
       {!lines && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-destructive">
           Could not load the report.
         </p>
       )}

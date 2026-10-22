@@ -1,5 +1,6 @@
 import { formatPaisa } from "@/lib/money";
 import { sumPeriods, type PeriodSales } from "@/lib/reports/sales";
+import { DataTable } from "@/components/admin/data-table";
 
 // One line per day or month, with the totals row underneath. The figures are
 // already computed by sales_summary; nothing is recalculated here except the sum.
@@ -15,36 +16,38 @@ export function SalesTable({
 }) {
   const totals = sumPeriods(lines);
   return (
-    <table className="w-full text-left text-sm">
-      <thead className="border-b text-zinc-500 print:text-black">
-        <tr>
-          <th className="py-2 pr-4 font-medium">{heading}</th>
-          <th className="py-2 pr-4 text-right font-medium">Invoices</th>
-          <th className="py-2 pr-4 text-right font-medium">Subtotal (Rs)</th>
-          <th className="py-2 pr-4 text-right font-medium">Discount (Rs)</th>
-          <th className="py-2 text-right font-medium">Sales (Rs)</th>
-        </tr>
-      </thead>
-      <tbody>
-        {lines.map((line) => (
-          <tr key={line.period} className="border-b">
-            <td className="py-2 pr-4 whitespace-nowrap">{label(line.period)}</td>
-            <td className="py-2 pr-4 text-right tabular-nums">{line.invoiceCount}</td>
-            <td className="py-2 pr-4 text-right tabular-nums">{formatPaisa(line.subtotalPaisa)}</td>
-            <td className="py-2 pr-4 text-right tabular-nums">{formatPaisa(line.discountPaisa)}</td>
-            <td className="py-2 text-right tabular-nums">{formatPaisa(line.totalPaisa)}</td>
+    <DataTable>
+      <table>
+        <thead>
+          <tr>
+            <th>{heading}</th>
+            <th className="text-right">Invoices</th>
+            <th className="text-right">Subtotal (Rs)</th>
+            <th className="text-right">Discount (Rs)</th>
+            <th className="text-right">Sales (Rs)</th>
           </tr>
-        ))}
-      </tbody>
-      <tfoot>
-        <tr className="font-semibold">
-          <td className="py-2 pr-4">Total</td>
-          <td className="py-2 pr-4 text-right tabular-nums">{totals.invoiceCount}</td>
-          <td className="py-2 pr-4 text-right tabular-nums">{formatPaisa(totals.subtotalPaisa)}</td>
-          <td className="py-2 pr-4 text-right tabular-nums">{formatPaisa(totals.discountPaisa)}</td>
-          <td className="py-2 text-right tabular-nums">{formatPaisa(totals.totalPaisa)}</td>
-        </tr>
-      </tfoot>
-    </table>
+        </thead>
+        <tbody>
+          {lines.map((line) => (
+            <tr key={line.period}>
+              <td className="whitespace-nowrap">{label(line.period)}</td>
+              <td className="text-right tabular-nums">{line.invoiceCount}</td>
+              <td className="text-right tabular-nums">{formatPaisa(line.subtotalPaisa)}</td>
+              <td className="text-right tabular-nums">{formatPaisa(line.discountPaisa)}</td>
+              <td className="text-right tabular-nums">{formatPaisa(line.totalPaisa)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="font-semibold">
+            <td>Total</td>
+            <td className="text-right tabular-nums">{totals.invoiceCount}</td>
+            <td className="text-right tabular-nums">{formatPaisa(totals.subtotalPaisa)}</td>
+            <td className="text-right tabular-nums">{formatPaisa(totals.discountPaisa)}</td>
+            <td className="text-right tabular-nums">{formatPaisa(totals.totalPaisa)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </DataTable>
   );
 }

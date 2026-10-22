@@ -2,6 +2,7 @@ import { requireSection } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import { createStaff } from "../actions";
 import { StaffForm } from "../staff-form";
+import { PageHeader } from "@/components/admin/page-header";
 
 export default async function NewStaffPage() {
   await requireSection("staff");
@@ -13,9 +14,13 @@ export default async function NewStaffPage() {
     .order("name");
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10">
-      <h1 className="mb-6 text-2xl font-semibold">Add staff member</h1>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Add staff member"
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       <StaffForm action={createStaff} submitLabel="Create staff member" branches={branches ?? []} />
+      </div>
     </main>
   );
 }

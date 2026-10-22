@@ -4,6 +4,8 @@ import { resolveBranch } from "@/lib/stock/view";
 import { createClient } from "@/lib/supabase/server";
 import { receiveStock } from "../actions";
 import { ReceiveForm } from "./receive-form";
+import { PageHeader } from "@/components/admin/page-header";
+import { EmptyState } from "@/components/admin/empty-state";
 
 export default async function ReceiveStockPage({
   searchParams,
@@ -22,11 +24,14 @@ export default async function ReceiveStockPage({
   );
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-10">
-      <h1 className="mb-1 text-2xl font-semibold">Receive stock</h1>
-      <p className="mb-6 text-sm text-zinc-600 dark:text-zinc-400">
-        Record a delivery. Every product you add is saved together, or none are.
-      </p>
+    <main className="mx-auto w-full max-w-4xl p-4 lg:p-8">
+      <PageHeader
+        title="Receive stock"
+        description={
+          <>Record a delivery. Every product you add is saved together, or none are.</>
+        }
+      />
+      <div className="rounded-2xl border bg-card p-5 shadow-xs sm:p-6">
       {defaultBranchId ? (
         <ReceiveForm
           action={receiveStock}
@@ -35,10 +40,9 @@ export default async function ReceiveStockPage({
           defaultBranchId={defaultBranchId}
         />
       ) : (
-        <p className="text-zinc-600 dark:text-zinc-400">
-          You are not linked to a branch yet. Ask the owner to assign one.
-        </p>
+        <EmptyState title="You are not linked to a branch yet. Ask the owner to assign one." />
       )}
+      </div>
     </main>
   );
 }
