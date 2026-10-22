@@ -56,9 +56,9 @@ Every feature promised to the client must map to at least one roadmap item. Noth
 
 | # | Item | Status |
 |---|---|---|
-| UI-01 | Admin redesign: sidebar shell, dashboard with charts, shared UI (no database change) | review |
+| UI-01 | Admin redesign: sidebar shell, dashboard with charts, shared UI (no database change) | done |
 
-- Asked for by the owner on 2026-10-21. It is not part of the Plan 3 proposal. **015 (handover) is paused until UI-01 is approved** (its spec waits on branch `feat/015-handover`); UI-01 is built and waiting for the owner's approval (2026-10-22), so the user guide and training show the final look.
+- Asked for by the owner on 2026-10-21. It is not part of the Plan 3 proposal. UI-01 was approved by the owner on 2026-10-22 (no hand check recorded) and merged into main. **015 (handover) can resume**: its spec waits on branch `feat/015-handover` for the owner to approve it, so the user guide and training show the final look.
 - Spec, plan and tasks are in `docs/specs/ui-01-admin-redesign/`, on branch `feat/ui-01-admin-redesign`.
 
 ### Feature details

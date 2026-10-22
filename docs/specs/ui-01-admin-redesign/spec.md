@@ -1,6 +1,6 @@
 # UI-01 spec: Admin redesign (shell, dashboard with charts, shared UI)
 
-Status: **built, waiting for the owner's approval (review)**. Approved by the owner 2026-10-21 (P1 to P10; P10 = fix the font and button bugs for the whole app); built 2026-10-22. This is a design track and **bonus** work, not a numbered roadmap feature and not part of the Plan 3 proposal. The owner asked for it on 2026-10-21. 015 (handover) is paused at `spec` until UI-01 is approved.
+Status: **done (approved by the owner 2026-10-22; no hand check was recorded with the approval)**. Approved by the owner 2026-10-21 (P1 to P10; P10 = fix the font and button bugs for the whole app); built 2026-10-22. This is a design track and **bonus** work, not a numbered roadmap feature and not part of the Plan 3 proposal. The owner asked for it on 2026-10-21. 015 (handover) is paused at `spec` until UI-01 is approved.
 
 ## Why
 - The staff admin works, but it looks unfinished. The owner calls it awkward. It needs to look professional and be fully responsive.
@@ -70,7 +70,7 @@ How it was checked: a production build (`pnpm build` + `next start -p 3100`) aga
 - [x] The existing e2e specs pass (no selector changed). `pnpm check` and `pnpm build` pass. (Full `pnpm test:e2e` 12/12 before the last small colour edits; after them `admin-responsive` 8/8 and `order-board` re-run and passing, `pnpm check` 1228 and `pnpm build` green. The full suite was not re-run after those last edits.)
 - [x] Report print preview still gives a clean A4 page. (Print media emulated at A4 width for the daily and stock reports: no sidebar, clean table. **Not tried in a real print dialog or on paper.**)
 - [x] Lighthouse (performance and accessibility) on `/admin` is recorded. (Mobile profile, production build on this PC against staging, signed in as the owner: `/admin` performance 90, accessibility 100; also `/admin/branches` 88/100, `/admin/orders` 89/100, `/admin/pos` 89/100, `/admin/products` 88/100, `/admin/reports/daily` 88/100, `/admin/staff` 89/100, `/admin/stock` 91/100. LCP about 3 s, TBT 60 to 280 ms. About 180 KB of JavaScript per page.)
-- [ ] Hand check by the owner on staging.
+- [ ] Hand check by the owner on staging. (Not recorded: the owner approved on 2026-10-22 without saying a hand check was done.)
 
 ## Out of scope
 - Any database change, new report, export, date-range picker on the dashboard, or real-time push.
