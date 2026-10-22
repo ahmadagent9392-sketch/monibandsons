@@ -9,7 +9,7 @@ export type StatTone = "indigo" | "teal" | "amber" | "rose";
 // so colour is never the only signal.
 const CHANGE_CLASS: Record<StatChange["direction"], string> = {
   up: "bg-success text-success-foreground",
-  down: "bg-destructive/10 text-destructive",
+  down: "bg-danger text-danger-foreground",
   flat: "bg-muted text-muted-foreground",
 };
 

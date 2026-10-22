@@ -108,7 +108,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
               className={buttonVariants({ variant: active ? "default" : "outline", size: "sm" })}
             >
               {tab.label}
-              {count !== null && <span className="tabular-nums opacity-80">({count})</span>}
+              {count !== null && <span className="tabular-nums opacity-90">({count})</span>}
             </Link>
           );
         })}

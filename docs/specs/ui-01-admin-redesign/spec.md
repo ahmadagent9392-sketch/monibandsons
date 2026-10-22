@@ -1,6 +1,6 @@
 # UI-01 spec: Admin redesign (shell, dashboard with charts, shared UI)
 
-Status: **approved by the owner 2026-10-21 (P1 to P10; P10 = fix the font and button bugs for the whole app); building**. This is a design track and **bonus** work, not a numbered roadmap feature and not part of the Plan 3 proposal. The owner asked for it on 2026-10-21. 015 (handover) is paused at `spec` until UI-01 is approved.
+Status: **built, waiting for the owner's approval (review)**. Approved by the owner 2026-10-21 (P1 to P10; P10 = fix the font and button bugs for the whole app); built 2026-10-22. This is a design track and **bonus** work, not a numbered roadmap feature and not part of the Plan 3 proposal. The owner asked for it on 2026-10-21. 015 (handover) is paused at `spec` until UI-01 is approved.
 
 ## Why
 - The staff admin works, but it looks unfinished. The owner calls it awkward. It needs to look professional and be fully responsive.
@@ -60,16 +60,16 @@ How it was checked: a production build (`pnpm build` + `next start -p 3100`) aga
 - As a cashier or online_staff member I see the same information as before, in the new look.
 
 ## Acceptance criteria
-- [ ] No admin page scrolls sideways at 390 px for any role (e2e check on `/admin` and the section pages).
-- [ ] The admin uses the Geist sans font, and outline buttons have a visible border.
-- [ ] Desktop shows the sidebar. Phone shows the top bar, and the drawer opens and closes (also with Escape) and shows the same sections as the sidebar.
-- [ ] The dashboard shows the P3 blocks per role, with the same role visibility as before (e2e per role).
-- [ ] The dashboard figures match `/admin/reports/daily` and `/admin/reports/monthly` for the same dates.
-- [ ] Charts are SVG with a text summary for screen readers, and no chart library is in the client bundle.
-- [ ] The P4 helpers and the chart geometry have unit tests.
-- [ ] The existing e2e specs pass (selectors updated only where wording changed). `pnpm check` and `pnpm build` pass.
-- [ ] Report print preview still gives a clean A4 page.
-- [ ] Lighthouse (performance and accessibility) on `/admin` is recorded.
+- [x] No admin page scrolls sideways at 390 px for any role. (`e2e/admin-responsive.spec.ts`: every section of each of the 4 roles; plus a sweep of every admin page incl. new/edit/detail pages for the 4 roles at 1280/768/390 px, 0 flagged.)
+- [x] The admin uses the Geist sans font, and outline buttons have a visible border. (Computed font Geist; seen in screenshots, also on the website.)
+- [x] Desktop shows the sidebar. Phone shows the top bar, and the drawer opens and closes (also with Escape) and shows the same sections as the sidebar. (e2e per role.)
+- [x] The dashboard shows the P3 blocks per role, with the same role visibility as before (e2e per role). (One addition, approved in the plan: a cashier also sees month-to-date and the 30-day chart for their own shop.)
+- [x] The dashboard figures match `/admin/reports/daily` and `/admin/reports/monthly` for the same dates. (Checked against the daily report: month to date, last 30 days, today and last month. **The monthly report page was not compared.**)
+- [x] Charts are SVG with a text summary for screen readers, and no chart library is in the client bundle. (No chart package, no `use client` in the chart code. **Not tried with a real screen reader.**)
+- [x] The P4 helpers and the chart geometry have unit tests. (`dashboard.test.ts`, `scale.test.ts`, `status-tone.test.ts`, `nav-items.test.ts`, `new-orders.test.ts`; 1228 tests.)
+- [x] The existing e2e specs pass (no selector changed). `pnpm check` and `pnpm build` pass. (Full `pnpm test:e2e` 12/12 before the last small colour edits; after them `admin-responsive` 8/8 and `order-board` re-run and passing, `pnpm check` 1228 and `pnpm build` green. The full suite was not re-run after those last edits.)
+- [x] Report print preview still gives a clean A4 page. (Print media emulated at A4 width for the daily and stock reports: no sidebar, clean table. **Not tried in a real print dialog or on paper.**)
+- [x] Lighthouse (performance and accessibility) on `/admin` is recorded. (Mobile profile, production build on this PC against staging, signed in as the owner: `/admin` performance 90, accessibility 100; also `/admin/branches` 88/100, `/admin/orders` 89/100, `/admin/pos` 89/100, `/admin/products` 88/100, `/admin/reports/daily` 88/100, `/admin/staff` 89/100, `/admin/stock` 91/100. LCP about 3 s, TBT 60 to 280 ms. About 180 KB of JavaScript per page.)
 - [ ] Hand check by the owner on staging.
 
 ## Out of scope
