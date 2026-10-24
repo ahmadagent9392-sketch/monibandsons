@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseRupeesToPaisa } from "@/lib/money";
+import { PHONE_PATTERN } from "@/lib/orders/order";
 import { isZeroQuantity, parseQuantity } from "@/lib/quantity";
 
 const optionalText = (max: number) =>
@@ -74,7 +75,10 @@ export const saleInputSchema = z.object({
     message: "Enter the cash received, like 1500 or 1500.50.",
   }),
   customerName: optionalText(100),
-  customerPhone: optionalText(30),
+  // Optional, but when given it must look like a phone number (same rule as the website forms).
+  customerPhone: optionalText(30).refine((v) => v === null || PHONE_PATTERN.test(v), {
+    message: "Enter a phone number of 7 to 20 digits (spaces, + and - are fine)",
+  }),
 });
 
 export type SaleInput = z.infer<typeof saleInputSchema>;

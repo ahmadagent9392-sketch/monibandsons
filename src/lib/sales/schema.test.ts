@@ -133,6 +133,13 @@ describe("saleInputSchema", () => {
     expect(saleInputSchema.safeParse({ ...valid, customerName: "a".repeat(100) }).success).toBe(true);
   });
 
+  it("rejects a customer phone that is not a phone number (QA-01)", () => {
+    for (const phone of ["abc", "123", "0300 12345x7"]) {
+      expect(saleInputSchema.safeParse({ ...valid, customerPhone: phone }).success, phone).toBe(false);
+    }
+    expect(saleInputSchema.safeParse({ ...valid, customerPhone: "+92 300 1234567" }).success).toBe(true);
+  });
+
   it("ignores a price sent by the client: prices never come from the form", () => {
     const result = saleInputSchema.parse({
       ...valid,

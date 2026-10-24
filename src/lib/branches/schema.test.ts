@@ -31,6 +31,12 @@ describe("branchInputSchema", () => {
     expect(result.phone).toBe("0300-1234567");
   });
 
+  it("rejects a phone that is not a phone number (QA-01)", () => {
+    for (const phone of ["abc", "123", "call me"]) {
+      expect(branchInputSchema.safeParse({ name: "X", code: "AB", kind: "shop", phone }).success, phone).toBe(false);
+    }
+  });
+
   it("rejects an empty name", () => {
     expect(
       branchInputSchema.safeParse({ name: "   ", code: "AB", kind: "shop" }).success,
