@@ -122,6 +122,19 @@ test("anonymous visitor is sent to the login page from every admin page", async 
   }
 });
 
+test("a record that does not exist shows Not found inside the staff area", async ({ browser }) => {
+  const page = await signIn(browser, "owner");
+  for (const path of [
+    "/admin/products/00000000-0000-0000-0000-000000000000/edit",
+    "/admin/orders/not-a-uuid",
+    "/admin/pos/invoices/00000000-0000-0000-0000-000000000000",
+  ]) {
+    await page.goto(path, { timeout: 120_000 });
+    await expect(page.getByRole("heading", { level: 1 }), path).toHaveText("Not found");
+    await expect(page.getByRole("navigation", { name: "Staff sections" }), path).toBeVisible();
+  }
+});
+
 test("deactivated staff member cannot get in", async ({ browser }) => {
   const user = seedUser("inactive");
   const page = await (await browser.newContext()).newPage();
